@@ -1,0 +1,24 @@
+# Secrets et configuration locale
+.env
+.env.*
+!.env.example
+
+# Dépendances et sorties générées
+node_modules/
+vendor/
+dist/
+build/
+coverage/
+
+# Fichiers système et éditeurs
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Données locales et sauvegardes potentiellement sensibles
+backend/storage/*
+!backend/storage/.gitkeep
+*.sqlite
+*.sqlite3
+*.log

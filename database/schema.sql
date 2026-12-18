@@ -1,0 +1,2 @@
+-- Schéma initial à compléter après validation du modèle de données UML.
+-- Ne pas enregistrer de données patient réelles dans le dépôt.
