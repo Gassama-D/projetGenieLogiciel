@@ -1,3 +1,4 @@
+// Profils temporaires utilisés uniquement pour présenter l'interface en local.
 const demoUsers = [
   { login: 'admin', password: 'demo1234', name: 'Administrateur', role: 'Administrateur' },
   { login: 'medecin', password: 'demo1234', name: 'Dr. Médecin', role: 'Médecin' },
@@ -23,9 +24,9 @@ export function renderLogin() {
         <p class="muted">Utilisez un profil de démonstration pour découvrir l'interface.</p>
         <form id="login-form" novalidate>
           <label for="login">Identifiant</label>
-          <input id="login" name="login" autocomplete="username" required />
+          <input id="login" name="login" autocomplete="username" required aria-describedby="login-error" />
           <label for="password">Mot de passe</label>
-          <input id="password" name="password" type="password" autocomplete="current-password" required />
+          <input id="password" name="password" type="password" autocomplete="current-password" required aria-describedby="login-error" />
           <p id="login-error" class="form-error" role="alert"></p>
           <button class="button button-primary" type="submit">Se connecter</button>
         </form>
@@ -38,10 +39,16 @@ export function renderLogin() {
 // Cette fonction vérifie le profil de démonstration saisi par l'utilisateur.
 export function bindLogin(render) {
   const form = document.querySelector('#login-form');
+
+  // Cette vérification évite une erreur si le formulaire n'est pas présent à l'écran.
+  if (!form) return;
+
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     const data = new FormData(form);
-    const user = demoUsers.find((item) => item.login === data.get('login') && item.password === data.get('password'));
+    const login = String(data.get('login') || '').trim().toLowerCase();
+    const password = String(data.get('password') || '');
+    const user = demoUsers.find((item) => item.login === login && item.password === password);
     const error = document.querySelector('#login-error');
 
     if (!user) {
@@ -49,7 +56,9 @@ export function bindLogin(render) {
       return;
     }
 
-    sessionStorage.setItem('clinicUser', JSON.stringify(user));
+    // On conserve seulement les informations nécessaires à l'affichage de la session.
+    const sessionUser = { name: user.name, role: user.role, login: user.login };
+    sessionStorage.setItem('clinicUser', JSON.stringify(sessionUser));
     render();
   });
 }

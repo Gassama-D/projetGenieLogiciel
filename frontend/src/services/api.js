@@ -10,3 +10,12 @@ export async function apiRequest(path, options = {}) {
   if (!response.ok) throw new Error('La requête vers le serveur a échoué.');
   return response.json();
 }
+
+// Vérifie rapidement si le backend est disponible sans bloquer l'affichage.
+export async function checkApiHealth() {
+  try {
+    return await apiRequest('/health');
+  } catch {
+    return null;
+  }
+}

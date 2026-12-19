@@ -1,0 +1,50 @@
+import { renderNavigation } from '../../utils/navigation.js';
+
+// Données temporaires utilisées pour présenter la liste des utilisateurs.
+const demoUsers = [
+  { name: 'Aïssatou Camara', login: 'acamara', role: 'Médecin', status: 'Actif', lastAccess: 'Aujourd’hui, 09:12' },
+  { name: 'Mamadou Keita', login: 'mkeita', role: 'Réception', status: 'Actif', lastAccess: 'Aujourd’hui, 08:46' },
+  { name: 'Fatoumata Diallo', login: 'fdiallo', role: 'Pharmacie', status: 'Actif', lastAccess: 'Hier, 17:25' },
+  { name: 'Ibrahima Sory', login: 'iskeita', role: 'Finance', status: 'Inactif', lastAccess: '12 juin 2026' },
+];
+
+// Protège les informations affichées dans les cellules du tableau.
+function escapeHtml(value) {
+  return String(value)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#039;');
+}
+
+// Affiche la page de gestion des utilisateurs de la clinique.
+export function renderUsersPage(user) {
+  const rows = demoUsers.map((item) => `
+    <tr>
+      <td><div class="person-cell"><span class="avatar avatar-small">${escapeHtml(item.name.charAt(0))}</span><div><strong>${escapeHtml(item.name)}</strong><small>@${escapeHtml(item.login)}</small></div></div></td>
+      <td>${escapeHtml(item.role)}</td>
+      <td><span class="status ${item.status === 'Actif' ? 'status-green' : 'status-muted'}">${escapeHtml(item.status)}</span></td>
+      <td>${escapeHtml(item.lastAccess)}</td>
+      <td><button class="table-action" type="button" title="Modifier ${escapeHtml(item.name)}">Modifier</button></td>
+    </tr>
+  `).join('');
+
+  return `
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div class="brand"><span class="brand-mark">+</span> Clinique</div>
+        <nav class="main-nav" aria-label="Navigation principale">${renderNavigation('utilisateurs', user.role)}</nav>
+        <button class="nav-link logout-link" data-action="logout">Déconnexion</button>
+      </aside>
+      <main class="content">
+        <header class="topbar"><div><p class="eyebrow">Administration</p><h1>Utilisateurs</h1></div><div class="user-chip"><span class="avatar">${escapeHtml(user.name.charAt(0))}</span><span>${escapeHtml(user.name)}</span></div></header>
+        <section class="page-intro"><div><h2>Comptes et rôles</h2><p>Gérez les accès des personnes qui utilisent la plateforme.</p></div><button class="button button-primary button-fit" type="button">+ Ajouter un utilisateur</button></section>
+        <section class="panel table-panel" aria-labelledby="users-title">
+          <div class="panel-heading"><h2 id="users-title">Liste des utilisateurs <span class="count-badge">${demoUsers.length}</span></h2><input class="table-search" type="search" placeholder="Rechercher un utilisateur" aria-label="Rechercher un utilisateur" /></div>
+          <div class="table-scroll"><table class="data-table"><thead><tr><th>Utilisateur</th><th>Rôle</th><th>Statut</th><th>Dernier accès</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table></div>
+        </section>
+      </main>
+    </div>
+  `;
+}

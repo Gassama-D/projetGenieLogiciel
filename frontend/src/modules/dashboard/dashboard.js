@@ -1,3 +1,7 @@
+import { renderUsersPage } from '../utilisateurs/users.js';
+import { renderJournalPage } from '../journal/journal.js';
+import { canAccessPage, renderNavigation } from '../../utils/navigation.js';
+
 const indicators = [
   ['Patients', '248', '↑ 12% ce mois'],
   ['Rendez-vous du jour', '32', '8 en attente'],
@@ -5,34 +9,41 @@ const indicators = [
   ['Stock à surveiller', '7', 'Produits concernés'],
 ];
 
+// Protège les informations affichées dans le HTML contre les caractères inattendus.
+function escapeHtml(value) {
+  return String(value)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#039;');
+}
+
 // Cette fonction construit le tableau de bord principal.
 export function renderDashboard(user, page = 'dashboard') {
+  const displayName = escapeHtml(user.name);
+  const displayRole = escapeHtml(user.role);
+  const avatarLetter = displayName.charAt(0).toUpperCase();
+
   return `
     <div class="app-shell">
       <aside class="sidebar">
         <div class="brand"><span class="brand-mark">+</span> Clinique</div>
-        <nav class="main-nav" aria-label="Navigation principale">
-          <a class="nav-link ${page === 'dashboard' ? 'active' : ''}" href="#dashboard">Tableau de bord</a>
-          <a class="nav-link ${page === 'patients' ? 'active' : ''}" href="#patients">Patients</a>
-          <a class="nav-link ${page === 'consultations' ? 'active' : ''}" href="#consultations">Consultations</a>
-          <a class="nav-link ${page === 'rendez-vous' ? 'active' : ''}" href="#rendez-vous">Rendez-vous</a>
-          <a class="nav-link ${page === 'pharmacie' ? 'active' : ''}" href="#pharmacie">Pharmacie et stocks</a>
-          <a class="nav-link ${page === 'facturation' ? 'active' : ''}" href="#facturation">Facturation</a>
-        </nav>
+        <nav class="main-nav" aria-label="Navigation principale">${renderNavigation(page, user.role)}</nav>
         <button class="nav-link logout-link" data-action="logout">Déconnexion</button>
       </aside>
       <main class="content">
         <header class="topbar">
           <div>
-            <p class="eyebrow">Espace ${user.role}</p>
+            <p class="eyebrow">Espace ${displayRole}</p>
             <h1>Tableau de bord</h1>
           </div>
-          <div class="user-chip"><span class="avatar">${user.name.charAt(0)}</span><span>${user.name}</span></div>
+          <div class="user-chip"><span class="avatar">${avatarLetter}</span><span>${displayName}</span></div>
         </header>
         <section class="welcome-card">
           <div>
             <p class="eyebrow">Aujourd'hui</p>
-            <h2>Bienvenue, ${user.name}</h2>
+            <h2>Bienvenue, ${displayName}</h2>
             <p>Suivez les activités importantes de la clinique depuis cet espace.</p>
           </div>
           <span class="welcome-icon">✚</span>
@@ -51,6 +62,15 @@ export function renderDashboard(user, page = 'dashboard') {
 
 // Cette fonction affiche une page provisoire en attendant le module de son responsable.
 export function renderPage(user, page) {
+  // Empêche l'accès à un écran simplement en modifiant le hash du navigateur.
+  if (!canAccessPage(page, user.role)) {
+    page = 'dashboard';
+  }
+
+  // Ces deux écrans appartiennent au pôle coordination et sont disponibles ici.
+  if (page === 'utilisateurs') return renderUsersPage(user);
+  if (page === 'journal') return renderJournalPage(user);
+
   const pages = {
     patients: ['Patients', 'La gestion des patients sera intégrée par le pôle frontend patients.'],
     consultations: ['Consultations', 'La gestion des consultations sera intégrée avec le backend.'],
@@ -61,23 +81,18 @@ export function renderPage(user, page) {
 
   if (page === 'dashboard') return renderDashboard(user, page);
   const [title, message] = pages[page] || ['Module introuvable', 'Choisissez un module dans le menu.'];
+  const displayName = escapeHtml(user.name);
+  const displayRole = escapeHtml(user.role);
 
   return `
     <div class="app-shell">
       <aside class="sidebar">
         <div class="brand"><span class="brand-mark">+</span> Clinique</div>
-        <nav class="main-nav" aria-label="Navigation principale">
-          <a class="nav-link" href="#dashboard">Tableau de bord</a>
-          <a class="nav-link ${page === 'patients' ? 'active' : ''}" href="#patients">Patients</a>
-          <a class="nav-link ${page === 'consultations' ? 'active' : ''}" href="#consultations">Consultations</a>
-          <a class="nav-link ${page === 'rendez-vous' ? 'active' : ''}" href="#rendez-vous">Rendez-vous</a>
-          <a class="nav-link ${page === 'pharmacie' ? 'active' : ''}" href="#pharmacie">Pharmacie et stocks</a>
-          <a class="nav-link ${page === 'facturation' ? 'active' : ''}" href="#facturation">Facturation</a>
-        </nav>
+        <nav class="main-nav" aria-label="Navigation principale">${renderNavigation(page, user.role)}</nav>
         <button class="nav-link logout-link" data-action="logout">Déconnexion</button>
       </aside>
       <main class="content">
-        <header class="topbar"><div><p class="eyebrow">Espace ${user.role}</p><h1>${title}</h1></div><div class="user-chip"><span class="avatar">${user.name.charAt(0)}</span><span>${user.name}</span></div></header>
+        <header class="topbar"><div><p class="eyebrow">Espace ${displayRole}</p><h1>${title}</h1></div><div class="user-chip"><span class="avatar">${displayName.charAt(0).toUpperCase()}</span><span>${displayName}</span></div></header>
         <section class="module-placeholder"><span class="module-icon">✚</span><h2>${title}</h2><p>${message}</p><a class="button button-primary" href="#dashboard">Retour au tableau de bord</a></section>
       </main>
     </div>
