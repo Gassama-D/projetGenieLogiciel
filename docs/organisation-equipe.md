@@ -1,17 +1,22 @@
-# Organisation de l'équipe
+# Organisation de l'équipe — version 2
+
+## Règle générale
+
+Chaque module possède un responsable frontend et un responsable backend. Personne ne modifie les fichiers d'un autre membre sans accord du chef. Tout changement passe par une Pull Request relue avant fusion dans `main`.
 
 ## Répartition
 
-| Membre | Pôle | Responsabilité | Dossier |
+| Membre | Pôle | Responsabilités | Dossiers principaux |
 |---|---|---|---|
-| Chef de projet | Coordination et frontend | Intégration, validation, connexion, tableau de bord | Tout le projet, `frontend/src/modules/auth/`, `dashboard/` |
-| Membre 2 | Frontend | Patients, personnel, consultations et rendez-vous | `frontend/src/modules/` |
-| Membres 3 et 4 | Backend | API, utilisateurs, rôles, consultations et ordonnances | `backend/src/` |
-| Membre 5 | Base de données | UML, tables, relations et migrations | `database/`, `backend/database/`, `docs/uml/` |
-| Membre 6 | Pharmacie et gestion | Stocks, matériel, factures et paiements | `frontend/src/modules/` et `backend/src/` |
-| Membre 7 | Tests | Vérification fonctionnelle et responsive | `tests/` |
-| Membre 8 | Documentation et déploiement | Guide, API, sauvegarde et mise en ligne | `docs/`, `scripts/` |
+| Salim Diaby | Coordination et frontend socle | Connexion, tableau de bord, comptes utilisateurs, journal, composants communs, styles, intégration et rapport final | `frontend/src/modules/auth/`, `dashboard/`, `utilisateurs/`, `journal/`, `components/`, `styles/`, `utils/`, `.github/` |
+| Ahmadou Bah | Frontend médical | Patients, personnel, rendez-vous, consultations et ordonnances | `frontend/src/modules/patients/`, `personnel/`, `rendez-vous/`, `consultations/`, `ordonnances/` |
+| Aly Joseph Kamano | Backend sécurité | Authentification, comptes, rôles, permissions, journal et configuration | `backend/src/middlewares/`, `config/`, fichiers `auth.*`, `utilisateurs.*`, `roles.*`, `journal.*` |
+| Mohamed Mara | Backend médical | Patients, rendez-vous, consultations et ordonnances | Fichiers backend `patients.*`, `rendez-vous.*`, `consultations.*`, `ordonnances.*` |
+| Ibrahima Sory Keita | Base de données et backend métier | MCD, SQL, migrations, seeders, personnel, pharmacie et matériel | `database/`, `backend/database/`, `docs/uml/`, fichiers `personnel.*`, `pharmacie.*`, `materiel.*` |
+| Souleymane Mara | Backend finance et documentation | Facturation, paiements, statistiques, guide utilisateur, documentation technique et API | Fichiers `facturation.*`, `paiements.*`, `dashboard.*`, `docs/` |
+| Sâa Mexan Tenkiano | Frontend finance et sauvegardes | Facturation, paiements, sauvegardes, restauration, scripts et mise en ligne | `frontend/src/modules/facturation/`, `paiements/`, `sauvegardes/`, `scripts/`, `backend/storage/` |
+| Fabert Dramou | Frontend pharmacie et qualité | Pharmacie, stocks, matériel, tests fonctionnels et tests responsive | `frontend/src/modules/pharmacie/`, `stocks/`, `materiel/`, `tests/` |
 
-## Règle de travail
+## Branches de départ
 
-Chaque membre crée une branche, travaille dans son dossier, fait un commit, pousse sa branche et ouvre une Pull Request vers `main`. Le chef de projet vérifie puis fusionne.
+`feat/frontend-socle`, `feat/frontend-medical`, `feat/backend-auth`, `feat/backend-medical`, `feat/database-schema`, `feat/backend-finance`, `feat/frontend-finance`, `feat/frontend-pharmacie`.

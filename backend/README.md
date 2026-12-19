@@ -1,3 +1,11 @@
-# Backend
+# Backend Node.js et Express
 
-Cet espace reçoit l'API lorsque la technologie serveur est validée par l'équipe. Garder les contrôleurs minces, placer les règles métier dans `services/` et valider toute donnée entrante avant traitement.
+Garder les contrôleurs minces, placer les règles métier dans `services/` et valider toute donnée entrante avant traitement.
+
+```bash
+npm install
+copy .env.example .env
+npm run dev
+```
+
+L'API répond sur `http://localhost:3000` et expose `GET /api/health`.

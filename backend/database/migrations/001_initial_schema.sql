@@ -1,0 +1,2 @@
+-- La version détaillée du schéma est conservée dans database/schema.sql.
+-- Cette migration sera découpée en migrations métier après validation du MCD.
