@@ -1,0 +1,119 @@
+import { db } from '../config/database.js';
+
+// Requête de base : une ordonnance avec le patient et le médecin de sa consultation.
+const SELECT_ORDONNANCE = `
+  SELECT o.id, o.consultation_id,
+         DATE_FORMAT(o.date_ordonnance, '%Y-%m-%d') AS date_ordonnance,
+         c.patient_id, c.medecin_id,
+         p.identifiant AS patient_identifiant, p.nom AS patient_nom, p.prenom AS patient_prenom,
+         m.nom_complet AS medecin_nom
+  FROM ordonnances o
+  JOIN consultations c ON c.id = o.consultation_id
+  JOIN patients p ON p.id = c.patient_id
+  JOIN personnel m ON m.id = c.medecin_id`;
+
+// Crée une erreur portant un code HTTP, interprétée ensuite par le contrôleur.
+function erreurHttp(status, message) {
+  return Object.assign(new Error(message), { status });
+}
+
+// Date du jour au format AAAA-MM-JJ (heure locale du serveur).
+function dateDuJour() {
+  const maintenant = new Date();
+  const deuxChiffres = (nombre) => String(nombre).padStart(2, '0');
+  return `${maintenant.getFullYear()}-${deuxChiffres(maintenant.getMonth() + 1)}-${deuxChiffres(maintenant.getDate())}`;
+}
+
+// Ajoute une ligne au journal des opérations (jamais le contenu médical).
+async function journaliser(connexion, utilisateurId, operation) {
+  await connexion.query('INSERT INTO journal_operations (utilisateur_id, operation) VALUES (?, ?)', [
+    utilisateurId,
+    operation,
+  ]);
+}
+
+// Liste paginée, filtrable par patient et par consultation.
+export async function listerOrdonnances({ patient_id: patientId, consultation_id: consultationId, page, limite }) {
+  const pageCourante = Math.max(1, Number(page) || 1);
+  const taille = Math.min(100, Math.max(1, Number(limite) || 20));
+  const conditions = [];
+  const params = [];
+
+  if (patientId) {
+    conditions.push('c.patient_id = ?');
+    params.push(Number(patientId));
+  }
+  if (consultationId) {
+    conditions.push('o.consultation_id = ?');
+    params.push(Number(consultationId));
+  }
+  const filtre = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+
+  const [[{ total }]] = await db.query(
+    `SELECT COUNT(*) AS total FROM ordonnances o JOIN consultations c ON c.id = o.consultation_id ${filtre}`,
+    params,
+  );
+  const [ordonnances] = await db.query(
+    `${SELECT_ORDONNANCE} ${filtre} ORDER BY o.id DESC LIMIT ? OFFSET ?`,
+    [...params, taille, (pageCourante - 1) * taille],
+  );
+
+  return { ordonnances, pagination: { page: pageCourante, limite: taille, total } };
+}
+
+// Retourne une ordonnance avec toutes ses lignes, ou une erreur 404.
+export async function obtenirOrdonnance(id) {
+  const [entetes] = await db.query(`${SELECT_ORDONNANCE} WHERE o.id = ?`, [id]);
+  if (entetes.length === 0) throw erreurHttp(404, 'Ordonnance introuvable.');
+
+  const [lignes] = await db.query(
+    'SELECT id, produit_id, designation, duree, quantite FROM lignes_ordonnance WHERE ordonnance_id = ? ORDER BY id',
+    [id],
+  );
+  return { ...entetes[0], lignes };
+}
+
+// Crée une ordonnance et ses lignes en une seule opération.
+export async function creerOrdonnance(donnees, utilisateurId = null) {
+  const [consultations] = await db.query('SELECT id FROM consultations WHERE id = ?', [donnees.consultation_id]);
+  if (consultations.length === 0) throw erreurHttp(404, 'Consultation introuvable.');
+
+  // Tous les produits prescrits doivent exister ; la désignation par défaut est le nom du produit.
+  const identifiantsProduits = [...new Set(donnees.lignes.map((ligne) => ligne.produit_id))];
+  const [produits] = await db.query('SELECT id, nom FROM produits WHERE id IN (?)', [identifiantsProduits]);
+  const nomsProduits = new Map(produits.map((produit) => [produit.id, produit.nom]));
+  const inconnu = identifiantsProduits.find((identifiant) => !nomsProduits.has(identifiant));
+  if (inconnu) throw erreurHttp(404, `Produit introuvable (identifiant ${inconnu}).`);
+
+  const connexion = await db.getConnection();
+  try {
+    await connexion.beginTransaction();
+
+    const [resultat] = await connexion.query(
+      'INSERT INTO ordonnances (consultation_id, date_ordonnance) VALUES (?, ?)',
+      [donnees.consultation_id, dateDuJour()],
+    );
+    const ordonnanceId = resultat.insertId;
+
+    const lignes = donnees.lignes.map((ligne) => [
+      ordonnanceId,
+      ligne.produit_id,
+      ligne.designation ?? nomsProduits.get(ligne.produit_id),
+      ligne.duree ?? null,
+      ligne.quantite,
+    ]);
+    await connexion.query(
+      'INSERT INTO lignes_ordonnance (ordonnance_id, produit_id, designation, duree, quantite) VALUES ?',
+      [lignes],
+    );
+
+    await journaliser(connexion, utilisateurId, `Création de l'ordonnance n°${ordonnanceId}`);
+    await connexion.commit();
+    return obtenirOrdonnance(ordonnanceId);
+  } catch (erreur) {
+    await connexion.rollback();
+    throw erreur;
+  } finally {
+    connexion.release();
+  }
+}
