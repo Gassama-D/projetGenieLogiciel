@@ -79,8 +79,10 @@ export function registerForm(name, handler) {
   forms[name] = handler;
 }
 
-// Demande à l'application de réafficher la page courante (elle écoute déjà le changement de hash).
+// Demande à l'application de réafficher la page courante.
+// L'application écoute « popstate » (navigation actuelle) ; « hashchange » reste pour l'ancienne version.
 export function refresh() {
+  window.dispatchEvent(new Event('popstate'));
   window.dispatchEvent(new Event('hashchange'));
 }
 
