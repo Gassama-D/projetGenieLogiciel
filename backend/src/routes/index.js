@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { patientsRouter } from './patients.routes.js';
 
 export const router = Router();
 
@@ -8,3 +9,4 @@ router.get('/health', (_request, response) => {
 });
 
 // Chaque responsable ajoutera ici une seule route pour son module.
+router.use('/patients', patientsRouter);
