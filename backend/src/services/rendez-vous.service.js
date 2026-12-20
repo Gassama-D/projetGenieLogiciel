@@ -148,7 +148,7 @@ export async function annulerRendezVous(id, motif, utilisateurId = null) {
   if (['Annulé', 'Réalisé'].includes(actuel.statut)) {
     throw erreurHttp(409, `Un rendez-vous ${actuel.statut.toLowerCase()} ne peut pas être annulé.`);
   }
-  await db.query("UPDATE rendez_vous SET statut = 'Annulé', motif_annulation = ?, annule_par = ? WHERE id = ?", [
+    await db.query("UPDATE rendez_vous SET statut = 'Annulé', date_annulation = NOW(), motif_annulation = ?, annule_par = ? WHERE id = ?", [
     motif,
     utilisateurId,
     id,

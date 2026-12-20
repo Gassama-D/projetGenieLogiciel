@@ -1,7 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import { db } from '../config/database.js';
 
-const COLONNES = "id, identifiant, nom, prenom, DATE_FORMAT(date_naissance, '%Y-%m-%d') AS date_naissance, sexe, telephone, adresse, created_at";
+// Un patient avec le groupe sanguin de son dossier médical.
+const SELECT_PATIENT = `
+  SELECT p.id, p.identifiant, p.nom, p.prenom,
+         DATE_FORMAT(p.date_naissance, '%Y-%m-%d') AS date_naissance,
+         p.sexe, p.telephone, p.adresse, p.created_at,
+         d.id AS dossier_id, d.groupe_sanguin
+  FROM patients p
+  LEFT JOIN dossiers_medicaux d ON d.patient_id = p.id`;
+
 // Crée une erreur portant un code HTTP, interprétée ensuite par le contrôleur.
 function erreurHttp(status, message) {
   return Object.assign(new Error(message), { status });
@@ -9,10 +17,10 @@ function erreurHttp(status, message) {
 
 // Ajoute une ligne au journal des opérations (sans données médicales personnelles).
 async function journaliser(connexion, utilisateurId, operation) {
-  await connexion.query(
-    'INSERT INTO journal_operations (utilisateur_id, operation) VALUES (?, ?)',
-    [utilisateurId, operation],
-  );
+  await connexion.query('INSERT INTO journal_operations (utilisateur_id, operation) VALUES (?, ?)', [
+    utilisateurId,
+    operation,
+  ]);
 }
 
 // Liste paginée, avec recherche sur nom, prénom, identifiant ou téléphone.
@@ -24,13 +32,13 @@ export async function listerPatients({ q, page, limite }) {
 
   if (q && String(q).trim()) {
     const motif = `%${String(q).trim()}%`;
-    filtre = 'WHERE nom LIKE ? OR prenom LIKE ? OR identifiant LIKE ? OR telephone LIKE ?';
+    filtre = 'WHERE p.nom LIKE ? OR p.prenom LIKE ? OR p.identifiant LIKE ? OR p.telephone LIKE ?';
     params.push(motif, motif, motif, motif);
   }
 
-  const [[{ total }]] = await db.query(`SELECT COUNT(*) AS total FROM patients ${filtre}`, params);
+  const [[{ total }]] = await db.query(`SELECT COUNT(*) AS total FROM patients p ${filtre}`, params);
   const [patients] = await db.query(
-    `SELECT ${COLONNES} FROM patients ${filtre} ORDER BY nom, prenom LIMIT ? OFFSET ?`,
+    `${SELECT_PATIENT} ${filtre} ORDER BY p.nom, p.prenom LIMIT ? OFFSET ?`,
     [...params, taille, (pageCourante - 1) * taille],
   );
 
@@ -39,12 +47,12 @@ export async function listerPatients({ q, page, limite }) {
 
 // Retourne un patient ou une erreur 404.
 export async function obtenirPatient(id) {
-  const [lignes] = await db.query(`SELECT ${COLONNES} FROM patients WHERE id = ?`, [id]);
+  const [lignes] = await db.query(`${SELECT_PATIENT} WHERE p.id = ?`, [id]);
   if (lignes.length === 0) throw erreurHttp(404, 'Patient introuvable.');
   return lignes[0];
 }
 
-// Crée un patient et génère son identifiant unique (PAT-00001, PAT-00002...).
+// Crée un patient, son identifiant unique (PAT-00001...) et son dossier médical (un seul par patient).
 export async function creerPatient(donnees, utilisateurId = null) {
   const connexion = await db.getConnection();
   try {
@@ -67,6 +75,12 @@ export async function creerPatient(donnees, utilisateurId = null) {
 
     const identifiant = `PAT-${String(resultat.insertId).padStart(5, '0')}`;
     await connexion.query('UPDATE patients SET identifiant = ? WHERE id = ?', [identifiant, resultat.insertId]);
+
+    // Règle du MCD : chaque patient possède exactement un dossier médical.
+    await connexion.query(
+      'INSERT INTO dossiers_medicaux (patient_id, date_creation, groupe_sanguin) VALUES (?, CURDATE(), ?)',
+      [resultat.insertId, donnees.groupe_sanguin ?? null],
+    );
     await journaliser(connexion, utilisateurId, `Création du patient ${identifiant}`);
 
     await connexion.commit();
@@ -82,16 +96,30 @@ export async function creerPatient(donnees, utilisateurId = null) {
 // Modifie uniquement les champs fournis (les noms de colonnes viennent du validateur).
 export async function modifierPatient(id, donnees, utilisateurId = null) {
   const patient = await obtenirPatient(id);
-  const champs = Object.keys(donnees);
-  const affectations = champs.map((champ) => `${champ} = ?`).join(', ');
+
+  // Le groupe sanguin appartient au dossier médical, les autres champs au patient.
+  const { groupe_sanguin: groupeSanguin, ...champsPatient } = donnees;
+  const champs = Object.keys(champsPatient);
 
   const connexion = await db.getConnection();
   try {
     await connexion.beginTransaction();
-    await connexion.query(`UPDATE patients SET ${affectations} WHERE id = ?`, [
-      ...champs.map((champ) => donnees[champ]),
-      id,
-    ]);
+
+    if (champs.length > 0) {
+      const affectations = champs.map((champ) => `${champ} = ?`).join(', ');
+      await connexion.query(`UPDATE patients SET ${affectations} WHERE id = ?`, [
+        ...champs.map((champ) => champsPatient[champ]),
+        id,
+      ]);
+    }
+    if (groupeSanguin !== undefined) {
+      await connexion.query(
+        `INSERT INTO dossiers_medicaux (patient_id, date_creation, groupe_sanguin) VALUES (?, CURDATE(), ?)
+         ON DUPLICATE KEY UPDATE groupe_sanguin = VALUES(groupe_sanguin)`,
+        [id, groupeSanguin],
+      );
+    }
+
     await journaliser(connexion, utilisateurId, `Modification du patient ${patient.identifiant}`);
     await connexion.commit();
     return obtenirPatient(id);

@@ -2,7 +2,7 @@ import { db } from '../config/database.js';
 
 // Requête de base : une consultation avec le nom du patient et du médecin.
 const SELECT_CONSULTATION = `
-  SELECT c.id, c.rendez_vous_id, c.patient_id, c.medecin_id,
+  SELECT c.id, c.rendez_vous_id, c.patient_id, c.medecin_id, c.dossier_id, c.motif,
          c.observations, c.diagnostic, c.date_consultation,
          p.identifiant AS patient_identifiant, p.nom AS patient_nom, p.prenom AS patient_prenom,
          m.nom_complet AS medecin_nom
@@ -60,7 +60,7 @@ export async function obtenirConsultation(id) {
 // Crée une consultation à partir d'un rendez-vous confirmé, puis passe ce rendez-vous à « Réalisé ».
 export async function creerConsultation(donnees, utilisateurId = null) {
   const [rendezVous] = await db.query(
-    'SELECT id, patient_id, medecin_id, statut FROM rendez_vous WHERE id = ?',
+    'SELECT id, patient_id, medecin_id, statut, motif FROM rendez_vous WHERE id = ?',
     [donnees.rendez_vous_id],
   );
   if (rendezVous.length === 0) throw erreurHttp(404, 'Rendez-vous introuvable.');
@@ -68,17 +68,35 @@ export async function creerConsultation(donnees, utilisateurId = null) {
   const rdv = rendezVous[0];
   if (rdv.statut === 'Réalisé') throw erreurHttp(409, 'Ce rendez-vous a déjà donné lieu à une consultation.');
   if (rdv.statut !== 'Confirmé') {
-    throw erreurHttp(409, 'Une consultation ne peut être créée qu\'à partir d\'un rendez-vous confirmé.');
+    throw erreurHttp(409, "Une consultation ne peut être créée qu'à partir d'un rendez-vous confirmé.");
   }
 
   const connexion = await db.getConnection();
   try {
     await connexion.beginTransaction();
 
+    // La consultation est rangée dans le dossier médical du patient (créé s'il manque).
+    await connexion.query(
+      `INSERT INTO dossiers_medicaux (patient_id, date_creation) VALUES (?, CURDATE())
+       ON DUPLICATE KEY UPDATE patient_id = patient_id`,
+      [rdv.patient_id],
+    );
+    const [dossiers] = await connexion.query('SELECT id FROM dossiers_medicaux WHERE patient_id = ?', [
+      rdv.patient_id,
+    ]);
+
     const [resultat] = await connexion.query(
-      `INSERT INTO consultations (rendez_vous_id, patient_id, medecin_id, observations, diagnostic)
-       VALUES (?, ?, ?, ?, ?)`,
-      [rdv.id, rdv.patient_id, rdv.medecin_id, donnees.observations ?? null, donnees.diagnostic ?? null],
+      `INSERT INTO consultations (rendez_vous_id, patient_id, medecin_id, dossier_id, motif, observations, diagnostic)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [
+        rdv.id,
+        rdv.patient_id,
+        rdv.medecin_id,
+        dossiers[0].id,
+        rdv.motif ?? null,
+        donnees.observations ?? null,
+        donnees.diagnostic ?? null,
+      ],
     );
     await connexion.query("UPDATE rendez_vous SET statut = 'Réalisé' WHERE id = ?", [rdv.id]);
     await journaliser(connexion, utilisateurId, `Création de la consultation n°${resultat.insertId}`);

@@ -1,5 +1,6 @@
 // Validation des données patient avant tout traitement.
 const SEXES = ['F', 'M', 'Autre'];
+const GROUPES_SANGUINS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 const FORMAT_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const FORMAT_TELEPHONE = /^\+?[0-9\s().-]{6,30}$/;
 
@@ -62,7 +63,12 @@ export function validerPatient(corps = {}, { partiel = false } = {}) {
     if (valeur && valeur.length > 255) erreurs.push("L'adresse dépasse 255 caractères.");
     else donnees.adresse = valeur;
   }
-
+  if (corps.groupe_sanguin !== undefined) {
+    const valeur = nettoyer(corps.groupe_sanguin);
+    if (valeur && !GROUPES_SANGUINS.includes(valeur)) {
+      erreurs.push('Le groupe sanguin est invalide (A+, A-, B+, B-, AB+, AB-, O+, O-).');
+    } else donnees.groupe_sanguin = valeur;
+  }
   if (partiel && erreurs.length === 0 && Object.keys(donnees).length === 0) {
     erreurs.push('Aucun champ à modifier.');
   }
