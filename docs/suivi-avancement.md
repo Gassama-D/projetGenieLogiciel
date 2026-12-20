@@ -2,6 +2,8 @@
 
 Ce tableau est mis à jour par le chef de projet après chaque confirmation ou Pull Request.
 
+Dernière mise à jour : 20 décembre 2026.
+
 | Membre | Branche | Travail commencé | Premier commit | Pull Request | Validé |
 |---|---|---|---|---|---|
 | Salim Diaby | `feat/frontend-socle` | Oui | Oui | — | Oui |
@@ -10,7 +12,7 @@ Ce tableau est mis à jour par le chef de projet après chaque confirmation ou P
 | Mohamed Mara | `feat/backend-medical` | À confirmer | Non | Non | Non |
 | Ibrahima Sory Keita | `feat/database-schema` | À confirmer | Non | Non | Non |
 | Souleymane Mara | `feat/backend-finance` | À confirmer | Non | Non | Non |
-| Sâa Mexan Tenkiano | `feat/frontend-finance` | À confirmer | Non | Non | Non |
+| Sâa Mexan Tenkiano | `feat/frontend-finance` | Oui | Oui, travail intégré par le chef | — | Oui, socle validé |
 | Fabert Dramou | `feat/frontend-pharmacie` | À confirmer | Non | Non | Non |
 
 ## Légende
