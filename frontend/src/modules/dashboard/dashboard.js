@@ -1,5 +1,6 @@
 import { renderUsersPage } from '../utilisateurs/users.js';
 import { renderJournalPage } from '../journal/journal.js';
+import { renderFinanceDashboard, renderFinancePage } from '../finance/finance.js';
 import { canAccessPage, renderNavigation } from '../../utils/navigation.js';
 
 const indicators = [
@@ -21,6 +22,9 @@ function escapeHtml(value) {
 
 // Cette fonction construit le tableau de bord principal.
 export function renderDashboard(user, page = 'dashboard') {
+  // Le profil Finance possède un tableau de bord adapté à ses indicateurs.
+  if (user.role === 'Finance') return renderFinanceDashboard(user);
+
   const displayName = escapeHtml(user.name);
   const displayRole = escapeHtml(user.role);
   const avatarLetter = displayName.charAt(0).toUpperCase();
@@ -70,6 +74,7 @@ export function renderPage(user, page) {
   // Ces deux écrans appartiennent au pôle coordination et sont disponibles ici.
   if (page === 'utilisateurs') return renderUsersPage(user);
   if (page === 'journal') return renderJournalPage(user);
+  if (['facturation', 'paiements', 'sauvegardes'].includes(page)) return renderFinancePage(user, page);
 
   const pages = {
     patients: ['Patients', 'La gestion des patients sera intégrée par le pôle frontend patients.'],

@@ -3,6 +3,7 @@ const demoUsers = [
   { login: 'admin', password: 'demo1234', name: 'Administrateur', role: 'Administrateur' },
   { login: 'medecin', password: 'demo1234', name: 'Dr. Médecin', role: 'Médecin' },
   { login: 'reception', password: 'demo1234', name: 'Agent de réception', role: 'Réception' },
+  { login: 'finance', password: 'demo1234', name: 'Responsable finance', role: 'Finance' },
 ];
 
 // Cette fonction construit l'écran de connexion de démonstration.

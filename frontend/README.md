@@ -11,5 +11,5 @@ la gestion visuelle des utilisateurs et le journal des opérations. Les menus so
 filtrés selon le rôle connecté afin que chaque profil ne voie que ses espaces.
 
 Pour tester localement, ouvrez `public/index.html` avec Live Preview puis utilisez
-`admin / demo1234` (ou `medecin / demo1234`, `reception / demo1234`). Les données
+`admin / demo1234` (ou `medecin / demo1234`, `reception / demo1234`, `finance / demo1234`). Les données
 affichées sont temporaires et seront remplacées par les réponses de l'API.
