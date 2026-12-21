@@ -1,6 +1,9 @@
 import { renderUsersPage } from '../utilisateurs/users.js';
 import { renderJournalPage } from '../journal/journal.js';
 import { renderFinanceDashboard, renderFinancePage } from '../finance/finance.js';
+import { renderPharmaciePage } from '../pharmacie/pharmacie.js';
+import { renderStocksPage } from '../stocks/stocks.js';
+import { renderMaterielPage } from '../materiel/materiel.js';
 import { canAccessPage, renderNavigation } from '../../utils/navigation.js';
 
 const indicators = [
@@ -75,6 +78,9 @@ export function renderPage(user, page) {
   if (page === 'utilisateurs') return renderUsersPage(user);
   if (page === 'journal') return renderJournalPage(user);
   if (['facturation', 'paiements', 'sauvegardes'].includes(page)) return renderFinancePage(user, page);
+  if (page === 'pharmacie') return renderPharmaciePage(user);
+  if (page === 'stocks') return renderStocksPage(user);
+  if (page === 'materiel') return renderMaterielPage(user);
 
   const pages = {
     patients: ['Patients', 'La gestion des patients sera intégrée par le pôle frontend patients.'],

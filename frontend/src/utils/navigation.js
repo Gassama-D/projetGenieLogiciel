@@ -7,6 +7,8 @@ const navigationItems = [
   { page: 'consultations', label: 'Consultations', roles: ['Administrateur', 'Médecin'] },
   { page: 'rendez-vous', label: 'Rendez-vous', roles: ['Administrateur', 'Médecin', 'Réception'] },
   { page: 'pharmacie', label: 'Pharmacie et stocks', roles: ['Administrateur', 'Pharmacie'] },
+  { page: 'stocks', label: 'Stocks', roles: ['Administrateur', 'Pharmacie'] },
+  { page: 'materiel', label: 'Matériel', roles: ['Administrateur', 'Pharmacie'] },
   {
     label: 'Finance',
     roles: ['Administrateur', 'Finance'],

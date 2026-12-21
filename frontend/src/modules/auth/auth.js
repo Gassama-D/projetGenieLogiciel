@@ -4,6 +4,7 @@ const demoUsers = [
   { login: 'medecin', password: 'demo1234', name: 'Dr. Médecin', role: 'Médecin' },
   { login: 'reception', password: 'demo1234', name: 'Agent de réception', role: 'Réception' },
   { login: 'finance', password: 'demo1234', name: 'Responsable finance', role: 'Finance' },
+  { login: 'pharmacie', password: 'demo1234', name: 'Responsable pharmacie', role: 'Pharmacie' },
 ];
 
 // Cette fonction construit l'écran de connexion de démonstration.
@@ -31,7 +32,7 @@ export function renderLogin() {
           <p id="login-error" class="form-error" role="alert"></p>
           <button class="button button-primary" type="submit">Se connecter</button>
         </form>
-        <p class="demo-hint">Démo : admin / demo1234</p>
+        <p class="demo-hint">Démo : admin, pharmacie ou finance / demo1234</p>
       </section>
     </main>
   `;
