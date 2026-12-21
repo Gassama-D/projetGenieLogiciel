@@ -1,4 +1,7 @@
 import { Router } from 'express';
+import { facturationRouter } from './facturation.routes.js';
+import { paiementsRouter } from './paiements.routes.js';
+import { dashboardRouter } from './dashboard.routes.js';
 import { patientsRouter } from './patients.routes.js';
 import { rendezVousRouter } from './rendez-vous.routes.js';
 import { consultationsRouter } from './consultations.routes.js';
@@ -11,6 +14,9 @@ router.get('/health', (_request, response) => {
 });
 
 // Chaque responsable ajoutera ici une seule route pour son module.
+router.use('/facturation', facturationRouter);
+router.use('/paiements', paiementsRouter);
+router.use('/dashboard', dashboardRouter);
 router.use('/patients', patientsRouter);
 router.use('/rendez-vous', rendezVousRouter);
 router.use('/consultations', consultationsRouter);
