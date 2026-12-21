@@ -66,9 +66,9 @@ export async function creerConsultation(donnees, utilisateurId = null) {
   if (rendezVous.length === 0) throw erreurHttp(404, 'Rendez-vous introuvable.');
 
   const rdv = rendezVous[0];
-  if (rdv.statut === 'Réalisé') throw erreurHttp(409, 'Ce rendez-vous a déjà donné lieu à une consultation.');
+  if (rdv.statut === 'Réalisé') throw erreurHttp(422, 'Ce rendez-vous a déjà donné lieu à une consultation.');
   if (rdv.statut !== 'Confirmé') {
-    throw erreurHttp(409, "Une consultation ne peut être créée qu'à partir d'un rendez-vous confirmé.");
+    throw erreurHttp(422, "Une consultation ne peut être créée qu'à partir d'un rendez-vous confirmé.");
   }
 
   const connexion = await db.getConnection();
@@ -107,7 +107,7 @@ export async function creerConsultation(donnees, utilisateurId = null) {
     await connexion.rollback();
     // La colonne rendez_vous_id est unique : un second enregistrement simultané est refusé.
     if (erreur.code === 'ER_DUP_ENTRY') {
-      throw erreurHttp(409, 'Ce rendez-vous a déjà donné lieu à une consultation.');
+      throw erreurHttp(422, 'Ce rendez-vous a déjà donné lieu à une consultation.');
     }
     throw erreur;
   } finally {

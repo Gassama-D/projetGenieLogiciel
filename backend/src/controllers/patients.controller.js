@@ -3,9 +3,9 @@ import { validerPatient } from '../validators/patients.validator.js';
 
 // Convertit une erreur en réponse JSON claire pour le frontend.
 function repondreErreur(response, erreur) {
-  if (erreur.status) return response.status(erreur.status).json({ error: erreur.message });
+  if (erreur.status) return response.status(erreur.status).json({ message: erreur.message });
   console.error('Erreur patients :', erreur);
-  return response.status(500).json({ error: 'Erreur interne du serveur.' });
+  return response.status(500).json({ message: 'Erreur interne du serveur.' });
 }
 
 // Lit l'identifiant de l'URL ; renvoie null s'il n'est pas un entier positif.
@@ -25,7 +25,7 @@ export async function lister(request, response) {
 
 export async function obtenir(request, response) {
   const id = lireId(request);
-  if (!id) return response.status(400).json({ error: 'Identifiant invalide.' });
+  if (!id) return response.status(400).json({ message: 'Identifiant invalide.' });
   try {
     return response.json(await patientsService.obtenirPatient(id));
   } catch (erreur) {
@@ -35,7 +35,7 @@ export async function obtenir(request, response) {
 
 export async function creer(request, response) {
   const { erreurs, donnees } = validerPatient(request.body);
-  if (erreurs.length > 0) return response.status(400).json({ error: 'Données invalides.', details: erreurs });
+  if (erreurs.length > 0) return response.status(400).json({ message: 'Données invalides.', details: erreurs });
   try {
     const patient = await patientsService.creerPatient(donnees, request.user?.id ?? null);
     return response.status(201).json(patient);
@@ -46,9 +46,9 @@ export async function creer(request, response) {
 
 export async function modifier(request, response) {
   const id = lireId(request);
-  if (!id) return response.status(400).json({ error: 'Identifiant invalide.' });
+  if (!id) return response.status(400).json({ message: 'Identifiant invalide.' });
   const { erreurs, donnees } = validerPatient(request.body, { partiel: true });
-  if (erreurs.length > 0) return response.status(400).json({ error: 'Données invalides.', details: erreurs });
+  if (erreurs.length > 0) return response.status(400).json({ message: 'Données invalides.', details: erreurs });
   try {
     return response.json(await patientsService.modifierPatient(id, donnees, request.user?.id ?? null));
   } catch (erreur) {

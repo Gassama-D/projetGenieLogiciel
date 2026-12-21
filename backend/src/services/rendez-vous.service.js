@@ -45,7 +45,7 @@ async function verifierDisponibilite(medecinId, date, heure, ignorerId = 0) {
      WHERE medecin_id = ? AND date_rendez_vous = ? AND heure = ? AND statut <> 'Annulé' AND id <> ?`,
     [medecinId, date, heure, ignorerId],
   );
-  if (lignes.length > 0) throw erreurHttp(409, 'Ce médecin a déjà un rendez-vous à cette date et à cette heure.');
+  if (lignes.length > 0) throw erreurHttp(422, 'Ce médecin a déjà un rendez-vous à cette date et à cette heure.');
 }
 
 // Liste paginée, filtrable par patient, médecin, date et statut.
@@ -92,7 +92,7 @@ export async function obtenirRendezVous(id) {
 // Crée un rendez-vous (statut « Demandé » par défaut) après toutes les vérifications.
 export async function creerRendezVous(donnees, utilisateurId = null) {
   if (creneauDansLePasse(donnees.date_rendez_vous, donnees.heure)) {
-    throw erreurHttp(400, 'Le créneau choisi est déjà passé.');
+    throw erreurHttp(422, 'Le créneau choisi est déjà passé.');
   }
   await verifierPatient(donnees.patient_id);
   await verifierMedecin(donnees.medecin_id);
@@ -110,7 +110,7 @@ export async function creerRendezVous(donnees, utilisateurId = null) {
 export async function modifierRendezVous(id, donnees, utilisateurId = null) {
   const actuel = await obtenirRendezVous(id);
   if (!['Demandé', 'Confirmé'].includes(actuel.statut)) {
-    throw erreurHttp(409, 'Seul un rendez-vous demandé ou confirmé peut être modifié.');
+    throw erreurHttp(422, 'Seul un rendez-vous demandé ou confirmé peut être modifié.');
   }
 
   const medecinId = donnees.medecin_id ?? actuel.medecin_id;
@@ -118,7 +118,7 @@ export async function modifierRendezVous(id, donnees, utilisateurId = null) {
   const heure = donnees.heure ?? actuel.heure;
   const motif = donnees.motif !== undefined ? donnees.motif : actuel.motif;
 
-  if (creneauDansLePasse(date, heure)) throw erreurHttp(400, 'Le créneau choisi est déjà passé.');
+  if (creneauDansLePasse(date, heure)) throw erreurHttp(422, 'Le créneau choisi est déjà passé.');
   if (donnees.medecin_id) await verifierMedecin(medecinId);
   await verifierDisponibilite(medecinId, date, heure, id);
 
@@ -137,7 +137,7 @@ export async function modifierRendezVous(id, donnees, utilisateurId = null) {
 export async function confirmerRendezVous(id, utilisateurId = null) {
   const actuel = await obtenirRendezVous(id);
   if (actuel.statut !== 'Demandé') {
-    throw erreurHttp(409, 'Seul un rendez-vous demandé peut être confirmé.');
+    throw erreurHttp(422, 'Seul un rendez-vous demandé peut être confirmé.');
   }
   await db.query("UPDATE rendez_vous SET statut = 'Confirmé' WHERE id = ?", [id]);
   await journaliser(utilisateurId, `Confirmation du rendez-vous n°${id}`);
@@ -148,7 +148,7 @@ export async function confirmerRendezVous(id, utilisateurId = null) {
 export async function annulerRendezVous(id, motif, utilisateurId = null) {
   const actuel = await obtenirRendezVous(id);
   if (['Annulé', 'Réalisé'].includes(actuel.statut)) {
-    throw erreurHttp(409, `Un rendez-vous ${actuel.statut.toLowerCase()} ne peut pas être annulé.`);
+    throw erreurHttp(422, `Un rendez-vous ${actuel.statut.toLowerCase()} ne peut pas être annulé.`);
   }
     await db.query("UPDATE rendez_vous SET statut = 'Annulé', date_annulation = NOW(), motif_annulation = ?, annule_par = ? WHERE id = ?", [
     motif,
