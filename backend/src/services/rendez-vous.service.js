@@ -3,7 +3,7 @@ import { creneauDansLePasse } from '../validators/rendez-vous.validator.js';
 
 // Requête de base : un rendez-vous avec le nom du patient et du médecin.
 const SELECT_RDV = `
-  SELECT r.id, r.patient_id, r.medecin_id,
+  SELECT r.id, r.patient_id, r.medecin_id, r.motif,
          DATE_FORMAT(r.date_rendez_vous, '%Y-%m-%d') AS date_rendez_vous,
          TIME_FORMAT(r.heure, '%H:%i') AS heure,
          r.statut, r.motif_annulation, r.annule_par,
@@ -99,8 +99,8 @@ export async function creerRendezVous(donnees, utilisateurId = null) {
   await verifierDisponibilite(donnees.medecin_id, donnees.date_rendez_vous, donnees.heure);
 
   const [resultat] = await db.query(
-    'INSERT INTO rendez_vous (patient_id, medecin_id, date_rendez_vous, heure) VALUES (?, ?, ?, ?)',
-    [donnees.patient_id, donnees.medecin_id, donnees.date_rendez_vous, donnees.heure],
+    'INSERT INTO rendez_vous (patient_id, medecin_id, date_rendez_vous, heure, motif) VALUES (?, ?, ?, ?, ?)',
+    [donnees.patient_id, donnees.medecin_id, donnees.date_rendez_vous, donnees.heure, donnees.motif ?? null],
   );
   await journaliser(utilisateurId, `Création du rendez-vous n°${resultat.insertId}`);
   return obtenirRendezVous(resultat.insertId);
@@ -116,15 +116,17 @@ export async function modifierRendezVous(id, donnees, utilisateurId = null) {
   const medecinId = donnees.medecin_id ?? actuel.medecin_id;
   const date = donnees.date_rendez_vous ?? actuel.date_rendez_vous;
   const heure = donnees.heure ?? actuel.heure;
+  const motif = donnees.motif !== undefined ? donnees.motif : actuel.motif;
 
   if (creneauDansLePasse(date, heure)) throw erreurHttp(400, 'Le créneau choisi est déjà passé.');
   if (donnees.medecin_id) await verifierMedecin(medecinId);
   await verifierDisponibilite(medecinId, date, heure, id);
 
-  await db.query('UPDATE rendez_vous SET medecin_id = ?, date_rendez_vous = ?, heure = ? WHERE id = ?', [
+    await db.query('UPDATE rendez_vous SET medecin_id = ?, date_rendez_vous = ?, heure = ?, motif = ? WHERE id = ?', [
     medecinId,
     date,
     heure,
+    motif,
     id,
   ]);
   await journaliser(utilisateurId, `Modification du rendez-vous n°${id}`);

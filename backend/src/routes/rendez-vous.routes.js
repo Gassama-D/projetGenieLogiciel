@@ -11,3 +11,5 @@ rendezVousRouter.post('/', rendezVous.creer);
 rendezVousRouter.put('/:id', rendezVous.modifier);
 rendezVousRouter.patch('/:id/confirmer', rendezVous.confirmer);
 rendezVousRouter.patch('/:id/annuler', rendezVous.annuler);
+rendezVousRouter.post('/:id/confirmer', rendezVous.confirmer);
+rendezVousRouter.post('/:id/annuler', rendezVous.annuler);

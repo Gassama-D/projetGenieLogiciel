@@ -74,7 +74,11 @@ export function validerRendezVous(corps = {}, { partiel = false } = {}) {
     if (!valeur || !FORMAT_HEURE.test(valeur)) erreurs.push("L'heure doit être valide, au format HH:MM.");
     else donnees.heure = valeur;
   }
-
+  if (corps.motif !== undefined) {
+    const valeur = nettoyer(corps.motif);
+    if (valeur && valeur.length > 255) erreurs.push('Le motif dépasse 255 caractères.');
+    else donnees.motif = valeur;
+  }
   if (partiel && erreurs.length === 0 && Object.keys(donnees).length === 0) {
     erreurs.push('Aucun champ à modifier.');
   }
@@ -84,7 +88,7 @@ export function validerRendezVous(corps = {}, { partiel = false } = {}) {
 
 // Valide la demande d'annulation : le motif est obligatoire.
 export function validerAnnulation(corps = {}) {
-  const motif = nettoyer(corps.motif_annulation);
+  const motif = nettoyer(corps.motif_annulation ?? corps.motif);
   if (!motif) return { erreurs: ["Le motif d'annulation est obligatoire."], donnees: {} };
   if (motif.length > 255) return { erreurs: ["Le motif d'annulation dépasse 255 caractères."], donnees: {} };
   return { erreurs: [], donnees: { motif_annulation: motif } };

@@ -93,7 +93,7 @@ export async function creerConsultation(donnees, utilisateurId = null) {
         rdv.patient_id,
         rdv.medecin_id,
         dossiers[0].id,
-        rdv.motif ?? null,
+        donnees.motif ?? rdv.motif ?? null,
         donnees.observations ?? null,
         donnees.diagnostic ?? null,
       ],

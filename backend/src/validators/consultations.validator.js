@@ -36,6 +36,13 @@ export function validerConsultation(corps = {}, { partiel = false } = {}) {
     else donnees[champ] = valeur;
   }
 
+  // Motif de la consultation (facultatif, repris du rendez-vous s'il n'est pas envoyé).
+  if (corps.motif !== undefined) {
+    const valeur = nettoyer(corps.motif);
+    if (valeur && valeur.length > 255) erreurs.push('Le motif dépasse 255 caractères.');
+    else donnees.motif = valeur;
+  }
+
   if (!partiel && !donnees.observations && !donnees.diagnostic) {
     erreurs.push('Renseignez au moins les observations ou le diagnostic.');
   }
