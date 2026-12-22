@@ -11,10 +11,11 @@ Les erreurs ont la forme `{"message": "texte clair"}`, avec un tableau `details`
 
 | Code | Sens |
 |---|---|
-| 400 | Données ou identifiant invalides, créneau passé |
+| 400 | Données ou identifiant invalides |
 | 403 | Permission insuffisante (routes protégées) |
 | 404 | Élément introuvable |
-| 409 | Conflit avec une règle métier |
+| 409 | Conflit avec une règle métier (routes finance) |
+| 422 | Règle métier non respectée (routes médicales) |
 | 500 | Erreur interne du serveur |
 
 ## Droits d'accès
@@ -38,10 +39,10 @@ Les listes acceptent la pagination `?page=&limite=` (20 par défaut, 100 au plus
 |---|---|
 | `GET /rendez-vous` | Filtres : `patient_id`, `medecin_id`, `date`, `statut` |
 | `GET /rendez-vous/:id` | Un rendez-vous |
-| `POST /rendez-vous` | `patient_id`, `medecin_id`, `date_rendez_vous` (AAAA-MM-JJ), `heure` (HH:MM) |
-| `PUT /rendez-vous/:id` | Modifier un rendez-vous demandé ou confirmé |
-| `PATCH /rendez-vous/:id/confirmer` | Confirmer un rendez-vous demandé |
-| `PATCH /rendez-vous/:id/annuler` | `motif_annulation` obligatoire |
+| `POST /rendez-vous` | `patient_id`, `medecin_id`, `date_rendez_vous` (AAAA-MM-JJ), `heure` (HH:MM) ; `motif` facultatif (255 caractères au plus) |
+| `PUT /rendez-vous/:id` | Modifier un rendez-vous demandé ou confirmé ; `motif` facultatif |
+| `PATCH` ou `POST /rendez-vous/:id/confirmer` | Confirmer un rendez-vous demandé |
+| `PATCH` ou `POST /rendez-vous/:id/annuler` | Motif obligatoire : `motif` ou `motif_annulation` |
 
 ## Consultations
 
@@ -49,8 +50,8 @@ Les listes acceptent la pagination `?page=&limite=` (20 par défaut, 100 au plus
 |---|---|
 | `GET /consultations` | Filtres : `patient_id`, `medecin_id` |
 | `GET /consultations/:id` | Une consultation |
-| `POST /consultations` | `rendez_vous_id`, `observations` et/ou `diagnostic` |
-| `PUT /consultations/:id` | Modifier les observations ou le diagnostic |
+| `POST /consultations` | `rendez_vous_id`, `observations` et/ou `diagnostic` ; `motif` facultatif, repris du rendez-vous s'il est absent |
+| `PUT /consultations/:id` | Modifier les observations, le diagnostic ou le `motif` |
 
 ## Ordonnances
 
@@ -62,10 +63,12 @@ Les listes acceptent la pagination `?page=&limite=` (20 par défaut, 100 au plus
 
 ## Règles métier médicales
 
-- Pas de rendez-vous dans le passé.
-- Un médecin ne peut pas avoir deux rendez-vous non annulés au même moment (erreur 409).
+- Pas de rendez-vous dans le passé (erreur 422).
+- Un médecin ne peut pas avoir deux rendez-vous non annulés au même moment (erreur 422).
 - Un rendez-vous annulé n'est jamais supprimé.
-- Une consultation n'est créée qu'à partir d'un rendez-vous confirmé, qui passe alors à « Réalisé ».
+- Seul un rendez-vous demandé ou confirmé peut être modifié, et seul un rendez-vous demandé peut être confirmé (sinon erreur 422).
+- Le motif d'un rendez-vous ou d'une consultation est enregistré et renvoyé par l'API.
+- Une consultation n'est créée qu'à partir d'un rendez-vous confirmé, qui passe alors à « Réalisé » (sinon erreur 422).
 - Une ordonnance a au moins une ligne et n'est ni modifiable ni supprimable.
 
 ## Convention de fichiers
