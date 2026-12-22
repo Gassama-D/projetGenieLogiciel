@@ -1,10 +1,12 @@
 // Profils temporaires utilisés uniquement pour présenter l'interface en local.
 const demoUsers = [
   { login: 'admin', password: 'demo1234', name: 'Administrateur', role: 'Administrateur' },
-  { login: 'medecin', password: 'demo1234', name: 'Dr. Médecin', role: 'Médecin' },
+  { login: 'dg', password: 'demo1234', name: 'Direction générale', role: 'Directeur général' },
+  { login: 'medecin', password: 'demo1234', name: 'Dr Mohamed Condé', role: 'Médecin', medecinId: 1 },
   { login: 'reception', password: 'demo1234', name: 'Agent de réception', role: 'Réception' },
-  { login: 'finance', password: 'demo1234', name: 'Responsable finance', role: 'Finance' },
+  { login: 'finance', password: 'demo1234', name: 'Personnel financier', role: 'Finance' },
   { login: 'pharmacie', password: 'demo1234', name: 'Responsable pharmacie', role: 'Pharmacie' },
+  { login: 'patient', password: 'demo1234', name: 'Mariama Diallo', role: 'Patient', patientId: 1 },
 ];
 
 // Cette fonction construit l'écran de connexion de démonstration.
@@ -32,7 +34,7 @@ export function renderLogin() {
           <p id="login-error" class="form-error" role="alert"></p>
           <button class="button button-primary" type="submit">Se connecter</button>
         </form>
-        <p class="demo-hint">Démo : admin, pharmacie ou finance / demo1234</p>
+        <p class="demo-hint">Démo : admin, dg, medecin, reception, pharmacie, finance ou patient / demo1234</p>
       </section>
     </main>
   `;
@@ -59,7 +61,13 @@ export function bindLogin(render) {
     }
 
     // On conserve seulement les informations nécessaires à l'affichage de la session.
-    const sessionUser = { name: user.name, role: user.role, login: user.login };
+    const sessionUser = {
+      name: user.name,
+      role: user.role,
+      login: user.login,
+      medecinId: user.medecinId ?? null,
+      patientId: user.patientId ?? null,
+    };
     sessionStorage.setItem('clinicUser', JSON.stringify(sessionUser));
     render();
   });
