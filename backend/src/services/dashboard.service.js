@@ -37,6 +37,7 @@ export async function statistiques(role, utilisateurId) {
     case 'Personnel financier':
       return finances();
     case 'Responsable de pharmacie':
+    case 'Pharmacie':
       return { stocks_faibles: await stocksFaibles() };
     case 'Médecin': {
       const [medecin] = await lignes('SELECT id FROM personnel WHERE utilisateur_id = ?', [utilisateurId]);

@@ -1,6 +1,6 @@
 # Documentation technique — Gestion de la Clinique Touré
 
-État au 21 décembre 2026. Les modules situés sur des branches non fusionnées sont signalés.
+État au 21 décembre 2026. Ce document décrit l'état de la branche `main`.
 
 ## 1. Architecture
 
@@ -31,7 +31,7 @@ Une requête suit le chemin : route → permission → contrôleur → validateu
 Prérequis : Git, Node.js LTS, WampServer (MySQL, phpMyAdmin), VS Code avec Live Server.
 
 1. Démarrer WampServer.
-2. Dans phpMyAdmin, exécuter `database/schema.sql` de la branche `base-de-donnees` (version 2) sur une base vide. Pour des données fictives, exécuter ensuite `database/data_test.sql`.
+2. Dans phpMyAdmin, exécuter `database/schema.sql` présent sur `main` (schéma version 2) sur une base vide. Pour des données fictives, exécuter ensuite `database/data_test.sql`.
 3. Installer et lancer l'API :
 
 ```bash
@@ -62,9 +62,9 @@ Variables de `.env` : `PORT`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PA
 | Module | Route | État |
 |---|---|---|
 | Santé | `/api/health` | Sur `main` |
-| Patients, rendez-vous, consultations, ordonnances | `/api/patients`, etc. | Branche `feat/backend-medical` |
-| Facturation, paiements, statistiques | voir `docs/api/finance.md` | Branche `feat/backend-finance` |
-| Authentification, personnel, pharmacie, matériel | — | Pas encore disponibles |
+| Patients, rendez-vous, consultations, ordonnances | `/api/patients`, etc. | Disponible sur `main` avec permissions |
+| Facturation, paiements, statistiques | voir `docs/api/finance.md` | Disponible sur `main` avec permissions |
+| Authentification définitive, personnel, pharmacie, matériel | — | À compléter par les pôles concernés |
 
 ## 5. Règles de la finance
 
@@ -76,12 +76,12 @@ Variables de `.env` : `PORT`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PA
 
 ## 6. Sécurité : limites actuelles
 
-À corriger avant la mise en ligne :
+Points à traiter avant la mise en ligne :
 
-- L'authentification n'existe pas encore : le rôle peut être fourni par l'en-tête `x-user-role`.
-- Le code des permissions utilise `Finance`, la base utilise `Personnel financier`.
-- Les routes médicales n'ont pas encore de contrôle des permissions.
-- CORS accepte toutes les origines.
+- Le login sécurisé (session ou JWT) reste à livrer. En attendant, l'environnement de développement utilise `x-user-role` et les identifiants associés ; ce mécanisme ne doit pas être exposé en production.
+- Le libellé officiel est `Personnel financier`. L'ancien alias ASCII `finance` reste accepté temporairement par l'API pour la compatibilité.
+- Les routes médicales et financières vérifient déjà les permissions côté API.
+- CORS accepte toutes les origines en développement et devra être limité au domaine de l'application en production.
 
 ## 7. Contribution
 

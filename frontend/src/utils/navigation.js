@@ -1,26 +1,29 @@
-// Les droits seront fournis par l'API plus tard ; cette règle protège déjà l'interface.
+// Décrit les écrans accessibles à chaque rôle de l'application.
+// Cette règle reste alignée avec la matrice métier du cahier des charges.
 const navigationItems = [
   { page: 'dashboard', label: 'Tableau de bord', roles: ['all'] },
   { page: 'utilisateurs', label: 'Utilisateurs', roles: ['Administrateur'] },
-  { page: 'journal', label: 'Journal', roles: ['Administrateur'] },
-  { page: 'patients', label: 'Patients', roles: ['Administrateur', 'Médecin', 'Réception'] },
-  { page: 'consultations', label: 'Consultations', roles: ['Administrateur', 'Médecin'] },
-  { page: 'rendez-vous', label: 'Rendez-vous', roles: ['Administrateur', 'Médecin', 'Réception'] },
-  { page: 'pharmacie', label: 'Pharmacie et stocks', roles: ['Administrateur', 'Pharmacie'] },
-  { page: 'stocks', label: 'Stocks', roles: ['Administrateur', 'Pharmacie'] },
-  { page: 'materiel', label: 'Matériel', roles: ['Administrateur', 'Pharmacie'] },
+  { page: 'journal', label: 'Journal', roles: ['Directeur général', 'Administrateur'] },
+  { page: 'patients', label: 'Patients', roles: ['Directeur général', 'Médecin', 'Réception', 'Personnel d’accueil'] },
+  { page: 'personnel', label: 'Personnel', roles: ['Directeur général', 'Administrateur'] },
+  { page: 'consultations', label: 'Consultations', roles: ['Directeur général', 'Médecin'] },
+  { page: 'rendez-vous', label: 'Rendez-vous', roles: ['Directeur général', 'Médecin', 'Réception', 'Personnel d’accueil', 'Patient'] },
+  { page: 'ordonnances', label: 'Ordonnances', roles: ['Médecin', 'Responsable de pharmacie', 'Pharmacie'] },
+  { page: 'pharmacie', label: 'Pharmacie et stocks', roles: ['Directeur général', 'Responsable de pharmacie', 'Pharmacie'] },
+  { page: 'stocks', label: 'Stocks', roles: ['Directeur général', 'Responsable de pharmacie', 'Pharmacie'] },
+  { page: 'materiel', label: 'Matériel', roles: ['Directeur général', 'Administrateur'] },
   {
     label: 'Finance',
-    roles: ['Administrateur', 'Finance'],
+    roles: ['Directeur général', 'Finance', 'Personnel financier'],
     children: [
       { page: 'facturation', label: 'Facturation' },
       { page: 'paiements', label: 'Paiements' },
-      { page: 'sauvegardes', label: 'Sauvegardes' },
+      { page: 'sauvegardes', label: 'Sauvegardes', roles: ['Directeur général', 'Administrateur'] },
     ],
   },
 ];
 
-// Construit le menu selon le rôle de la personne connectée.
+// Construit le menu uniquement avec les entrées autorisées pour le rôle courant.
 export function renderNavigation(currentPage, role) {
   return navigationItems
     .filter((item) => item.roles.includes('all') || item.roles.includes(role))
@@ -29,10 +32,13 @@ export function renderNavigation(currentPage, role) {
         return `<a class="nav-link ${item.page === currentPage ? 'active' : ''}" href="#${item.page}">${item.label}</a>`;
       }
 
-      const hasActiveChild = item.children.some((child) => child.page === currentPage);
       const children = item.children
+        .filter((child) => !child.roles || child.roles.includes(role))
         .map((child) => `<a class="nav-link nav-sublink ${child.page === currentPage ? 'active' : ''}" href="#${child.page}">${child.label}</a>`)
         .join('');
+      if (!children) return '';
+
+      const hasActiveChild = item.children.some((child) => child.page === currentPage);
 
       return `<details class="nav-group" ${hasActiveChild ? 'open' : ''}><summary class="nav-link nav-group-summary ${hasActiveChild ? 'active' : ''}">${item.label}<span aria-hidden="true">⌄</span></summary><div class="nav-subnav">${children}</div></details>`;
     })
@@ -44,6 +50,7 @@ export function canAccessPage(page, role) {
   const item = navigationItems.find((entry) => entry.page === page);
   if (item) return item.roles.includes('all') || item.roles.includes(role);
 
-  const child = navigationItems.flatMap((entry) => entry.children || []).find((entry) => entry.page === page);
-  return Boolean(child && navigationItems.find((entry) => entry.children?.includes(child))?.roles.includes(role));
+  const group = navigationItems.find((entry) => entry.children?.some((child) => child.page === page));
+  const child = group?.children?.find((entry) => entry.page === page);
+  return Boolean(child && (!child.roles || child.roles.includes(role)) && group.roles.includes(role));
 }

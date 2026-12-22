@@ -3,9 +3,9 @@ import { renderNavigation } from '../../utils/navigation.js';
 // Données temporaires utilisées pour présenter la liste des utilisateurs.
 const demoUsers = [
   { name: 'Aïssatou Camara', login: 'acamara', role: 'Médecin', status: 'Actif', lastAccess: 'Aujourd’hui, 09:12' },
-  { name: 'Mamadou Keita', login: 'mkeita', role: 'Réception', status: 'Actif', lastAccess: 'Aujourd’hui, 08:46' },
-  { name: 'Fatoumata Diallo', login: 'fdiallo', role: 'Pharmacie', status: 'Actif', lastAccess: 'Hier, 17:25' },
-  { name: 'Ibrahima Sory', login: 'iskeita', role: 'Finance', status: 'Inactif', lastAccess: '12 juin 2026' },
+  { name: 'Mamadou Keita', login: 'mkeita', role: 'Personnel d’accueil', status: 'Actif', lastAccess: 'Aujourd’hui, 08:46' },
+  { name: 'Fatoumata Diallo', login: 'fdiallo', role: 'Responsable de pharmacie', status: 'Actif', lastAccess: 'Hier, 17:25' },
+  { name: 'Ibrahima Sory', login: 'iskeita', role: 'Personnel financier', status: 'Inactif', lastAccess: '12 juin 2026' },
 ];
 
 // Protège les informations affichées dans les cellules du tableau.

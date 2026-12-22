@@ -34,7 +34,8 @@ registerForm('materiel-ajout', (form) => {
 const etatBadge = { Fonctionnel: 'status-green', 'En maintenance': 'status-amber', 'Hors service': 'status-red' };
 
 // Actions possibles selon l'état actuel de l'équipement.
-function renderActions(item) {
+function renderActions(item, canManage) {
+  if (!canManage) return '<span class="status status-muted">Consultation</span>';
   const button = (etat, label) => `<button class="table-action" type="button" data-pharma-action="materiel-etat" data-id="${item.id}" data-etat="${etat}" title="${label} : ${escapeHtml(item.nom)}">${label}</button>`;
   if (item.etat === 'Fonctionnel') return button('En maintenance', 'Maintenance') + button('Hors service', 'Hors service');
   return button('Fonctionnel', 'Remettre en service');
@@ -61,6 +62,7 @@ function renderForm(today) {
 // Page du matériel médical : état des équipements, maintenance et historique des opérations.
 export function renderMaterielPage(user) {
   const today = todayIso();
+  const canManage = user?.role === 'Administrateur';
   const items = getMateriel();
   const counts = countByEtat(items);
   const notice = renderNotice(ui);
@@ -73,7 +75,7 @@ export function renderMaterielPage(user) {
       <td>${escapeHtml(item.localisation)}</td>
       <td><span class="status ${etatBadge[item.etat]}">${item.etat}</span></td>
       <td>${formatDate(item.prochaineMaintenance)} <span class="status ${badgeClass[maintenance.code]}">${maintenance.label}</span></td>
-      <td><div class="row-actions">${renderActions(item)}</div></td>
+      <td><div class="row-actions">${renderActions(item, canManage)}</div></td>
     </tr>`;
   }).join('');
 
@@ -86,7 +88,7 @@ export function renderMaterielPage(user) {
     ${notice}
     <section class="page-intro">
       <div><h2>Équipements de la clinique</h2><p>Suivez l’état et la maintenance du matériel médical.</p></div>
-      <div class="module-toolbar"><button class="button button-primary button-fit" type="button" data-pharma-action="materiel-open-form">+ Ajouter un équipement</button></div>
+      <div class="module-toolbar">${canManage ? '<button class="button button-primary button-fit" type="button" data-pharma-action="materiel-open-form">+ Ajouter un équipement</button>' : '<span class="status status-muted">Consultation seule</span>'}</div>
     </section>
     ${renderForm(today)}
     ${renderIndicators([

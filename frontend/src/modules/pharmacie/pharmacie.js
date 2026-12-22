@@ -62,6 +62,7 @@ function renderForm() {
 // Page pharmacie : catalogue des produits avec leur disponibilité et délivrance des médicaments.
 export function renderPharmaciePage(user) {
   const today = todayIso();
+  const canDeliver = ['Responsable de pharmacie', 'Pharmacie'].includes(user?.role);
   const lots = getLots();
   const notice = renderNotice(ui);
   const statuses = products.map((product) => productStatus(product, lots, today).code);
@@ -76,7 +77,7 @@ export function renderPharmaciePage(user) {
       <td class="qty">${available}</td>
       <td>${product.seuilAlerte}</td>
       <td><span class="status ${badgeClass[status.code]}">${status.label}</span></td>
-      <td>${product.categorie === 'Consommable' ? '<small>Sortie via Stocks</small>' : available > 0 ? `<button class="table-action" type="button" data-pharma-action="pharmacie-open-delivrance" data-product-id="${product.id}" title="Délivrer ${escapeHtml(product.nom)}">Délivrer</button>` : '<small>Indisponible</small>'}</td>
+      <td>${product.categorie === 'Consommable' ? '<small>Sortie via Stocks</small>' : !canDeliver ? '<small>Consultation seule</small>' : available > 0 ? `<button class="table-action" type="button" data-pharma-action="pharmacie-open-delivrance" data-product-id="${product.id}" title="Délivrer ${escapeHtml(product.nom)}">Délivrer</button>` : '<small>Indisponible</small>'}</td>
     </tr>`;
   }).join('');
 
@@ -84,7 +85,7 @@ export function renderPharmaciePage(user) {
     ${notice}
     <section class="page-intro">
       <div><h2>Catalogue et délivrance</h2><p>Consultez la disponibilité des produits et délivrez les médicaments prescrits.</p></div>
-      <div class="module-toolbar"><button class="button button-primary button-fit" type="button" data-pharma-action="pharmacie-open-delivrance">Délivrer un médicament</button></div>
+      <div class="module-toolbar">${canDeliver ? '<button class="button button-primary button-fit" type="button" data-pharma-action="pharmacie-open-delivrance">Délivrer un médicament</button>' : '<span class="status status-muted">Consultation seule</span>'}</div>
     </section>
     ${renderForm()}
     ${renderIndicators([

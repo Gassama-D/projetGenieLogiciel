@@ -5,13 +5,13 @@ import { validerFacture, entierPositif } from '../validators/facturation.validat
 export const gerer = (action, status = 200) => async (request, response) => {
   try {
     if (request.params.id !== undefined && !entierPositif(request.params.id)) {
-      return response.status(400).json({ error: 'Identifiant invalide.' });
+      return response.status(400).json({ message: 'Identifiant invalide.' });
     }
     return response.status(status).json(await action(request, Number(request.params.id), request.user?.id ?? null));
   } catch (erreur) {
-    if (erreur.status) return response.status(erreur.status).json({ error: erreur.message, details: erreur.details });
+    if (erreur.status) return response.status(erreur.status).json({ message: erreur.message, details: erreur.details });
     console.error('Erreur finance :', erreur);
-    return response.status(500).json({ error: 'Erreur interne du serveur.' });
+    return response.status(500).json({ message: 'Erreur interne du serveur.' });
   }
 };
 
