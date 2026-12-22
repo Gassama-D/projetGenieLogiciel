@@ -6,6 +6,7 @@ import { patientsRouter } from './patients.routes.js';
 import { rendezVousRouter } from './rendez-vous.routes.js';
 import { consultationsRouter } from './consultations.routes.js';
 import { ordonnancesRouter } from './ordonnances.routes.js';
+import { medecinsRouter } from './medecins.routes.js';
 export const router = Router();
 
 // Cette route vérifie que l'API est disponible.
@@ -21,3 +22,4 @@ router.use('/patients', patientsRouter);
 router.use('/rendez-vous', rendezVousRouter);
 router.use('/consultations', consultationsRouter);
 router.use('/ordonnances', ordonnancesRouter);
+router.use('/medecins', medecinsRouter);
