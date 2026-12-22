@@ -65,7 +65,7 @@ export const dt = (d) => String(d).split('-').reverse().join('/');
 export const nx = (table) => Math.max(0, ...D[table].map((r) => r.id)) + 1;
 export const trouver = (table, id) => D[table].find((r) => r.id == id);
 export const nomPatient = (id) => { const p = trouver('patient', id); return p ? `${p.prenom} ${p.nom}` : '—'; };
-export const nomMedecin = (id) => { const m = trouver('medecin', id); return m ? `Dr ${m.prenom} ${m.nom}` : '—'; };
+export const nomMedecin = (id) => { const m = trouver('medecin', id); return m ? `Dr ${[m.prenom, m.nom].filter(Boolean).join(' ')}` : '—'; };
 export const nomProduit = (id) => { const p = trouver('produit', id); return p ? p.des : '—'; };
 
 // Écrit une ligne dans le journal des opérations (cahier 7.13)

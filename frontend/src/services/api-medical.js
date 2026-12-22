@@ -1,0 +1,177 @@
+// api-medical.js — branche les pages médicales sur l'API de Mohamed (http://localhost:3000/api)
+//
+// MODE DÉMO (par défaut) : rien ne change, les pages utilisent donnees-demo.js.
+// MODE API : dans la console du navigateur (F12) tape :
+//     localStorage.setItem('clinicApi', '1')     puis recharge la page
+// Pour revenir à la démo :
+//     localStorage.removeItem('clinicApi')
+// Autre adresse de serveur :
+//     localStorage.setItem('clinicApiUrl', 'http://localhost:4000/api')
+//
+// Rôle de ce fichier : parler au serveur, puis ranger les réponses dans D (donnees-demo.js)
+// avec les mêmes noms que la démo (dn, tel, pat, med…). Les pages n'ont donc pas à changer
+// leur façon d'afficher.
+import { D } from './donnees-demo.js';
+
+const lireStockage = (stock, cle) => { try { return globalThis[stock]?.getItem(cle) ?? null; } catch { return null; } };
+export const apiActive = () => lireStockage('localStorage', 'clinicApi') === '1';
+const base = () => lireStockage('localStorage', 'clinicApiUrl') || 'http://localhost:3000/api';
+
+// Jeton de connexion : clinicToken, ou token / accessToken / jwt dans l'utilisateur connecté
+export function jeton() {
+  const direct = lireStockage('sessionStorage', 'clinicToken');
+  if (direct) return direct;
+  try {
+    const u = JSON.parse(lireStockage('sessionStorage', 'clinicUser') || 'null');
+    return u?.token ?? u?.accessToken ?? u?.jwt ?? null;
+  } catch { return null; }
+}
+
+const INDISPONIBLE = 'Cette action n’est pas encore disponible sur le serveur.';
+
+/* ---------- Une requête HTTP ---------- */
+export async function requete(methode, chemin, corps) {
+  const entetes = { Accept: 'application/json' };
+  if (corps !== undefined) entetes['Content-Type'] = 'application/json';
+  const t = jeton();
+  if (t) entetes.Authorization = `Bearer ${t}`;
+  let rep;
+  try {
+    rep = await fetch(base() + chemin, { method: methode, headers: entetes, body: corps !== undefined ? JSON.stringify(corps) : undefined });
+  } catch {
+    throw Error('Le serveur ne répond pas. Vérifiez qu’il est lancé (http://localhost:3000).');
+  }
+  let data = null;
+  try { data = await rep.json(); } catch { /* réponse vide */ }
+  if (!rep.ok) {
+    const det = Array.isArray(data?.details)
+      ? ' ' + data.details.map((d) => (typeof d === 'string' ? d : d?.message ?? JSON.stringify(d))).join(' ') : '';
+    throw Error((data?.message ?? data?.error ?? `Erreur ${rep.status}`) + det);
+  }
+  return data;
+}
+
+/* ---------- Lire une liste (plusieurs pages si besoin) ---------- */
+export const extraire = (r) => Array.isArray(r) ? r
+  : (r?.donnees ?? r?.data ?? r?.items ?? r?.resultats ?? r?.rows ?? []);
+async function toutes(chemin) {
+  const vus = new Map();
+  for (let page = 1; page <= 20; page++) {
+    const l = extraire(await requete('GET', `${chemin}${chemin.includes('?') ? '&' : '?'}page=${page}&limite=100`));
+    l.forEach((x) => vus.set(x.id, x));
+    if (l.length < 100) break;
+  }
+  return [...vus.values()];
+}
+const un = (r) => (r && !Array.isArray(r) ? (r.donnees ?? r.data ?? r) : r);
+
+/* ---------- Traduction serveur -> pages (snake_case, champs à plat) ---------- */
+const jour = (v) => (v ? String(v).slice(0, 10) : '');
+const heure = (v) => (v ? String(v).slice(0, 5) : '');
+const norm = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/_/g, ' ').toLowerCase().trim();
+const STATUTS = { demande: 'Demandé', confirme: 'Confirmé', annule: 'Annulé', realise: 'Réalisé', 'annulation demandee': 'Annulation demandée' };
+export const statut = (s) => STATUTS[norm(s)] || s || '';
+
+export const depuisPatient = (x) => ({
+  id: x.id, code: x.code ?? x.code_patient ?? '', nom: x.nom ?? '', prenom: x.prenom ?? '',
+  dn: jour(x.date_naissance), sexe: x.sexe ?? '', tel: x.telephone ?? '', adr: x.adresse ?? '', gs: x.groupe_sanguin ?? ''
+});
+export const versPatient = (o) => ({
+  nom: o.nom, prenom: o.prenom, date_naissance: o.dn || null, sexe: o.sexe || null,
+  telephone: o.tel || null, adresse: o.adr || null, groupe_sanguin: o.gs || null
+});
+export const depuisRdv = (x) => {
+  const mot = x.motif_annulation ?? null;
+  return {
+    id: x.id, date: jour(x.date_rendez_vous ?? x.date), heure: heure(x.heure), motif: x.motif ?? '',
+    statut: statut(x.statut), pat: x.patient_id ?? x.pat, med: x.medecin_id ?? x.med,
+    ann: mot ? { mot, par: x.annule_par ?? '', role: x.annule_par_role ?? x.role_annulation ?? '', quand: x.date_annulation ?? '' } : null
+  };
+};
+export const depuisConsultation = (x) => ({
+  id: x.id, date: jour(x.date_consultation ?? x.date ?? x.created_at), motif: x.motif ?? '',
+  obs: x.observations ?? '', diag: x.diagnostic ?? '', rdv: x.rendez_vous_id ?? x.rdv,
+  pat: x.patient_id ?? x.pat, med: x.medecin_id ?? x.med
+});
+export const depuisMedecin = (x) => ({
+  id: x.id, mat: x.matricule ?? '', nom: x.nom ?? '', prenom: x.prenom ?? '', sexe: x.sexe ?? '',
+  tel: x.telephone ?? '', adr: x.adresse ?? '', email: x.email ?? '', fonction: 'Médecin',
+  emb: jour(x.date_embauche), spe: x.specialite ?? '', sv: x.services ?? []
+});
+
+/* ---------- Remplir D avec ce que le serveur renvoie ---------- */
+let demoVidee = false;
+function viderDemo() { // en mode API, on retire les données de démonstration (une seule fois)
+  if (demoVidee) return;
+  demoVidee = true;
+  ['patient', 'dossier', 'rdv', 'consult', 'ordo', 'medecin'].forEach((t) => { D[t].length = 0; });
+}
+const remplacer = (table, lignes) => { D[table].length = 0; D[table].push(...lignes); };
+// Un patient ou un médecin connu seulement par les champs à plat d'un rendez-vous / d'une consultation
+function deduire(lignes) {
+  for (const x of lignes) {
+    const pid = x.patient_id ?? x.pat;
+    if (pid && !D.patient.some((p) => p.id == pid) && x.patient_nom !== undefined) {
+      D.patient.push({ id: pid, code: '', nom: x.patient_nom ?? '', prenom: x.patient_prenom ?? '', dn: '', sexe: '', tel: '', adr: '', gs: '' });
+    }
+    const mid = x.medecin_id ?? x.med;
+    if (mid && !D.medecin.some((m) => m.id == mid) && x.medecin_nom !== undefined) {
+      D.medecin.push({ id: mid, mat: '', nom: x.medecin_nom ?? '', prenom: x.medecin_prenom ?? '', sv: [] });
+    }
+  }
+}
+
+const CHARGEURS = {
+  async medecins() { remplacer('medecin', (await toutes('/medecins')).map(depuisMedecin)); },
+  async patients() {
+    const l = await toutes('/patients');
+    remplacer('patient', l.map(depuisPatient));
+    remplacer('dossier', l.map((x) => ({ id: x.id, pat: x.id, date: jour(x.date_ouverture ?? x.date_creation ?? x.created_at), gs: x.groupe_sanguin ?? '' })));
+  },
+  async rdv() { const l = await toutes('/rendez-vous'); remplacer('rdv', l.map(depuisRdv)); deduire(l); },
+  async consultations() { const l = await toutes('/consultations'); remplacer('consult', l.map(depuisConsultation)); deduire(l); }
+};
+
+// liste = ['patients', 'rdv', 'consultations'] ; renvoie un texte d'erreur, ou null si tout va bien
+export async function synchroniser(liste) {
+  viderDemo();
+  const erreurs = [];
+  for (const nom of ['medecins', ...liste]) {
+    try { await CHARGEURS[nom](); } catch (e) { if (nom !== 'medecins') erreurs.push(e.message); }
+  }
+  // les rendez-vous / consultations complètent les noms manquants
+  return erreurs.length && erreurs.length >= liste.length ? erreurs[0] : null;
+}
+
+/* ---------- Écrire sur le serveur ---------- */
+export const ecrire = {
+  async patient(id, o) {
+    return id ? requete('PUT', `/patients/${id}`, versPatient(o)) : requete('POST', '/patients', versPatient(o));
+  },
+  async rdv(id, o, ctx) {
+    const corps = { medecin_id: o.med, date_rendez_vous: o.date, heure: o.heure, motif: o.motif };
+    if (id) return requete('PUT', `/rendez-vous/${id}`, corps);
+    corps.patient_id = ctx.role === 'pat' ? ctx.pat : o.pat;
+    const cree = un(await requete('POST', '/rendez-vous', corps));
+    if (ctx.role !== 'accueil') return cree; // la réception confirme tout de suite, comme dans la maquette
+    let nid = cree?.id ?? cree?.insertId;
+    if (!nid) { // le serveur n'a pas renvoyé l'identifiant : on le retrouve dans la liste
+      await CHARGEURS.rdv();
+      nid = D.rdv.find((r) => r.pat == corps.patient_id && r.med == corps.medecin_id && r.date === corps.date_rendez_vous
+        && r.heure === corps.heure && r.statut === 'Demandé')?.id;
+    }
+    if (nid) await requete('PATCH', `/rendez-vous/${nid}/confirmer`);
+    return cree;
+  },
+  confirmer: (id) => requete('PATCH', `/rendez-vous/${id}/confirmer`),
+  async annuler(id, mode, motif) {
+    if (mode === 'demande') throw Error(INDISPONIBLE); // « demande d'annulation » : pas encore faite côté serveur
+    return requete('PATCH', `/rendez-vous/${id}/annuler`, { motif_annulation: motif });
+  },
+  async valider() { throw Error(INDISPONIBLE); },
+  async refuser() { throw Error(INDISPONIBLE); },
+  // la date de la consultation est mise par le serveur : on ne l'envoie pas
+  consultation: (o) => requete('POST', '/consultations', {
+    rendez_vous_id: o.rdv, motif: o.motif, observations: o.obs, diagnostic: o.diag
+  })
+};

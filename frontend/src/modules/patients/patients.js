@@ -1,6 +1,7 @@
 // patients.js — page « Patients » (cahier 7.2)
 import { contexte, peutVoir, peutEcrire } from '../medical-commun/acces.js';
-import {coque, E, bouton, barre, tableau, filtrer, kv, kvPaires, enveloppe, accesRefuse, ouvrir, fermer, champs, lireChamps, enregistrer, rafraichir } from '../medical-commun/ui.js';
+import { coque, E, bouton, barre, tableau, filtrer, kv, kvPaires, enveloppe, accesRefuse, ouvrir, fermer, message, champs, lireChamps, enregistrer, rafraichir } from '../medical-commun/ui.js';
+import { apiActive, ecrire, synchroniser } from '../../services/api-medical.js';
 import { D, dt, trouver, dossierDe, consultationsDe, creerPatient, modifierPatient, journaliser } from '../../services/donnees-demo.js';
 
 const PAGE = 'patients';
@@ -27,9 +28,16 @@ function contenu() {
 }
 const maj = () => rafraichir(PAGE, contenu());
 
+// Mode API : on charge les patients (et les consultations pour le dossier médical) puis on redessine
+function synchro() {
+  if (!apiActive() || !peutVoir(PAGE, etat.user)) return;
+  synchroniser(['patients', 'consultations']).then((e) => { maj(); if (e) message(PAGE, e); });
+}
+
 export function renderPatientsPage(user) {
   etat.user = user; etat.q = '';
-    return coque(user, PAGE, 'Patients', enveloppe(PAGE, peutVoir(PAGE, user) ? contenu() : accesRefuse()));
+  setTimeout(synchro, 0);
+  return coque(user, PAGE, 'Patients', enveloppe(PAGE, peutVoir(PAGE, user) ? contenu() : accesRefuse()));
 }
 
 function detail(id) {
@@ -54,11 +62,18 @@ function formulaire(id) {
     '<button class="btn s w" data-act="fermer">Annuler</button>');
 }
 
-function sauver(zone, id) {
+async function sauver(zone, id) {
   const o = lireChamps(zone, CHAMPS);
   if (!o) return;
-  id ? modifierPatient(id, o) : creerPatient(o);
-  journaliser(contexte(etat.user), (id ? 'Modification : ' : 'Création : ') + 'Patients');
+  try {
+    if (apiActive()) { // le serveur écrit aussi le journal
+      await ecrire.patient(id, o);
+      await synchroniser(['patients']);
+    } else {
+      id ? modifierPatient(id, o) : creerPatient(o);
+      journaliser(contexte(etat.user), (id ? 'Modification : ' : 'Création : ') + 'Patients');
+    }
+  } catch (e) { return message(PAGE, e.message); }
   fermer(); maj();
 }
 
