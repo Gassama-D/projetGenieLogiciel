@@ -8,9 +8,9 @@ const navigationItems = [
   { page: 'personnel', label: 'Personnel', roles: ['Directeur général', 'Administrateur'] },
   { page: 'consultations', label: 'Consultations', roles: ['Directeur général', 'Médecin'] },
   { page: 'rendez-vous', label: 'Rendez-vous', roles: ['Directeur général', 'Médecin', 'Réception', 'Personnel d’accueil', 'Patient'] },
-  { page: 'ordonnances', label: 'Ordonnances', roles: ['Médecin', 'Pharmacie'] },
-  { page: 'pharmacie', label: 'Pharmacie et stocks', roles: ['Directeur général', 'Pharmacie'] },
-  { page: 'stocks', label: 'Stocks', roles: ['Directeur général', 'Pharmacie'] },
+  { page: 'ordonnances', label: 'Ordonnances', roles: ['Médecin', 'Responsable de pharmacie', 'Pharmacie'] },
+  { page: 'pharmacie', label: 'Pharmacie et stocks', roles: ['Directeur général', 'Responsable de pharmacie', 'Pharmacie'] },
+  { page: 'stocks', label: 'Stocks', roles: ['Directeur général', 'Responsable de pharmacie', 'Pharmacie'] },
   { page: 'materiel', label: 'Matériel', roles: ['Directeur général', 'Administrateur'] },
   {
     label: 'Finance',

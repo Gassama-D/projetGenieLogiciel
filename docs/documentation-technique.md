@@ -79,7 +79,7 @@ Variables de `.env` : `PORT`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PA
 À corriger avant la mise en ligne :
 
 - L'authentification n'existe pas encore : le rôle peut être fourni par l'en-tête `x-user-role`.
-- Le code des permissions utilise `Finance`, la base utilise `Personnel financier`.
+- Le libellé officiel est `Personnel financier`. L'ancien alias `Finance` reste accepté temporairement par l'API pour la compatibilité.
 - Les routes médicales n'ont pas encore de contrôle des permissions.
 - CORS accepte toutes les origines.
 

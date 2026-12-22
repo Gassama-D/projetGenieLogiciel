@@ -3,9 +3,9 @@ import { validerAnnulation, validerRendezVous } from '../validators/rendez-vous.
 
 // Convertit une erreur en réponse JSON claire pour le frontend.
 function repondreErreur(response, erreur) {
-  if (erreur.status) return response.status(erreur.status).json({ error: erreur.message });
+  if (erreur.status) return response.status(erreur.status).json({ message: erreur.message });
   console.error('Erreur rendez-vous :', erreur);
-  return response.status(500).json({ error: 'Erreur interne du serveur.' });
+  return response.status(500).json({ message: 'Erreur interne du serveur.' });
 }
 
 // Lit l'identifiant de l'URL ; renvoie null s'il n'est pas un entier positif.
@@ -29,7 +29,7 @@ export async function lister(request, response) {
 
 export async function obtenir(request, response) {
   const id = lireId(request);
-  if (!id) return response.status(400).json({ error: 'Identifiant invalide.' });
+  if (!id) return response.status(400).json({ message: 'Identifiant invalide.' });
   try {
     return response.json(await rendezVousService.obtenirRendezVous(id));
   } catch (erreur) {
@@ -39,7 +39,7 @@ export async function obtenir(request, response) {
 
 export async function creer(request, response) {
   const { erreurs, donnees } = validerRendezVous(request.body);
-  if (erreurs.length > 0) return response.status(400).json({ error: 'Données invalides.', details: erreurs });
+  if (erreurs.length > 0) return response.status(400).json({ message: 'Données invalides.', details: erreurs });
   try {
     const rendezVous = await rendezVousService.creerRendezVous(donnees, utilisateurConnecte(request));
     return response.status(201).json(rendezVous);
@@ -50,9 +50,9 @@ export async function creer(request, response) {
 
 export async function modifier(request, response) {
   const id = lireId(request);
-  if (!id) return response.status(400).json({ error: 'Identifiant invalide.' });
+  if (!id) return response.status(400).json({ message: 'Identifiant invalide.' });
   const { erreurs, donnees } = validerRendezVous(request.body, { partiel: true });
-  if (erreurs.length > 0) return response.status(400).json({ error: 'Données invalides.', details: erreurs });
+  if (erreurs.length > 0) return response.status(400).json({ message: 'Données invalides.', details: erreurs });
   try {
     return response.json(await rendezVousService.modifierRendezVous(id, donnees, utilisateurConnecte(request)));
   } catch (erreur) {
@@ -62,7 +62,7 @@ export async function modifier(request, response) {
 
 export async function confirmer(request, response) {
   const id = lireId(request);
-  if (!id) return response.status(400).json({ error: 'Identifiant invalide.' });
+  if (!id) return response.status(400).json({ message: 'Identifiant invalide.' });
   try {
     return response.json(await rendezVousService.confirmerRendezVous(id, utilisateurConnecte(request)));
   } catch (erreur) {
@@ -72,9 +72,9 @@ export async function confirmer(request, response) {
 
 export async function annuler(request, response) {
   const id = lireId(request);
-  if (!id) return response.status(400).json({ error: 'Identifiant invalide.' });
+  if (!id) return response.status(400).json({ message: 'Identifiant invalide.' });
   const { erreurs, donnees } = validerAnnulation(request.body);
-  if (erreurs.length > 0) return response.status(400).json({ error: 'Données invalides.', details: erreurs });
+  if (erreurs.length > 0) return response.status(400).json({ message: 'Données invalides.', details: erreurs });
   try {
     return response.json(
       await rendezVousService.annulerRendezVous(id, donnees.motif_annulation, utilisateurConnecte(request)),

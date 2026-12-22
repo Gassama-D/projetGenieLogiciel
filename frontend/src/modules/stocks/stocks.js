@@ -76,6 +76,7 @@ function renderForm(today) {
 // Page de suivi des lots : indicateurs, tableau des lots triés par péremption et historique des mouvements.
 export function renderStocksPage(user) {
   const today = todayIso();
+  const canManage = ['Responsable de pharmacie', 'Pharmacie'].includes(user?.role);
   const lots = getLots();
   const notice = renderNotice(ui);
 
@@ -113,10 +114,7 @@ export function renderStocksPage(user) {
     ${notice}
     <section class="page-intro">
       <div><h2>Suivi des lots</h2><p>Entrées, sorties et dates de péremption des produits de la pharmacie.</p></div>
-      <div class="module-toolbar">
-        <button class="button button-primary button-fit" type="button" data-pharma-action="stocks-open-entree">+ Entrée de stock</button>
-        <button class="button button-secondary button-fit" type="button" data-pharma-action="stocks-open-sortie">Sortie de stock</button>
-      </div>
+      <div class="module-toolbar">${canManage ? '<button class="button button-primary button-fit" type="button" data-pharma-action="stocks-open-entree">+ Entrée de stock</button><button class="button button-secondary button-fit" type="button" data-pharma-action="stocks-open-sortie">Sortie de stock</button>' : '<span class="status status-muted">Consultation seule</span>'}</div>
     </section>
     ${renderForm(today)}
     ${renderIndicators([

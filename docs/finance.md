@@ -7,8 +7,9 @@ Le frontend finance comprend les écrans de facturation, paiements et sauvegarde
 - recherche dans les factures et les paiements ;
 - validation locale des formulaires ;
 - export local des factures au format CSV ;
-- tableau de bord financier réservé aux profils Finance et Administrateur ;
-- permissions différenciées entre Administrateur et Finance ;
+- tableau de bord financier consultable par le Directeur général et géré par le Personnel financier ;
+- permissions séparées : le Directeur général consulte, le Personnel financier crée et traite les opérations ;
+- l'Administrateur conserve la gestion des paramètres et des sauvegardes, sans modifier les factures ni les paiements ;
 - modèles de scripts pour préparer les sauvegardes et la restauration ;
 - tests unitaires des fonctions de recherche et d'export.
 

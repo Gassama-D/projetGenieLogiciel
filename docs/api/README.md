@@ -7,7 +7,7 @@ Le backend utilise Node.js et Express. Toutes les routes commencent par `/api`. 
 
 ## Erreurs
 
-Les erreurs ont la forme `{"error": "message"}`, avec un tableau `details` pour les erreurs de validation.
+Les erreurs ont la forme `{"message": "texte clair"}`, avec un tableau `details` pour les erreurs de validation.
 
 | Code | Sens |
 |---|---|

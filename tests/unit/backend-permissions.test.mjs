@@ -1,0 +1,40 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { normaliserRole, requirePermission } from '../../backend/src/middlewares/permissions.js';
+
+function execute(role, permission) {
+  const response = { statusCode: null, body: null, status(code) { this.statusCode = code; return this; }, json(value) { this.body = value; } };
+  let nextCalled = false;
+  requirePermission(permission)({ headers: { 'x-user-role': role } }, response, () => { nextCalled = true; });
+  return { response, nextCalled };
+}
+
+test('normalise les anciens alias de rôle', () => {
+  assert.equal(normaliserRole('reception'), 'Personnel d’accueil');
+  assert.equal(normaliserRole('pharmacie'), 'Responsable de pharmacie');
+  assert.equal(normaliserRole('finance'), 'Personnel financier');
+});
+
+test('refuse une route médicale sans rôle', () => {
+  const { response, nextCalled } = execute('', 'patients.read');
+  assert.equal(nextCalled, false);
+  assert.equal(response.statusCode, 403);
+  assert.deepEqual(response.body, { message: 'Permission insuffisante.' });
+});
+
+test('autorise le médecin à lire les patients', () => {
+  const { response, nextCalled } = execute('medecin', 'patients.read');
+  assert.equal(nextCalled, true);
+  assert.equal(response.statusCode, null);
+});
+
+test('refuse la consultation médicale au personnel d’accueil', () => {
+  const { response, nextCalled } = execute('reception', 'consultations.read');
+  assert.equal(nextCalled, false);
+  assert.equal(response.statusCode, 403);
+});
+
+test('la direction consulte la finance sans pouvoir la modifier', () => {
+  assert.equal(execute('dg', 'finance.invoice.read').nextCalled, true);
+  assert.equal(execute('dg', 'finance.invoice.create').nextCalled, false);
+});

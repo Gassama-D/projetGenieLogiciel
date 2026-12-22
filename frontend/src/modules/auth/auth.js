@@ -3,9 +3,9 @@ const demoUsers = [
   { login: 'admin', password: 'demo1234', name: 'Administrateur', role: 'Administrateur' },
   { login: 'dg', password: 'demo1234', name: 'Direction générale', role: 'Directeur général' },
   { login: 'medecin', password: 'demo1234', name: 'Dr Mohamed Condé', role: 'Médecin', medecinId: 1 },
-  { login: 'reception', password: 'demo1234', name: 'Agent de réception', role: 'Réception' },
-  { login: 'finance', password: 'demo1234', name: 'Personnel financier', role: 'Finance' },
-  { login: 'pharmacie', password: 'demo1234', name: 'Responsable pharmacie', role: 'Pharmacie' },
+  { login: 'reception', password: 'demo1234', name: 'Personnel d’accueil', role: 'Personnel d’accueil' },
+  { login: 'finance', password: 'demo1234', name: 'Personnel financier', role: 'Personnel financier' },
+  { login: 'pharmacie', password: 'demo1234', name: 'Responsable de pharmacie', role: 'Responsable de pharmacie' },
   { login: 'patient', password: 'demo1234', name: 'Mariama Diallo', role: 'Patient', patientId: 1 },
 ];
 

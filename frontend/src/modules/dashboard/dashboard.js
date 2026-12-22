@@ -31,7 +31,7 @@ function escapeHtml(value) {
 // Cette fonction construit le tableau de bord principal.
 export function renderDashboard(user, page = 'dashboard') {
   // Le profil Finance possède un tableau de bord adapté à ses indicateurs.
-  if (user.role === 'Finance') return renderFinanceDashboard(user);
+  if (['Finance', 'Personnel financier'].includes(user.role)) return renderFinanceDashboard(user);
 
   const displayName = escapeHtml(user.name);
   const displayRole = escapeHtml(user.role);
