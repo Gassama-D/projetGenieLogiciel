@@ -12,6 +12,8 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .brand-mark { display: inline-grid; place-items: center; width: 2rem; height: 2rem; border-radius: .6rem; background: #fff; color: var(--green); margin-right: .4rem; }
 .feature-list { padding-left: 1.1rem; line-height: 2; }
 .auth-card { align-self: center; width: min(calc(100% - 2rem), 30rem); margin: 2rem auto; padding: clamp(1.5rem, 5vw, 3rem); border: 1px solid rgba(255,255,255,.7); border-radius: 1.5rem; background: rgba(255,255,255,.96); box-shadow: 0 1.5rem 4rem #062b4540; }
+.auth-logo-wrap { display: flex; justify-content: center; margin: -.5rem auto 1rem; }
+.auth-logo { display: block; width: min(11rem, 70%); height: 7.5rem; object-fit: contain; border-radius: .75rem; }
 .auth-card h2 { margin-top: 0; font-size: 1.8rem; }
 .muted, .demo-hint { color: #6b7d8a; }
 label { display: block; margin: 1.2rem 0 .4rem; font-weight: 700; }

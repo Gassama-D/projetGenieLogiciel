@@ -24,6 +24,9 @@ export function renderLogin() {
         </ul>
       </section>
       <section class="auth-card">
+        <div class="auth-logo-wrap">
+          <img class="auth-logo" src="../src/assets/logo-clinique.jpg" alt="Logo de la Clinique Docteur Touré" />
+        </div>
         <h2>Connexion</h2>
         <p class="muted">Utilisez un profil de démonstration pour découvrir l'interface.</p>
         <form id="login-form" novalidate>
