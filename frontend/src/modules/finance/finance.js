@@ -35,7 +35,7 @@ function renderShell(user, page, title, content) {
 }
 
 // Construit les lignes visibles du tableau des factures.
-function renderInvoiceRows(records, role = 'Finance') {
+function renderInvoiceRows(records, role = 'Personnel financier') {
   return records.map((invoice) => {
     const actions = `<button class="table-action action-view" type="button">Voir</button>${hasPermission(role, 'finance.invoice.update') ? '<button class="table-action action-edit" type="button">Modifier</button>' : ''}${hasPermission(role, 'finance.invoice.delete') ? '<button class="table-action action-delete" type="button">Supprimer</button>' : ''}`;
     return `<tr><td><strong>${escapeHtml(invoice.reference)}</strong></td><td>${escapeHtml(invoice.patient)}</td><td>${escapeHtml(invoice.date)}</td><td><strong>${escapeHtml(invoice.amount)}</strong></td><td><span class="status ${invoice.status === 'Payée' ? 'status-green' : 'status-blue'}">${escapeHtml(invoice.status)}</span></td><td class="table-actions">${actions}</td></tr>`;
@@ -43,7 +43,7 @@ function renderInvoiceRows(records, role = 'Finance') {
 }
 
 // Construit les lignes visibles du tableau des paiements.
-function renderPaymentRows(records, role = 'Finance') {
+function renderPaymentRows(records, role = 'Personnel financier') {
   const action = hasPermission(role, 'finance.payment.cancel') ? '<td><button class="table-action table-action-danger" type="button">Annuler</button></td>' : '';
   return records.map((payment) => `<tr><td><strong>${escapeHtml(payment.reference)}</strong></td><td>${escapeHtml(payment.patient)}</td><td>${escapeHtml(payment.method)}</td><td>${escapeHtml(payment.date)}</td><td><strong>${escapeHtml(payment.amount)}</strong></td>${action}</tr>`).join('');
 }

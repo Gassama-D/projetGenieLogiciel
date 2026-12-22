@@ -12,14 +12,14 @@ Les erreurs ont la forme `{"message": "texte clair"}`, avec un tableau `details`
 | Code | Sens |
 |---|---|
 | 400 | Données ou identifiant invalides, créneau passé |
-| 403 | Permission insuffisante (routes finance) |
+| 403 | Permission insuffisante (routes protégées) |
 | 404 | Élément introuvable |
 | 409 | Conflit avec une règle métier |
 | 500 | Erreur interne du serveur |
 
 ## Droits d'accès
 
-Les routes médicales ci-dessous ne vérifient **pas encore** les rôles ni les permissions. Cette protection doit être ajoutée avant toute utilisation réelle.
+Les routes médicales ci-dessous vérifient le rôle et la permission de l'utilisateur. Le login définitif sera branché ultérieurement ; en développement, l'identité est fournie par le middleware d'identification temporaire décrit dans `docs/api/finance.md`.
 
 Les listes acceptent la pagination `?page=&limite=` (20 par défaut, 100 au plus).
 

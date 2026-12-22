@@ -2,6 +2,7 @@
 export const rolePermissions = {
   'Directeur général': new Set([
     'finance.invoice.read', 'finance.payment.read', 'finance.export', 'system.backup.read',
+    'personnel.read', 'journal.read', 'produits.read', 'stock.read', 'materiel.read',
   ]),
   Administrateur: new Set([
     'system.backup.read', 'system.backup.create', 'system.backup.restore',
@@ -40,6 +41,7 @@ export function normaliserRole(role) {
     dg: 'Directeur général',
     directeur: 'Directeur général',
     'directeur general': 'Directeur général',
+    admin: 'Administrateur',
     administrateur: 'Administrateur',
     medecin: 'Médecin',
     reception: 'Personnel d’accueil',

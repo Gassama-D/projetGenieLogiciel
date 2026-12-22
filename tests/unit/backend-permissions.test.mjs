@@ -38,3 +38,15 @@ test('la direction consulte la finance sans pouvoir la modifier', () => {
   assert.equal(execute('dg', 'finance.invoice.read').nextCalled, true);
   assert.equal(execute('dg', 'finance.invoice.create').nextCalled, false);
 });
+
+test('la direction consulte le matériel et les stocks sans droit d’écriture', () => {
+  assert.equal(execute('dg', 'materiel.read').nextCalled, true);
+  assert.equal(execute('dg', 'materiel.create').nextCalled, false);
+  assert.equal(execute('dg', 'stock.read').nextCalled, true);
+  assert.equal(execute('dg', 'stock.write').nextCalled, false);
+});
+
+test('l’administrateur gère le matériel sans gérer les écritures financières', () => {
+  assert.equal(execute('admin', 'materiel.create').nextCalled, true);
+  assert.equal(execute('admin', 'finance.invoice.create').nextCalled, false);
+});

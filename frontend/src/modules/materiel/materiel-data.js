@@ -1,5 +1,5 @@
-// Données temporaires du matériel, en attendant l'API.
-// À noter : le schéma SQL actuel ne contient pas encore de table pour le matériel.
+// Données temporaires du matériel, en attendant la route API dédiée.
+// La table `materiels` existe déjà dans le schéma SQL version 2.
 import { todayIso } from '../stocks/stock-logic.js';
 import { changeEtat, validateMateriel } from './materiel-logic.js';
 
