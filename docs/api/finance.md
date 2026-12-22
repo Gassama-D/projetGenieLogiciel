@@ -32,4 +32,4 @@ Paiement (`mode` : `Espèces` ou `Orange Money`, référence obligatoire pour Or
 
 Codes d'erreur : 400 données invalides, 403 permission, 404 introuvable, 409 règle métier.
 
-En attendant l'authentification, le rôle est lu dans l'en-tête `x-user-role` (par exemple `Finance`). Ce mécanisme est à supprimer avant la mise en ligne.
+En attendant l'authentification définitive, le rôle est lu dans l'en-tête `x-user-role` (par exemple `Personnel financier` ou l'alias ASCII `finance`). Ce mécanisme de développement sera remplacé par le login sécurisé avant la mise en ligne.
