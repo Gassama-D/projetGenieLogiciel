@@ -98,10 +98,19 @@ export async function creerRendezVous(donnees, utilisateurId = null) {
   await verifierMedecin(donnees.medecin_id);
   await verifierDisponibilite(donnees.medecin_id, donnees.date_rendez_vous, donnees.heure);
 
-  const [resultat] = await db.query(
-    'INSERT INTO rendez_vous (patient_id, medecin_id, date_rendez_vous, heure, motif) VALUES (?, ?, ?, ?, ?)',
-    [donnees.patient_id, donnees.medecin_id, donnees.date_rendez_vous, donnees.heure, donnees.motif ?? null],
-  );
+  let resultat;
+  try {
+    [resultat] = await db.query(
+      'INSERT INTO rendez_vous (patient_id, medecin_id, date_rendez_vous, heure, motif) VALUES (?, ?, ?, ?, ?)',
+      [donnees.patient_id, donnees.medecin_id, donnees.date_rendez_vous, donnees.heure, donnees.motif ?? null],
+    );
+  } catch (erreur) {
+    // La base bloque aussi la double réservation (erreur MySQL 1062) si deux demandes arrivent en même temps.
+    if (erreur.code === 'ER_DUP_ENTRY') {
+      throw erreurHttp(422, 'Ce médecin a déjà un rendez-vous à cette date et à cette heure.');
+    }
+    throw erreur;
+  }
   await journaliser(utilisateurId, `Création du rendez-vous n°${resultat.insertId}`);
   return obtenirRendezVous(resultat.insertId);
 }

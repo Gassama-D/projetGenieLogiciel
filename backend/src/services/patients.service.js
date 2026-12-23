@@ -73,7 +73,7 @@ export async function creerPatient(donnees, utilisateurId = null) {
       ],
     );
 
-    const identifiant = `PAT-${String(resultat.insertId).padStart(5, '0')}`;
+    const identifiant = `PAT-${String(resultat.insertId).padStart(4, '0')}`;
     await connexion.query('UPDATE patients SET identifiant = ? WHERE id = ?', [identifiant, resultat.insertId]);
 
     // Règle du MCD : chaque patient possède exactement un dossier médical.
