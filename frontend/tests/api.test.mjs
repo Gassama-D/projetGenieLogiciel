@@ -31,7 +31,8 @@ globalThis.fetch = async (url, opts = {}) => {
   const chemin = u.pathname.replace(/^\/api/, '');
   const cle = `${opts.method || 'GET'} ${chemin}`;
   journal.push({ cle, entetes: opts.headers, corps: opts.body ? JSON.parse(opts.body) : undefined, url });
-  if (cle === 'GET /medecins') return { ok: false, status: 404, json: async () => ({ message: 'Introuvable' }) };
+  if (cle === 'GET /medecins' && !globalThis.medecinsPrets) return { ok: false, status: 404, json: async () => ({ message: 'Introuvable' }) };
+  if (cle === 'GET /medecins') return { ok: true, status: 200, json: async () => ({ medecins: [{ id: 5, matricule: 'MED-005', nom_complet: 'Mohamed Condé', specialite: 'Généraliste', services: ['Médecine générale'] }] }) };
   if (cle === 'POST /consultations' && globalThis.refus) return { ok: false, status: 422, json: async () => ({ message: 'Rendez-vous non confirmé.' }) };
   if (cle === 'POST /patients' && globalThis.refus) return { ok: false, status: 400, json: async () => ({ message: 'Validation', details: ['Le champ « nom » est obligatoire.'] }) };
   const f = reponses[cle];
@@ -203,4 +204,36 @@ test('page consultations (médecin) : liste du serveur et refus 422 affiché', a
   await attendre(80);
   globalThis.refus = false;
   assert.match([...document.querySelectorAll('.ov')].at(-1).textContent, /non confirmé/);
+});
+
+/* ----- nouveautés : route /medecins de Sory, jeton de la vraie connexion ----- */
+test('extraire trouve la liste dans { medecins: [...] } ou dans n’importe quelle clé', () => {
+  assert.deepEqual(API.extraire({ medecins: [1] }), [1]);
+  assert.deepEqual(API.extraire({ total: 2, autre: [9] }), [9]);
+});
+test('médecin : nom_complet devient le nom affiché, sans pagination', async () => {
+  globalThis.medecinsPrets = true;
+  journal.length = 0;
+  await API.synchroniser(['rdv']);
+  globalThis.medecinsPrets = false;
+  assert.equal(S.nomMedecin(5), 'Dr Mohamed Condé');
+  assert.equal(S.D.medecin.find((m) => m.id === 5).mat, 'MED-005');
+  assert.ok(!journal.find((j) => j.cle === 'GET /medecins').url.includes('page='));
+});
+test('le jeton est trouvé dans clinicUser.token ou une clé courante', () => {
+  sessionStorage.clear();
+  assert.equal(API.jeton(), null);
+  sessionStorage.setItem('clinicUser', JSON.stringify({ name: 'x', token: 'abc' }));
+  assert.equal(API.jeton(), 'abc');
+  sessionStorage.clear();
+  localStorage.setItem('token', 'ldef');
+  assert.equal(API.jeton(), 'ldef');
+  localStorage.removeItem('token');
+  sessionStorage.setItem('clinicToken', 'jeton-test');
+});
+test('bandeau « pas encore relié au serveur » seulement en mode API', () => {
+  assert.match(API.bandeauApi(), /pas encore reliée/);
+  localStorage.removeItem('clinicApi');
+  assert.equal(API.bandeauApi(), '');
+  localStorage.setItem('clinicApi', '1');
 });

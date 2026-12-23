@@ -18,14 +18,28 @@ export const apiActive = () => lireStockage('localStorage', 'clinicApi') === '1'
 const base = () => lireStockage('localStorage', 'clinicApiUrl') || 'http://localhost:3000/api';
 
 // Jeton de connexion : clinicToken, ou token / accessToken / jwt dans l'utilisateur connecté
+const CLES_JETON = ['clinicToken', 'token', 'authToken', 'accessToken', 'jwt'];
+const CLES_UTILISATEUR = ['clinicUser', 'clinicSession', 'session', 'user'];
 export function jeton() {
-  const direct = lireStockage('sessionStorage', 'clinicToken');
-  if (direct) return direct;
-  try {
-    const u = JSON.parse(lireStockage('sessionStorage', 'clinicUser') || 'null');
-    return u?.token ?? u?.accessToken ?? u?.jwt ?? null;
-  } catch { return null; }
+  for (const stock of ['sessionStorage', 'localStorage']) {
+    for (const cle of CLES_JETON) {
+      const v = lireStockage(stock, cle);
+      if (v) return v.replace(/^"|"$/g, '');
+    }
+    for (const cle of CLES_UTILISATEUR) {
+      try {
+        const u = JSON.parse(lireStockage(stock, cle) || 'null');
+        const t = u?.token ?? u?.accessToken ?? u?.jwt ?? u?.session?.token;
+        if (t) return t;
+      } catch { /* valeur qui n'est pas du JSON */ }
+    }
+  }
+  return null;
 }
+
+// Bandeau affiché sur les pages pas encore reliées au serveur (seulement en mode API)
+export const bandeauApi = () => apiActive()
+  ? '<div class="er wa">Cette page n’est pas encore reliée au serveur : les données affichées peuvent être vides ou incomplètes.</div>' : '';
 
 const INDISPONIBLE = 'Cette action n’est pas encore disponible sur le serveur.';
 
@@ -52,8 +66,13 @@ export async function requete(methode, chemin, corps) {
 }
 
 /* ---------- Lire une liste (plusieurs pages si besoin) ---------- */
-export const extraire = (r) => Array.isArray(r) ? r
-  : (r?.donnees ?? r?.data ?? r?.items ?? r?.resultats ?? r?.rows ?? []);
+const CLES_LISTE = ['donnees', 'data', 'items', 'resultats', 'rows', 'medecins', 'patients', 'rendez_vous', 'consultations', 'ordonnances'];
+export function extraire(r) {
+  if (Array.isArray(r)) return r;
+  if (!r || typeof r !== 'object') return [];
+  for (const cle of CLES_LISTE) if (Array.isArray(r[cle])) return r[cle];
+  return Object.values(r).find(Array.isArray) ?? [];
+}
 async function toutes(chemin) {
   const vus = new Map();
   for (let page = 1; page <= 20; page++) {
@@ -94,9 +113,9 @@ export const depuisConsultation = (x) => ({
   pat: x.patient_id ?? x.pat, med: x.medecin_id ?? x.med
 });
 export const depuisMedecin = (x) => ({
-  id: x.id, mat: x.matricule ?? '', nom: x.nom ?? '', prenom: x.prenom ?? '', sexe: x.sexe ?? '',
+  id: x.id, mat: x.matricule ?? '', nom: x.nom ?? x.nom_complet ?? '', prenom: x.prenom ?? '', sexe: x.sexe ?? '',
   tel: x.telephone ?? '', adr: x.adresse ?? '', email: x.email ?? '', fonction: 'Médecin',
-  emb: jour(x.date_embauche), spe: x.specialite ?? '', sv: x.services ?? []
+  emb: jour(x.date_embauche), spe: x.specialite ?? '', sv: []
 });
 
 /* ---------- Remplir D avec ce que le serveur renvoie ---------- */
@@ -122,7 +141,8 @@ function deduire(lignes) {
 }
 
 const CHARGEURS = {
-  async medecins() { remplacer('medecin', (await toutes('/medecins')).map(depuisMedecin)); },
+  // GET /api/medecins (Sory) renvoie { medecins: [ { id, matricule, nom_complet, specialite, services } ] }, sans pagination
+  async medecins() { remplacer('medecin', extraire(await requete('GET', '/medecins')).map(depuisMedecin)); },
   async patients() {
     const l = await toutes('/patients');
     remplacer('patient', l.map(depuisPatient));

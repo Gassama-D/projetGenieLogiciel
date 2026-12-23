@@ -1,6 +1,7 @@
 // personnel.js — page « Personnel » : médecins et services (cahier 7.3)
 import { contexte, peutVoir, peutEcrire } from '../medical-commun/acces.js';
-import {coque, E, bouton, barre, onglets, tableau, filtrer, kv, enveloppe, accesRefuse, ouvrir, fermer, champs, lireChamps, enregistrer, rafraichir } from '../medical-commun/ui.js';
+import { coque, E, bouton, barre, onglets, tableau, filtrer, kv, enveloppe, accesRefuse, ouvrir, fermer, champs, lireChamps, enregistrer, rafraichir } from '../medical-commun/ui.js';
+import { bandeauApi } from '../../services/api-medical.js';
 import { D, dt, trouver, nomMedecin, creerMedecin, modifierMedecin, creerService, journaliser } from '../../services/donnees-demo.js';
 
 const PAGE = 'personnel';
@@ -29,14 +30,14 @@ function contenu() {
   const med = etat.tab === 0;
   const cols = med ? COLS_MED : COLS_SERV;
   const lignes = filtrer(cols, med ? D.medecin : D.service, etat.q);
-  return onglets(['Médecins', 'Services'], etat.tab) + barre({ q: etat.q, ecrire }) +
+  return bandeauApi() + onglets(['Médecins', 'Services'], etat.tab) + barre({ q: etat.q, ecrire }) +
     tableau({ cols, lignes, actions: ecrire && med ? (m) => bouton('Modifier', 'modifier', m.id) : null });
 }
 const maj = () => rafraichir(PAGE, contenu());
 
 export function renderPersonnelPage(user) {
   etat.user = user; etat.q = ''; etat.tab = 0;
-    return coque(user, PAGE, 'Personnel', enveloppe(PAGE, peutVoir(PAGE, user) ? contenu() : accesRefuse()));
+  return coque(user, PAGE, 'Personnel', enveloppe(PAGE, peutVoir(PAGE, user) ? contenu() : accesRefuse()));
 }
 
 function detail(id) {
