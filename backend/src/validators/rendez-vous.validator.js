@@ -74,11 +74,13 @@ export function validerRendezVous(corps = {}, { partiel = false } = {}) {
     if (!valeur || !FORMAT_HEURE.test(valeur)) erreurs.push("L'heure doit être valide, au format HH:MM.");
     else donnees.heure = valeur;
   }
+
   if (corps.motif !== undefined) {
     const valeur = nettoyer(corps.motif);
     if (valeur && valeur.length > 255) erreurs.push('Le motif dépasse 255 caractères.');
     else donnees.motif = valeur;
   }
+
   if (partiel && erreurs.length === 0 && Object.keys(donnees).length === 0) {
     erreurs.push('Aucun champ à modifier.');
   }

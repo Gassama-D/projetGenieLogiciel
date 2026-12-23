@@ -1,11 +1,12 @@
-// Permissions visibles dans l'interface en attendant l'authentification backend.
+// Permissions d'affichage en attendant l'authentification backend définitive.
 const rolePermissions = {
+  'Directeur général': [
+    'finance.invoice.read', 'finance.payment.read', 'finance.export', 'system.backup.read',
+  ],
   Administrateur: [
-    'finance.invoice.read', 'finance.invoice.create', 'finance.invoice.update', 'finance.invoice.delete',
-    'finance.payment.read', 'finance.payment.create', 'finance.payment.cancel', 'finance.export',
     'system.backup.read', 'system.backup.create', 'system.backup.restore',
   ],
-  Finance: [
+  'Personnel financier': [
     'finance.invoice.read', 'finance.invoice.create', 'finance.invoice.update',
     'finance.payment.read', 'finance.payment.create', 'finance.export', 'system.backup.read',
   ],

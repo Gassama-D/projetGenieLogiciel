@@ -2,12 +2,18 @@ const API_URL = 'http://localhost:3000/api';
 
 // Cette fonction appelle une route de l'API et retourne sa réponse JSON.
 export async function apiRequest(path, options = {}) {
+  const token = sessionStorage.getItem('clinicToken');
+  const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+  if (token && !headers.Authorization) headers.Authorization = `Bearer ${token}`;
   const response = await fetch(`${API_URL}${path}`, {
-    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+    headers,
     ...options,
   });
 
-  if (!response.ok) throw new Error('La requête vers le serveur a échoué.');
+  if (!response.ok) {
+    const details = await response.json().catch(() => null);
+    throw new Error(details?.message || 'La requête vers le serveur a échoué.');
+  }
   return response.json();
 }
 

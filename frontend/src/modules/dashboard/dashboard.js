@@ -1,6 +1,14 @@
 import { renderUsersPage } from '../utilisateurs/users.js';
 import { renderJournalPage } from '../journal/journal.js';
 import { renderFinanceDashboard, renderFinancePage } from '../finance/finance.js';
+import { renderPharmaciePage } from '../pharmacie/pharmacie.js';
+import { renderStocksPage } from '../stocks/stocks.js';
+import { renderMaterielPage } from '../materiel/materiel.js';
+import { renderPatientsPage } from '../patients/patients.js';
+import { renderPersonnelPage } from '../personnel/personnel.js';
+import { renderRendezVousPage } from '../rendez-vous/rendez-vous.js';
+import { renderConsultationsPage } from '../consultations/consultations.js';
+import { renderOrdonnancesPage } from '../ordonnances/ordonnances.js';
 import { canAccessPage, renderNavigation } from '../../utils/navigation.js';
 
 const indicators = [
@@ -23,7 +31,7 @@ function escapeHtml(value) {
 // Cette fonction construit le tableau de bord principal.
 export function renderDashboard(user, page = 'dashboard') {
   // Le profil Finance possède un tableau de bord adapté à ses indicateurs.
-  if (user.role === 'Finance') return renderFinanceDashboard(user);
+  if (['Finance', 'Personnel financier'].includes(user.role)) return renderFinanceDashboard(user);
 
   const displayName = escapeHtml(user.name);
   const displayRole = escapeHtml(user.role);
@@ -75,17 +83,17 @@ export function renderPage(user, page) {
   if (page === 'utilisateurs') return renderUsersPage(user);
   if (page === 'journal') return renderJournalPage(user);
   if (['facturation', 'paiements', 'sauvegardes'].includes(page)) return renderFinancePage(user, page);
-
-  const pages = {
-    patients: ['Patients', 'La gestion des patients sera intégrée par le pôle frontend patients.'],
-    consultations: ['Consultations', 'La gestion des consultations sera intégrée avec le backend.'],
-    'rendez-vous': ['Rendez-vous', 'La gestion des rendez-vous sera ajoutée par le pôle concerné.'],
-    pharmacie: ['Pharmacie et stocks', 'La pharmacie et les stocks seront ajoutés par le pôle gestion.'],
-    facturation: ['Facturation', 'La facturation et les paiements seront ajoutés par le pôle gestion.'],
-  };
+  if (page === 'pharmacie') return renderPharmaciePage(user);
+  if (page === 'stocks') return renderStocksPage(user);
+  if (page === 'materiel') return renderMaterielPage(user);
+  if (page === 'patients') return renderPatientsPage(user);
+  if (page === 'personnel') return renderPersonnelPage(user);
+  if (page === 'rendez-vous') return renderRendezVousPage(user);
+  if (page === 'consultations') return renderConsultationsPage(user);
+  if (page === 'ordonnances') return renderOrdonnancesPage(user);
 
   if (page === 'dashboard') return renderDashboard(user, page);
-  const [title, message] = pages[page] || ['Module introuvable', 'Choisissez un module dans le menu.'];
+  const [title, message] = ['Module introuvable', 'Choisissez un module dans le menu.'];
   const displayName = escapeHtml(user.name);
   const displayRole = escapeHtml(user.role);
 

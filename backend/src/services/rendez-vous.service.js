@@ -106,7 +106,7 @@ export async function creerRendezVous(donnees, utilisateurId = null) {
   return obtenirRendezVous(resultat.insertId);
 }
 
-// Modifie le médecin, la date ou l'heure d'un rendez-vous encore actif.
+// Modifie le médecin, la date, l'heure ou le motif d'un rendez-vous encore actif.
 export async function modifierRendezVous(id, donnees, utilisateurId = null) {
   const actuel = await obtenirRendezVous(id);
   if (!['Demandé', 'Confirmé'].includes(actuel.statut)) {
@@ -122,7 +122,7 @@ export async function modifierRendezVous(id, donnees, utilisateurId = null) {
   if (donnees.medecin_id) await verifierMedecin(medecinId);
   await verifierDisponibilite(medecinId, date, heure, id);
 
-    await db.query('UPDATE rendez_vous SET medecin_id = ?, date_rendez_vous = ?, heure = ?, motif = ? WHERE id = ?', [
+  await db.query('UPDATE rendez_vous SET medecin_id = ?, date_rendez_vous = ?, heure = ?, motif = ? WHERE id = ?', [
     medecinId,
     date,
     heure,
@@ -150,7 +150,7 @@ export async function annulerRendezVous(id, motif, utilisateurId = null) {
   if (['Annulé', 'Réalisé'].includes(actuel.statut)) {
     throw erreurHttp(422, `Un rendez-vous ${actuel.statut.toLowerCase()} ne peut pas être annulé.`);
   }
-    await db.query("UPDATE rendez_vous SET statut = 'Annulé', date_annulation = NOW(), motif_annulation = ?, annule_par = ? WHERE id = ?", [
+  await db.query("UPDATE rendez_vous SET statut = 'Annulé', date_annulation = NOW(), motif_annulation = ?, annule_par = ? WHERE id = ?", [
     motif,
     utilisateurId,
     id,

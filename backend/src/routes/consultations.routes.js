@@ -1,11 +1,10 @@
 import { Router } from 'express';
 import * as consultations from '../controllers/consultations.controller.js';
+import { requirePermission } from '../middlewares/permissions.js';
 
 export const consultationsRouter = Router();
 
-// TODO : ajouter requirePermission('consultations.read' / 'consultations.create' / 'consultations.update')
-// dès qu'Aly Joseph aura défini ces permissions : les dossiers médicaux sont réservés aux utilisateurs autorisés.
-consultationsRouter.get('/', consultations.lister);
-consultationsRouter.get('/:id', consultations.obtenir);
-consultationsRouter.post('/', consultations.creer);
-consultationsRouter.put('/:id', consultations.modifier);
+consultationsRouter.get('/', requirePermission('consultations.read'), consultations.lister);
+consultationsRouter.get('/:id', requirePermission('consultations.read'), consultations.obtenir);
+consultationsRouter.post('/', requirePermission('consultations.create'), consultations.creer);
+consultationsRouter.put('/:id', requirePermission('consultations.update'), consultations.modifier);
