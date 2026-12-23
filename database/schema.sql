@@ -14,13 +14,16 @@
 --   - patients : utilisateur_id (compte optionnel)
 --   - nouvelles tables : services, personnel_services, utilisateur_roles,
 --     dossiers_medicaux, lignes_ordonnance, lignes_facture,
---     restaurations, materiels
+--     restaurations, materiels, materiel_operations
 --   - rendez_vous : motif, date/rôle d'annulation, reprogrammation, et
 --     interdiction de deux rendez-vous non annulés au même créneau
 --   - consultations : motif et dossier_id
 --   - produits : categorie, prix_achat, prix_vente
 --   - sauvegardes : type_sauvegarde, date_verification
 --   - journal_operations : colonne role
+--   - materiels : categorie, localisation, prochaine_maintenance et états
+--     (Fonctionnel / En maintenance / Hors service) alignés sur l'écran
+--     Matériel ; nouvelle table materiel_operations (historique)
 --  Usage : phpMyAdmin > onglet SQL > coller ce script > Exécuter
 --          (à exécuter sur une base vide ; sans DROP).
 -- =====================================================================
@@ -289,11 +292,26 @@ CREATE TABLE restaurations (
   FOREIGN KEY (utilisateur_id) REFERENCES utilisateurs(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
+-- États et champs alignés sur l'écran Matériel (nom, catégorie, localisation, maintenance)
 CREATE TABLE materiels (
   id INT AUTO_INCREMENT PRIMARY KEY,
   designation VARCHAR(150) NOT NULL,
-  etat ENUM('Bon état','À réparer','En panne') NOT NULL DEFAULT 'Bon état',
+  categorie VARCHAR(80) NULL,
+  localisation VARCHAR(120) NULL,
+  etat ENUM('Fonctionnel','En maintenance','Hors service') NOT NULL DEFAULT 'Fonctionnel',
+  prochaine_maintenance DATE NULL,
   date_enregistrement DATE NOT NULL
+) ENGINE=InnoDB;
+
+-- Historique des opérations sur le matériel (« Dernières opérations » de l'écran)
+CREATE TABLE materiel_operations (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  materiel_id INT NOT NULL,
+  action VARCHAR(255) NOT NULL,
+  utilisateur_id INT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (materiel_id) REFERENCES materiels(id) ON DELETE CASCADE,
+  FOREIGN KEY (utilisateur_id) REFERENCES utilisateurs(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------
