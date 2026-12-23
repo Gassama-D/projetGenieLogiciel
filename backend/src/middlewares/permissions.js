@@ -47,6 +47,7 @@ export function normaliserRole(role) {
     reception: 'Personnel d’accueil',
     accueil: 'Personnel d’accueil',
     'personnel d accueil': 'Personnel d’accueil',
+    "personnel d'accueil": 'Personnel d’accueil',
     pharmacie: 'Responsable de pharmacie',
     pharmacien: 'Responsable de pharmacie',
     'responsable de pharmacie': 'Responsable de pharmacie',

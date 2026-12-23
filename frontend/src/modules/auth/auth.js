@@ -1,13 +1,4 @@
-// Profils locaux utilisés tant que l'authentification serveur n'est pas branchée.
-const localProfiles = [
-  { login: 'admin', password: 'demo1234', name: 'Administrateur', role: 'Administrateur' },
-  { login: 'dg', password: 'demo1234', name: 'Direction générale', role: 'Directeur général' },
-  { login: 'medecin', password: 'demo1234', name: 'Dr Mohamed Condé', role: 'Médecin', medecinId: 1 },
-  { login: 'reception', password: 'demo1234', name: 'Personnel d’accueil', role: 'Personnel d’accueil' },
-  { login: 'finance', password: 'demo1234', name: 'Personnel financier', role: 'Personnel financier' },
-  { login: 'pharmacie', password: 'demo1234', name: 'Responsable de pharmacie', role: 'Responsable de pharmacie' },
-  { login: 'patient', password: 'demo1234', name: 'Mariama Diallo', role: 'Patient', patientId: 1 },
-];
+import { apiRequest } from '../../services/api.js';
 
 // Cette fonction construit l'écran d'accès de la clinique.
 export function renderLogin() {
@@ -100,8 +91,10 @@ export function renderLogin() {
             <form id="register-form" novalidate>
               <label for="register-name">Nom complet</label>
               <input id="register-name" name="name" autocomplete="name" required />
-              <label for="register-email">Adresse e-mail</label>
-              <input id="register-email" name="email" type="email" autocomplete="email" required />
+              <label for="register-login">Identifiant souhaité</label>
+              <input id="register-login" name="login" autocomplete="username" minlength="3" required />
+              <label for="register-password">Mot de passe</label>
+              <input id="register-password" name="password" type="password" autocomplete="new-password" minlength="8" required />
               <label for="register-role">Profil souhaité</label>
               <select id="register-role" name="role" required>
                 <option value="">Choisir un profil</option>
@@ -123,7 +116,7 @@ export function renderLogin() {
   `;
 }
 
-// Cette fonction vérifie le profil local saisi par l'utilisateur.
+// Cette fonction transmet les identifiants à l'API et ouvre la session signée.
 export function bindLogin(render) {
   const form = document.querySelector('#login-form');
 
@@ -139,11 +132,26 @@ export function bindLogin(render) {
     button.addEventListener('click', () => afficherPanneau(button.dataset.authView));
   });
 
-  // La demande de compte est conservée localement tant que l'API d'inscription n'est pas branchée.
-  document.querySelector('#register-form')?.addEventListener('submit', (event) => {
+  // La demande de compte est enregistrée en base puis attend la validation de l'administrateur.
+  document.querySelector('#register-form')?.addEventListener('submit', async (event) => {
     event.preventDefault();
-    document.querySelector('#register-message').textContent = 'Demande enregistrée. L’administrateur validera votre accès.';
-    event.currentTarget.reset();
+    const form = event.currentTarget;
+    const message = document.querySelector('#register-message');
+    if (!form.checkValidity()) {
+      form.reportValidity();
+      return;
+    }
+    try {
+      const donnees = Object.fromEntries(new FormData(form).entries());
+      const resultat = await apiRequest('/auth/register', {
+        method: 'POST',
+        body: JSON.stringify(donnees),
+      });
+      message.textContent = resultat.message;
+      form.reset();
+    } catch (error) {
+      message.textContent = error.message;
+    }
   });
 
   // Explique le périmètre de chaque rôle au moment de la demande d'accès.
@@ -162,28 +170,23 @@ export function bindLogin(render) {
   // Cette vérification évite une erreur si le formulaire n'est pas présent à l'écran.
   if (!form) return;
 
-  form.addEventListener('submit', (event) => {
+  form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const data = new FormData(form);
     const login = String(data.get('login') || '').trim().toLowerCase();
     const password = String(data.get('password') || '');
-    const user = localProfiles.find((item) => item.login === login && item.password === password);
     const error = document.querySelector('#login-error');
-
-    if (!user) {
-      error.textContent = 'Identifiant ou mot de passe incorrect.';
-      return;
+    error.textContent = '';
+    try {
+      const resultat = await apiRequest('/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ login, password }),
+      });
+      sessionStorage.setItem('clinicToken', resultat.token);
+      sessionStorage.setItem('clinicUser', JSON.stringify(resultat.user));
+      render();
+    } catch (requestError) {
+      error.textContent = requestError.message;
     }
-
-    // On conserve seulement les informations nécessaires à l'affichage de la session.
-    const sessionUser = {
-      name: user.name,
-      role: user.role,
-      login: user.login,
-      medecinId: user.medecinId ?? null,
-      patientId: user.patientId ?? null,
-    };
-    sessionStorage.setItem('clinicUser', JSON.stringify(sessionUser));
-    render();
   });
 }

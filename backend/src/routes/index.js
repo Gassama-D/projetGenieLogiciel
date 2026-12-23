@@ -7,12 +7,15 @@ import { rendezVousRouter } from './rendez-vous.routes.js';
 import { consultationsRouter } from './consultations.routes.js';
 import { ordonnancesRouter } from './ordonnances.routes.js';
 import { medecinsRouter } from './medecins.routes.js';
+import { authRouter } from './auth.routes.js';
 export const router = Router();
 
 // Cette route vérifie que l'API est disponible.
 router.get('/health', (_request, response) => {
   response.json({ status: 'ok', service: 'clinique-api' });
 });
+
+router.use('/auth', authRouter);
 
 // Chaque responsable ajoutera ici une seule route pour son module.
 router.use('/facturation', facturationRouter);

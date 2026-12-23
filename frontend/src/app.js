@@ -1,4 +1,4 @@
-import { renderLogin, bindLogin } from './modules/auth/auth.js?v=5';
+import { renderLogin, bindLogin } from './modules/auth/auth.js?v=6';
 import { renderPage } from './modules/dashboard/dashboard.js';
 import { bindFinanceInteractions } from './modules/finance/finance.js';
 
@@ -71,6 +71,7 @@ function render() {
   // Le bouton est recréé à chaque navigation : on rattache donc son événement ici.
   document.querySelector('[data-action="logout"]')?.addEventListener('click', () => {
     sessionStorage.removeItem('clinicUser');
+    sessionStorage.removeItem('clinicToken');
     window.location.hash = '';
     render();
   });
