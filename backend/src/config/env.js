@@ -9,5 +9,7 @@ export const env = {
     name: process.env.DB_NAME || 'clinique',
     user: process.env.DB_USER || 'root',
     password: process.env.DB_PASSWORD || '',
+    // Cette option reste désactivée par défaut et s'active seulement en local.
+    allowPublicKeyRetrieval: process.env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL === 'true',
   },
 };
