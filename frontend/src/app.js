@@ -1,4 +1,4 @@
-import { renderLogin, bindLogin } from './modules/auth/auth.js';
+import { renderLogin, bindLogin } from './modules/auth/auth.js?v=5';
 import { renderPage } from './modules/dashboard/dashboard.js';
 import { bindFinanceInteractions } from './modules/finance/finance.js';
 

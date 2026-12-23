@@ -1,5 +1,5 @@
-// Profils temporaires utilisés uniquement pour présenter l'interface en local.
-const demoUsers = [
+// Profils locaux utilisés tant que l'authentification serveur n'est pas branchée.
+const localProfiles = [
   { login: 'admin', password: 'demo1234', name: 'Administrateur', role: 'Administrateur' },
   { login: 'dg', password: 'demo1234', name: 'Direction générale', role: 'Directeur général' },
   { login: 'medecin', password: 'demo1234', name: 'Dr Mohamed Condé', role: 'Médecin', medecinId: 1 },
@@ -9,43 +9,155 @@ const demoUsers = [
   { login: 'patient', password: 'demo1234', name: 'Mariama Diallo', role: 'Patient', patientId: 1 },
 ];
 
-// Cette fonction construit l'écran de connexion de démonstration.
+// Cette fonction construit l'écran d'accès de la clinique.
 export function renderLogin() {
   return `
     <main class="auth-layout">
-      <section class="auth-presentation">
-        <div class="brand"><span class="brand-mark">+</span> Clinique</div>
-        <h1>Gestion simple et sécurisée de votre clinique</h1>
-        <p>Centralisez les patients, consultations, rendez-vous, stocks et paiements.</p>
-        <ul class="feature-list">
-          <li>Accès adapté à chaque rôle</li>
-          <li>Dossiers médicaux protégés</li>
-          <li>Tableau de bord clair</li>
-        </ul>
-      </section>
-      <section class="auth-card">
-        <div class="auth-logo-wrap">
-          <img class="auth-logo" src="../src/assets/logo-clinique.jpg" alt="Logo de la Clinique Docteur Touré" />
+      <div class="auth-orb auth-orb-one" aria-hidden="true"></div>
+      <div class="auth-orb auth-orb-two" aria-hidden="true"></div>
+      <img class="auth-watermark" src="../src/assets/logo-clinique.jpg" alt="" aria-hidden="true" />
+
+      <section class="auth-shell" aria-label="Accueil de la clinique">
+        <div class="auth-hero">
+          <div class="auth-brand-row">
+            <div class="brand"><img class="brand-logo" src="../src/assets/logo-clinique.jpg" alt="Logo de la Clinique Docteur Touré" /><span>Clinique</span></div>
+            <span class="auth-context">Portail de la clinique</span>
+          </div>
+
+          <div class="auth-hero-content">
+            <p class="auth-eyebrow">Clinique Docteur Touré</p>
+            <h1>La santé mieux organisée, au même endroit.</h1>
+            <p class="auth-lead">Une expérience simple et humaine pour piloter les patients, les consultations, les rendez-vous et les ressources de la clinique.</p>
+
+            <div class="auth-actions" aria-label="Actions d'accès">
+              <button class="button button-primary auth-action" type="button" data-auth-view="login">Se connecter <span aria-hidden="true">→</span></button>
+              <button class="button button-ghost auth-action" type="button" data-auth-view="register">Créer un compte</button>
+            </div>
+
+            <div class="auth-highlights" aria-label="Fonctionnalités principales">
+              <span><strong>01</strong> Accès par rôle</span>
+              <span><strong>02</strong> Données centralisées</span>
+              <span><strong>03</strong> Suivi en temps réel</span>
+            </div>
+          </div>
+
+          <div class="auth-visual" aria-hidden="true">
+            <div class="visual-orbit visual-orbit-one"></div>
+            <div class="visual-orbit visual-orbit-two"></div>
+            <div class="clinic-carousel" aria-label="Découvrir la clinique">
+              <article class="clinic-slide clinic-slide-team">
+                <div class="slide-art slide-art-team"><span>✚</span><i></i><i></i><i></i></div>
+                <div class="slide-caption"><small>NOTRE ÉQUIPE</small><strong>Des professionnels<br />coordonnés.</strong></div>
+              </article>
+              <article class="clinic-slide clinic-slide-space">
+                <div class="slide-art slide-art-space"><span></span><i></i><i></i><i></i></div>
+                <div class="slide-caption"><small>NOS ESPACES</small><strong>Des salles pensées<br />pour le soin.</strong></div>
+              </article>
+              <article class="clinic-slide clinic-slide-care">
+                <div class="slide-art slide-art-care"><span>✓</span><i></i><i></i></div>
+                <div class="slide-caption"><small>PARCOURS PATIENT</small><strong>Un suivi clair,<br />à chaque étape.</strong></div>
+              </article>
+            </div>
+          </div>
         </div>
-        <h2>Connexion</h2>
-        <p class="muted">Utilisez un profil de démonstration pour découvrir l'interface.</p>
-        <form id="login-form" novalidate>
-          <label for="login">Identifiant</label>
-          <input id="login" name="login" autocomplete="username" required aria-describedby="login-error" />
-          <label for="password">Mot de passe</label>
-          <input id="password" name="password" type="password" autocomplete="current-password" required aria-describedby="login-error" />
-          <p id="login-error" class="form-error" role="alert"></p>
-          <button class="button button-primary" type="submit">Se connecter</button>
-        </form>
-        <p class="demo-hint">Démo : admin, dg, medecin, reception, pharmacie, finance ou patient / demo1234</p>
+
+        <section class="auth-panels" aria-live="polite">
+          <div class="auth-card auth-panel" data-auth-panel="login" hidden>
+            <div class="auth-panel-heading">
+              <div class="auth-logo-wrap">
+                <img class="auth-logo" src="../src/assets/logo-clinique.jpg" alt="Logo de la Clinique Docteur Touré" />
+              </div>
+              <div>
+                <p class="auth-eyebrow">Bon retour</p>
+                <h2>Se connecter</h2>
+              </div>
+              <button class="auth-panel-close" type="button" data-auth-view="home" aria-label="Fermer">×</button>
+            </div>
+            <p class="muted">Votre compte existe déjà ? Entrez vos identifiants pour retrouver l'espace associé à votre rôle.</p>
+            <form id="login-form" novalidate>
+              <label for="login">Identifiant</label>
+              <input id="login" name="login" autocomplete="username" required aria-describedby="login-error" />
+              <label for="password">Mot de passe</label>
+              <input id="password" name="password" type="password" autocomplete="current-password" required aria-describedby="login-error" />
+              <p id="login-error" class="form-error" role="alert"></p>
+              <button class="button button-primary" type="submit">Ouvrir mon espace <span aria-hidden="true">→</span></button>
+            </form>
+            <div class="auth-info-box"><strong>À retenir</strong><span>Votre rôle détermine automatiquement les modules visibles et les actions autorisées.</span></div>
+          </div>
+
+          <div class="auth-card auth-panel" data-auth-panel="register" hidden>
+            <div class="auth-panel-heading">
+              <div class="auth-logo-wrap auth-logo-mini">
+                <img class="auth-logo" src="../src/assets/logo-clinique.jpg" alt="" />
+              </div>
+              <div>
+                <p class="auth-eyebrow">Nouvel accès</p>
+                <h2>Créer un compte</h2>
+              </div>
+              <button class="auth-panel-close" type="button" data-auth-view="home" aria-label="Fermer">×</button>
+            </div>
+            <p class="muted">La création de compte est une demande d'accès. L'administrateur vérifie votre profil avant l'activation.</p>
+            <form id="register-form" novalidate>
+              <label for="register-name">Nom complet</label>
+              <input id="register-name" name="name" autocomplete="name" required />
+              <label for="register-email">Adresse e-mail</label>
+              <input id="register-email" name="email" type="email" autocomplete="email" required />
+              <label for="register-role">Profil souhaité</label>
+              <select id="register-role" name="role" required>
+                <option value="">Choisir un profil</option>
+                <option>Administrateur</option>
+                <option>Médecin</option>
+                <option>Personnel d’accueil</option>
+                <option>Personnel financier</option>
+                <option>Responsable de pharmacie</option>
+              </select>
+              <div class="role-explanation" id="role-explanation">Choisissez le profil qui correspond à votre responsabilité dans la clinique.</div>
+              <p id="register-message" class="form-success" role="status"></p>
+              <button class="button button-primary" type="submit">Envoyer la demande <span aria-hidden="true">→</span></button>
+            </form>
+            <div class="auth-info-box auth-info-box-soft"><strong>Après l'envoi</strong><span>Vous ne serez pas connecté immédiatement : l'administrateur vous transmettra vos identifiants après validation.</span></div>
+          </div>
+        </section>
       </section>
     </main>
   `;
 }
 
-// Cette fonction vérifie le profil de démonstration saisi par l'utilisateur.
+// Cette fonction vérifie le profil local saisi par l'utilisateur.
 export function bindLogin(render) {
   const form = document.querySelector('#login-form');
+
+  // Affiche le panneau demandé sans recharger l'écran d'accueil.
+  const afficherPanneau = (nom) => {
+    document.querySelectorAll('[data-auth-panel]').forEach((panel) => {
+      panel.hidden = panel.dataset.authPanel !== nom;
+    });
+    document.querySelector('.auth-layout')?.classList.toggle('auth-panel-open', nom !== 'home');
+  };
+
+  document.querySelectorAll('[data-auth-view]').forEach((button) => {
+    button.addEventListener('click', () => afficherPanneau(button.dataset.authView));
+  });
+
+  // La demande de compte est conservée localement tant que l'API d'inscription n'est pas branchée.
+  document.querySelector('#register-form')?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    document.querySelector('#register-message').textContent = 'Demande enregistrée. L’administrateur validera votre accès.';
+    event.currentTarget.reset();
+  });
+
+  // Explique le périmètre de chaque rôle au moment de la demande d'accès.
+  const descriptions = {
+    Administrateur: 'Gère les paramètres, le personnel, le matériel et les accès.',
+    Médecin: 'Consulte les dossiers médicaux et assure le suivi des consultations.',
+    'Personnel d’accueil': 'Gère les patients, les rendez-vous et l’accueil quotidien.',
+    'Personnel financier': 'Suit la facturation, les paiements et les indicateurs financiers.',
+    'Responsable de pharmacie': 'Suit la pharmacie, les produits, les lots et les alertes de stock.',
+  };
+  document.querySelector('#register-role')?.addEventListener('change', (event) => {
+    const explanation = document.querySelector('#role-explanation');
+    explanation.textContent = descriptions[event.target.value] || 'Choisissez le profil qui correspond à votre responsabilité dans la clinique.';
+  });
 
   // Cette vérification évite une erreur si le formulaire n'est pas présent à l'écran.
   if (!form) return;
@@ -55,7 +167,7 @@ export function bindLogin(render) {
     const data = new FormData(form);
     const login = String(data.get('login') || '').trim().toLowerCase();
     const password = String(data.get('password') || '');
-    const user = demoUsers.find((item) => item.login === login && item.password === password);
+    const user = localProfiles.find((item) => item.login === login && item.password === password);
     const error = document.querySelector('#login-error');
 
     if (!user) {
