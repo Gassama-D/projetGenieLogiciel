@@ -1,4 +1,4 @@
-import { addMateriel, getMateriel, getMaterielEvents, setEtat } from './materiel-data.js';
+import { addMaterielWithApi, getMateriel, getMaterielEvents, setEtatWithApi } from './materiel-data.js';
 import { CATEGORIES, countByEtat, maintenanceStatus } from './materiel-logic.js';
 import { todayIso } from '../stocks/stock-logic.js';
 import { badgeClass, currentUser, escapeHtml, formatDate, formatDateTime, refresh, registerAction, registerForm, renderIndicators, renderNotice, renderShell } from '../pharmacie/shell.js';
@@ -10,16 +10,16 @@ registerAction('materiel-open-form', () => { ui.form = true; ui.values = {}; ref
 registerAction('materiel-close-form', () => { ui.form = false; ui.values = {}; refresh(); });
 
 // Boutons correspondant aux trois états officiels du cahier des charges.
-registerAction('materiel-etat', (element) => {
-  const result = setEtat(element.dataset.id, element.dataset.etat, currentUser()?.name || 'Inconnu');
+registerAction('materiel-etat', async (element) => {
+  const result = await setEtatWithApi(element.dataset.id, element.dataset.etat, currentUser()?.name || 'Inconnu');
   if (result.ok) ui.message = result.message;
   else ui.error = result.error;
   refresh();
 });
 
-registerForm('materiel-ajout', (form) => {
+registerForm('materiel-ajout', async (form) => {
   ui.values = Object.fromEntries(new FormData(form));
-  const result = addMateriel(ui.values, currentUser()?.name || 'Inconnu');
+  const result = await addMaterielWithApi(ui.values, currentUser()?.name || 'Inconnu');
   if (result.ok) {
     ui.message = result.message;
     ui.form = false;

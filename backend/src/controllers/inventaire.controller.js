@@ -22,5 +22,6 @@ export const mouvements = gerer((request) => inventaire.listerMouvements(request
 export const entree = gerer((request) => inventaire.creerEntree(request.body || {}, utilisateurId(request)), 201);
 export const sortie = gerer((request) => inventaire.creerSortie(request.body || {}, utilisateurId(request)), 201);
 export const materiel = gerer(() => inventaire.listerMateriel());
+export const operationsMateriel = gerer(() => inventaire.listerOperationsMateriel());
 export const ajouterMateriel = gerer((request) => inventaire.creerMateriel(request.body || {}, utilisateurId(request)), 201);
 export const changerEtatMateriel = gerer((request) => inventaire.changerEtatMateriel(request.params.id, request.body?.etat, utilisateurId(request)));

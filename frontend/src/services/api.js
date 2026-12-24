@@ -12,7 +12,9 @@ export async function apiRequest(path, options = {}) {
 
   if (!response.ok) {
     const details = await response.json().catch(() => null);
-    throw new Error(details?.message || 'La requête vers le serveur a échoué.');
+    const error = new Error(details?.message || 'La requête vers le serveur a échoué.');
+    error.status = response.status;
+    throw error;
   }
   return response.json();
 }

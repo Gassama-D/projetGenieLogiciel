@@ -159,6 +159,18 @@ export async function listerMateriel() {
   return lignes;
 }
 
+// Retourne les dernières opérations pour que l'écran Matériel puisse afficher l'historique réel.
+export async function listerOperationsMateriel() {
+  const [lignes] = await db.query(
+    `SELECT o.id, o.materiel_id, m.designation, o.action, u.nom_complet AS utilisateur, o.created_at
+       FROM materiel_operations o
+       JOIN materiels m ON m.id = o.materiel_id
+       LEFT JOIN utilisateurs u ON u.id = o.utilisateur_id
+      ORDER BY o.created_at DESC, o.id DESC LIMIT 50`,
+  );
+  return lignes;
+}
+
 // Ajoute un équipement et garde une trace de l'opération.
 export async function creerMateriel({ designation, categorie, localisation, prochaine_maintenance: prochaineMaintenance }, utilisateurId = null) {
   const nom = String(designation || '').trim();
