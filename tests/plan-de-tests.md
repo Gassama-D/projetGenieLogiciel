@@ -97,3 +97,13 @@ Dans le navigateur : touche F12, puis l'icône téléphone/tablette (mode appare
 | B2 | Faible | Tableau de bord (socle) | Le lien « Gérer » des alertes de stock mène à `#stocks`. Pour un rôle sans accès (Réception, Médecin), la page revient silencieusement au tableau de bord. | Masquer ce lien pour les rôles sans accès, ou afficher un message « accès refusé ». |
 | B3 | Faible | Connexion (socle) | Aucun compte de démonstration pour le rôle Pharmacie : la page Pharmacie ne peut être testée qu'avec `admin`. | Ajouter `pharmacie / demo1234` (inclus dans le fichier d'intégration). |
 | B4 | Faible | Connexion (socle) | Avec des champs vides, le message est « Identifiant ou mot de passe incorrect » : un message « Remplissez tous les champs » serait plus précis. | Amélioration, pas une erreur. |
+
+
+## Mise à jour du 24/12 : connexion réelle, tablette et cas d'erreur
+
+- La connexion passe maintenant par l'API : le parcours navigateur simule la route `POST /api/auth/login`, il ne demande donc ni backend ni base de données.
+- Accès par rôle contrôlés : Pharmacie voit Pharmacie et Stocks (pas Matériel) ; Administrateur voit Matériel (pas Pharmacie ni Stocks) ; Personnel d'accueil ne voit rien de ces trois pages, même en saisissant l'adresse à la main.
+- Affichage vérifié à trois largeurs : ordinateur (1280 px), tablette (768 px), téléphone (375 px). Aucune page ne déborde sur le côté.
+- Nouveaux cas d'erreur : quantité `0`, négative, décimale ou en notation scientifique (`1e2`) refusée ; quantité supérieure à 100 000 refusée ; numéro de lot vide ou de plus de 40 caractères refusé ; motif de plus de 200 caractères refusé ; nom d'équipement de plus de 100 caractères refusé ; dates impossibles (`2027-02-30`) refusées.
+- Limites ajoutées à la validation : quantité entre 1 et 100 000, lot 40 caractères, motif 200, référence d'ordonnance 60, nom d'équipement 100. À confirmer par l'équipe.
+- Reste à faire quand le backend existera : tests avec les vraies routes (voir `frontend/src/modules/pharmacie/contrat-api.md`).
