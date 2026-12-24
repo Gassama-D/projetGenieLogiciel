@@ -60,3 +60,15 @@ test('magasin : ajout et changement d’état sont journalisés', () => {
   assert.equal(addMateriel({ nom: '' }, 'Test', TODAY).ok, false);
   assert.equal(getMaterielEvents().length, 2, 'un refus n’est pas journalisé');
 });
+
+test('ajout : nom trop long, catégorie inconnue et date impossible refusés', () => {
+  const ok = { nom: 'Scanner', categorie: 'Diagnostic', localisation: 'Salle 3', prochaineMaintenance: '2027-01-01' };
+  assert.equal(validateMateriel(ok, TODAY).ok, true);
+  assert.equal(validateMateriel({ ...ok, nom: 'N'.repeat(101) }, TODAY).ok, false);
+  assert.equal(validateMateriel({ ...ok, nom: 'N'.repeat(100) }, TODAY).ok, true);
+  assert.equal(validateMateriel({ ...ok, nom: ' a ' }, TODAY).ok, false, 'nom trop court');
+  assert.equal(validateMateriel({ ...ok, categorie: 'Inconnue' }, TODAY).ok, false);
+  assert.equal(validateMateriel({ ...ok, localisation: '   ' }, TODAY).ok, false);
+  assert.equal(validateMateriel({ ...ok, prochaineMaintenance: '2027-02-30' }, TODAY).ok, false);
+  assert.equal(validateMateriel({ ...ok, prochaineMaintenance: TODAY }, TODAY).ok, true, 'maintenance aujourd’hui acceptée');
+});

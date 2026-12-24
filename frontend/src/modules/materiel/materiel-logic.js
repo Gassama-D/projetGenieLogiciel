@@ -27,6 +27,7 @@ export function validateMateriel(input, today) {
 
   const nom = String(input.nom ?? '').trim();
   if (nom.length < 2) return fail('Le nom de l’équipement est obligatoire.');
+  if (nom.length > 100) return fail('Le nom de l’équipement est trop long (100 caractères au plus).');
   if (!CATEGORIES.includes(input.categorie)) return fail('Choisissez une catégorie.');
 
   const localisation = String(input.localisation ?? '').trim();
