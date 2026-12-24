@@ -1,4 +1,5 @@
 import { db } from '../config/database.js';
+import { creneauDansLePasse } from '../validators/rendez-vous.validator.js';
 
 // Requête de base : une consultation avec le nom du patient et du médecin.
 const SELECT_CONSULTATION = `
@@ -57,10 +58,14 @@ export async function obtenirConsultation(id) {
   return lignes[0];
 }
 
-// Crée une consultation à partir d'un rendez-vous confirmé, puis passe ce rendez-vous à « Réalisé ».
+// Crée une consultation à partir d'un rendez-vous confirmé et déjà arrivé,
+// puis passe ce rendez-vous à « Réalisé ».
 export async function creerConsultation(donnees, utilisateurId = null) {
   const [rendezVous] = await db.query(
-    'SELECT id, patient_id, medecin_id, statut, motif FROM rendez_vous WHERE id = ?',
+    `SELECT id, patient_id, medecin_id, statut, motif,
+            DATE_FORMAT(date_rendez_vous, '%Y-%m-%d') AS date_rendez_vous,
+            TIME_FORMAT(heure, '%H:%i') AS heure
+     FROM rendez_vous WHERE id = ?`,
     [donnees.rendez_vous_id],
   );
   if (rendezVous.length === 0) throw erreurHttp(404, 'Rendez-vous introuvable.');
@@ -69,6 +74,10 @@ export async function creerConsultation(donnees, utilisateurId = null) {
   if (rdv.statut === 'Réalisé') throw erreurHttp(422, 'Ce rendez-vous a déjà donné lieu à une consultation.');
   if (rdv.statut !== 'Confirmé') {
     throw erreurHttp(422, "Une consultation ne peut être créée qu'à partir d'un rendez-vous confirmé.");
+  }
+  // Règle métier : on ne peut pas faire la consultation d'un rendez-vous qui n'a pas encore eu lieu.
+  if (!creneauDansLePasse(rdv.date_rendez_vous, rdv.heure)) {
+    throw erreurHttp(422, "Ce rendez-vous n'a pas encore eu lieu.");
   }
 
   const connexion = await db.getConnection();

@@ -6,7 +6,8 @@ export const rolePermissions = {
   ]),
   Administrateur: new Set([
     'system.backup.read', 'system.backup.create', 'system.backup.restore',
-    'personnel.read', 'personnel.create', 'personnel.update', 'materiel.read', 'materiel.create', 'materiel.update',
+    'personnel.read', 'personnel.create', 'personnel.update', 'produits.read', 'stock.read',
+    'materiel.read', 'materiel.create', 'materiel.update',
   ]),
   Médecin: new Set([
     'patients.read', 'rendezvous.read', 'rendezvous.create', 'rendezvous.update', 'rendezvous.cancel',

@@ -7,6 +7,8 @@ const SELECT_RDV = `
          DATE_FORMAT(r.date_rendez_vous, '%Y-%m-%d') AS date_rendez_vous,
          TIME_FORMAT(r.heure, '%H:%i') AS heure,
          r.statut, r.motif_annulation, r.annule_par,
+         DATE_FORMAT(r.date_annulation, '%Y-%m-%d %H:%i:%s') AS date_annulation,
+         r.role_annulation, r.rendez_vous_remplace_id,
          p.identifiant AS patient_identifiant, p.nom AS patient_nom, p.prenom AS patient_prenom,
          m.nom_complet AS medecin_nom
   FROM rendez_vous r
@@ -38,14 +40,43 @@ async function verifierMedecin(medecinId) {
   if (lignes.length === 0) throw erreurHttp(404, 'Médecin introuvable.');
 }
 
-// Règle métier : un médecin ne peut pas avoir deux rendez-vous non annulés au même moment.
+// Règles de disponibilité d'une place (même médecin, même date, même heure).
 async function verifierDisponibilite(medecinId, date, heure, ignorerId = 0) {
+  // Un médecin ne peut pas avoir deux rendez-vous non annulés au même moment.
   const [lignes] = await db.query(
     `SELECT id FROM rendez_vous
      WHERE medecin_id = ? AND date_rendez_vous = ? AND heure = ? AND statut <> 'Annulé' AND id <> ?`,
     [medecinId, date, heure, ignorerId],
   );
   if (lignes.length > 0) throw erreurHttp(422, 'Ce médecin a déjà un rendez-vous à cette date et à cette heure.');
+
+  // Une place annulée par un médecin n'est plus réservable, par quiconque.
+  // Une place annulée par la réception ou par le patient reste libre.
+  const [bloquees] = await db.query(
+    `SELECT id FROM rendez_vous
+     WHERE medecin_id = ? AND date_rendez_vous = ? AND heure = ?
+       AND statut = 'Annulé' AND role_annulation = 'Médecin' AND id <> ?`,
+    [medecinId, date, heure, ignorerId],
+  );
+  if (bloquees.length > 0) {
+    throw erreurHttp(422, "Cette place a été annulée par le médecin et n'est plus réservable.");
+  }
+}
+
+// Reprogrammation : le rendez-vous remplacé doit être annulé, du même patient, et jamais déjà remplacé.
+async function verifierRemplacement(donnees) {
+  const [lignes] = await db.query('SELECT id, patient_id, statut FROM rendez_vous WHERE id = ?', [
+    donnees.rendez_vous_remplace_id,
+  ]);
+  if (lignes.length === 0) throw erreurHttp(404, 'Rendez-vous à remplacer introuvable.');
+
+  const ancien = lignes[0];
+  if (ancien.statut !== 'Annulé') throw erreurHttp(422, 'Seul un rendez-vous annulé peut être reprogrammé.');
+  if (ancien.patient_id !== donnees.patient_id) {
+    throw erreurHttp(422, 'Le rendez-vous de remplacement doit concerner le même patient.');
+  }
+  const [dejaRemplace] = await db.query('SELECT id FROM rendez_vous WHERE rendez_vous_remplace_id = ?', [ancien.id]);
+  if (dejaRemplace.length > 0) throw erreurHttp(422, 'Ce rendez-vous a déjà été reprogrammé.');
 }
 
 // Liste paginée, filtrable par patient, médecin, date et statut.
@@ -96,17 +127,29 @@ export async function creerRendezVous(donnees, utilisateurId = null) {
   }
   await verifierPatient(donnees.patient_id);
   await verifierMedecin(donnees.medecin_id);
+  if (donnees.rendez_vous_remplace_id) await verifierRemplacement(donnees);
   await verifierDisponibilite(donnees.medecin_id, donnees.date_rendez_vous, donnees.heure);
 
   let resultat;
   try {
     [resultat] = await db.query(
-      'INSERT INTO rendez_vous (patient_id, medecin_id, date_rendez_vous, heure, motif) VALUES (?, ?, ?, ?, ?)',
-      [donnees.patient_id, donnees.medecin_id, donnees.date_rendez_vous, donnees.heure, donnees.motif ?? null],
+      `INSERT INTO rendez_vous (patient_id, medecin_id, date_rendez_vous, heure, motif, rendez_vous_remplace_id)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [
+        donnees.patient_id,
+        donnees.medecin_id,
+        donnees.date_rendez_vous,
+        donnees.heure,
+        donnees.motif ?? null,
+        donnees.rendez_vous_remplace_id ?? null,
+      ],
     );
   } catch (erreur) {
-    // La base bloque aussi la double réservation (erreur MySQL 1062) si deux demandes arrivent en même temps.
+    // La base bloque aussi les doublons (erreur MySQL 1062) si deux demandes arrivent en même temps.
     if (erreur.code === 'ER_DUP_ENTRY') {
+      if (String(erreur.message).includes('rendez_vous_remplace_id')) {
+        throw erreurHttp(422, 'Ce rendez-vous a déjà été reprogrammé.');
+      }
       throw erreurHttp(422, 'Ce médecin a déjà un rendez-vous à cette date et à cette heure.');
     }
     throw erreur;
@@ -153,17 +196,18 @@ export async function confirmerRendezVous(id, utilisateurId = null) {
   return obtenirRendezVous(id);
 }
 
-// Annule un rendez-vous : il n'est jamais supprimé, son motif et son auteur sont conservés.
-export async function annulerRendezVous(id, motif, utilisateurId = null) {
+// Annule un rendez-vous : il n'est jamais supprimé, son motif, son auteur, son rôle et sa date sont conservés.
+export async function annulerRendezVous(id, motif, utilisateurId = null, role = null) {
   const actuel = await obtenirRendezVous(id);
   if (['Annulé', 'Réalisé'].includes(actuel.statut)) {
     throw erreurHttp(422, `Un rendez-vous ${actuel.statut.toLowerCase()} ne peut pas être annulé.`);
   }
-  await db.query("UPDATE rendez_vous SET statut = 'Annulé', date_annulation = NOW(), motif_annulation = ?, annule_par = ? WHERE id = ?", [
-    motif,
-    utilisateurId,
-    id,
-  ]);
+  await db.query(
+    `UPDATE rendez_vous
+     SET statut = 'Annulé', date_annulation = NOW(), motif_annulation = ?, role_annulation = ?, annule_par = ?
+     WHERE id = ?`,
+    [motif, role, utilisateurId, id],
+  );
   await journaliser(utilisateurId, `Annulation du rendez-vous n°${id}`);
   return obtenirRendezVous(id);
 }

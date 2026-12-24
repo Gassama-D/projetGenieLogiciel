@@ -77,7 +77,12 @@ export async function annuler(request, response) {
   if (erreurs.length > 0) return response.status(400).json({ message: 'Données invalides.', details: erreurs });
   try {
     return response.json(
-      await rendezVousService.annulerRendezVous(id, donnees.motif_annulation, utilisateurConnecte(request)),
+      await rendezVousService.annulerRendezVous(
+        id,
+        donnees.motif_annulation,
+        utilisateurConnecte(request),
+        request.user?.role ?? null,
+      ),
     );
   } catch (erreur) {
     return repondreErreur(response, erreur);

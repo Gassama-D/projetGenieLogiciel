@@ -74,6 +74,11 @@ export function validerRendezVous(corps = {}, { partiel = false } = {}) {
     if (!valeur || !FORMAT_HEURE.test(valeur)) erreurs.push("L'heure doit être valide, au format HH:MM.");
     else donnees.heure = valeur;
   }
+  if (!partiel && corps.rendez_vous_remplace_id !== undefined && corps.rendez_vous_remplace_id !== null) {
+    const remplaceId = entierPositif(corps.rendez_vous_remplace_id);
+    if (!remplaceId) erreurs.push('Le champ « rendez_vous_remplace_id » doit être un identifiant valide.');
+    else donnees.rendez_vous_remplace_id = remplaceId;
+  }
 
   if (corps.motif !== undefined) {
     const valeur = nettoyer(corps.motif);

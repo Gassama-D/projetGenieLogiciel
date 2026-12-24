@@ -1,9 +1,10 @@
 // Données temporaires des stocks, en attendant les réponses de l'API (tables produits, lots, mouvements_stock).
 // Les dates de démonstration sont calculées à partir d'aujourd'hui pour toujours montrer des alertes réalistes.
-import { applyAllocations, applyEntry, planExit, todayIso, validateEntry } from './stock-logic.js';
+import { MAX_MOTIF_LENGTH, applyAllocations, applyEntry, planExit, todayIso, validateEntry } from './stock-logic.js';
+import { apiRequest } from '../../services/api.js';
 
 // Catalogue de démonstration : même structure que la table `produits` (seuil_alerte devient seuilAlerte).
-export const products = [
+export let products = [
   { id: 1, reference: 'MED-001', nom: 'Paracétamol 500 mg', categorie: 'Antalgique', seuilAlerte: 50 },
   { id: 2, reference: 'MED-002', nom: 'Amoxicilline 500 mg', categorie: 'Antibiotique', seuilAlerte: 40 },
   { id: 3, reference: 'MED-003', nom: 'Ibuprofène 400 mg', categorie: 'Anti-inflammatoire', seuilAlerte: 30 },
@@ -18,6 +19,8 @@ let lots = [];
 let movements = [];
 let nextLotId = 1;
 let nextMovementId = 1;
+let inventorySource = 'local';
+let lastSyncAttempt = 0;
 
 // Retourne la date du jour décalée de quelques jours, au format AAAA-MM-JJ.
 function inDays(days, today) {
@@ -55,6 +58,105 @@ export function getMovements() {
   return movements.map((movement) => ({ ...movement }));
 }
 
+// Convertit les noms SQL en noms utilisés par l'interface afin que le backend et le secours local
+// puissent alimenter exactement les mêmes tableaux.
+function mapProduct(row) {
+  return {
+    id: Number(row.id),
+    reference: row.reference,
+    nom: row.nom,
+    categorie: row.categorie || '',
+    seuilAlerte: Number(row.seuil_alerte ?? row.seuilAlerte ?? 0),
+  };
+}
+
+function mapLot(row) {
+  return {
+    id: Number(row.id),
+    produitId: Number(row.produit_id ?? row.produitId),
+    numeroLot: row.numero_lot ?? row.numeroLot,
+    quantite: Number(row.quantite),
+    datePeremption: String(row.date_peremption ?? row.datePeremption).slice(0, 10),
+  };
+}
+
+function mapMovement(row) {
+  return {
+    id: Number(row.id),
+    lotId: Number(row.lot_id ?? row.lotId),
+    numeroLot: row.numero_lot ?? row.numeroLot,
+    produitId: Number(row.produit_id ?? row.produitId ?? 0),
+    produitNom: row.produit ?? row.produitNom ?? '',
+    type: row.type_mouvement ?? row.type,
+    quantite: Number(row.quantite),
+    motif: row.motif || '',
+    utilisateur: row.utilisateur || 'Système',
+    date: String(row.created_at ?? row.date ?? '').replace('T', ' ').slice(0, 16),
+  };
+}
+
+// Charge le catalogue et les mouvements réels. En cas de serveur indisponible, les données locales
+// restent visibles et permettent de poursuivre la démonstration sans masquer l'erreur métier.
+export async function syncInventoryFromApi({ force = false } = {}) {
+  const now = Date.now();
+  if (!force && now - lastSyncAttempt < 1500) return inventorySource === 'api';
+  lastSyncAttempt = now;
+
+  try {
+    const [productRows, lotRows, movementResponse] = await Promise.all([
+      apiRequest('/produits'),
+      apiRequest('/lots'),
+      apiRequest('/mouvements-stock?limite=100'),
+    ]);
+    products = productRows.map(mapProduct);
+    lots = lotRows.map(mapLot);
+    movements = (movementResponse.mouvements || []).map(mapMovement);
+    nextLotId = lots.reduce((max, lot) => Math.max(max, lot.id), 0) + 1;
+    nextMovementId = movements.reduce((max, movement) => Math.max(max, movement.id), 0) + 1;
+    inventorySource = 'api';
+    return true;
+  } catch (error) {
+    // Une réponse 4xx/5xx reste visible dans la console ; le secours n'est utilisé que pour le réseau.
+    if (!(error instanceof TypeError)) console.warn('API inventaire indisponible, secours local utilisé.', error);
+    return false;
+  }
+}
+
+export function inventoryUsesApi() {
+  return inventorySource === 'api';
+}
+
+// Écrit dans l'API si elle est disponible ; sinon conserve le comportement local de démonstration.
+export async function recordEntryWithApi(input) {
+  if (!inventoryUsesApi()) return recordEntry(input);
+  try {
+    const response = await apiRequest('/stock/entrees', {
+      method: 'POST',
+      body: JSON.stringify({ produit_id: input.produitId, numero_lot: input.numeroLot, quantite: input.quantite, date_peremption: input.datePeremption }),
+    });
+    await syncInventoryFromApi({ force: true });
+    return { ok: true, message: response.message || 'Entrée de stock enregistrée.' };
+  } catch (error) {
+    if (error instanceof TypeError) return recordEntry(input);
+    return { ok: false, error: error.message };
+  }
+}
+
+export async function recordExitWithApi(input) {
+  if (!inventoryUsesApi()) return recordExit(input);
+  try {
+    const response = await apiRequest('/stock/sorties', {
+      method: 'POST',
+      body: JSON.stringify({ produit_id: input.produitId, quantite: input.quantite, motif: input.motif }),
+    });
+    await syncInventoryFromApi({ force: true });
+    return { ok: true, message: response.message || 'Sortie de stock enregistrée.' };
+  } catch (error) {
+    if (error instanceof TypeError) return recordExit(input);
+    return { ok: false, error: error.message };
+  }
+}
+
 // Date et heure affichées dans l'historique.
 function timestamp(now) {
   return now.toISOString().slice(0, 16).replace('T', ' ');
@@ -82,6 +184,7 @@ export function recordExit({ produitId, quantite, motif, utilisateur, today = to
   const product = products.find((item) => item.id === Number(produitId));
   if (!product) return { ok: false, error: 'Choisissez un produit.' };
   if (!String(motif ?? '').trim()) return { ok: false, error: 'Le motif de la sortie est obligatoire.' };
+  if (String(motif).trim().length > MAX_MOTIF_LENGTH) return { ok: false, error: `Le motif est trop long (${MAX_MOTIF_LENGTH} caractères au plus).` };
 
   const plan = planExit(product.id, quantite, lots, today);
   if (!plan.ok) return plan;
