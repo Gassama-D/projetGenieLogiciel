@@ -1,9 +1,26 @@
-import { renderLogin, bindLogin } from './modules/auth/auth.js';
+import { renderLogin, bindLogin } from './modules/auth/auth.js?v=6';
 import { renderPage } from './modules/dashboard/dashboard.js';
 import { bindFinanceInteractions } from './modules/finance/finance.js';
+import { syncInventoryFromApi } from './modules/stocks/stock-data.js';
+import { syncMaterielFromApi } from './modules/materiel/materiel-data.js';
 
 const app = document.querySelector('#app');
 let pendingPageScrollTop = null;
+let inventorySyncKey = '';
+
+// Synchronise une seule fois par groupe de pages après l'affichage initial.
+// Le premier rendu reste immédiat grâce au secours local, puis les données SQL remplacent l'affichage.
+function synchronizeInventory(page) {
+  const group = page === 'materiel' ? 'materiel' : ['pharmacie', 'stocks'].includes(page) ? 'stocks' : '';
+  if (!group || inventorySyncKey === group) return;
+  inventorySyncKey = group;
+  const sync = group === 'materiel' ? syncMaterielFromApi() : syncInventoryFromApi();
+  sync.then((changed) => {
+    if (changed) render();
+  }).catch((error) => {
+    console.warn('Synchronisation de l’inventaire reportée.', error);
+  });
+}
 
 // Met à jour l'élément actif sans recréer la sidebar déjà positionnée.
 function updateNavigation(page) {
@@ -31,6 +48,7 @@ function render() {
   const sidebarScrollTop = previousSidebar?.scrollTop || 0;
 
   if (!user) {
+    inventorySyncKey = '';
     app.innerHTML = renderLogin();
     bindLogin(render);
     return;
@@ -68,9 +86,12 @@ function render() {
     pendingPageScrollTop = null;
   }
 
+  synchronizeInventory(page);
+
   // Le bouton est recréé à chaque navigation : on rattache donc son événement ici.
   document.querySelector('[data-action="logout"]')?.addEventListener('click', () => {
     sessionStorage.removeItem('clinicUser');
+    sessionStorage.removeItem('clinicToken');
     window.location.hash = '';
     render();
   });

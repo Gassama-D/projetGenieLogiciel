@@ -1,9 +1,12 @@
-import { getLots, products, recordExit } from '../stocks/stock-data.js';
+import { getLots, products, recordExitWithApi } from '../stocks/stock-data.js';
 import { availableQuantity, productStatus, todayIso } from '../stocks/stock-logic.js';
 import { badgeClass, currentUser, escapeHtml, refresh, registerAction, registerForm, renderIndicators, renderNotice, renderShell } from './shell.js';
 
 // Seuls les médicaments sont délivrés aux patients ; les consommables sortent depuis la page Stocks.
-const medicines = products.filter((product) => product.categorie !== 'Consommable');
+// La liste est recalculée après chaque synchronisation API du catalogue.
+function medicines() {
+  return products.filter((product) => product.categorie !== 'Consommable');
+}
 
 // État de l'écran : formulaire de délivrance ouvert ou non, message à afficher et valeurs déjà saisies.
 const ui = { form: false, message: '', error: '', values: {} };
@@ -21,7 +24,7 @@ registerAction('pharmacie-close-form', () => {
 });
 
 // La délivrance est une sortie de stock : la règle « péremption la plus proche d'abord » s'applique.
-registerForm('pharmacie-delivrance', (form) => {
+registerForm('pharmacie-delivrance', async (form) => {
   ui.values = Object.fromEntries(new FormData(form));
   const reference = String(ui.values.reference ?? '').trim();
   if (!reference) {
@@ -30,7 +33,13 @@ registerForm('pharmacie-delivrance', (form) => {
     return;
   }
 
-  const result = recordExit({ produitId: ui.values.produitId, quantite: ui.values.quantite, motif: `Délivrance : ${reference}`, utilisateur: currentUser()?.name || 'Inconnu' });
+  if (reference.length > 60) {
+    ui.error = 'Le numéro d’ordonnance ou le nom est trop long (60 caractères au plus).';
+    refresh();
+    return;
+  }
+
+  const result = await recordExitWithApi({ produitId: ui.values.produitId, quantite: ui.values.quantite, motif: `Délivrance : ${reference}`, utilisateur: currentUser()?.name || 'Inconnu' });
   if (result.ok) {
     ui.message = result.message;
     ui.form = false;
@@ -44,7 +53,7 @@ registerForm('pharmacie-delivrance', (form) => {
 function renderForm() {
   if (!ui.form) return '';
   const values = ui.values;
-  const options = medicines.map((product) => `<option value="${product.id}" ${String(product.id) === String(values.produitId) ? 'selected' : ''}>${escapeHtml(product.nom)}</option>`).join('');
+  const options = medicines().map((product) => `<option value="${product.id}" ${String(product.id) === String(values.produitId) ? 'selected' : ''}>${escapeHtml(product.nom)}</option>`).join('');
 
   return `
     <section class="panel form-panel" aria-labelledby="delivrance-title">

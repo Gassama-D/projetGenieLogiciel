@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  applyAllocations, applyEntry, availableQuantity, daysUntil, isValidIsoDate, lotStatus, planExit, productStatus, sortLotsByExpiry, validateEntry,
+  MAX_QUANTITY, applyAllocations, applyEntry, availableQuantity, daysUntil, isValidIsoDate, lotStatus, parseQuantity, planExit, productStatus, sortLotsByExpiry, validateEntry,
 } from '../../frontend/src/modules/stocks/stock-logic.js';
 import { getLots, getMovements, products, recordEntry, recordExit, resetStore, getStockJournal } from '../../frontend/src/modules/stocks/stock-data.js';
 
@@ -143,4 +143,39 @@ test('le catalogue de démonstration est cohérent', () => {
   assert.equal(new Set(products.map((p) => p.reference)).size, products.length, 'références uniques');
   resetStore(TODAY);
   assert.ok(getLots().every((lot) => products.some((p) => p.id === lot.produitId)), 'chaque lot a un produit');
+});
+
+test('quantité saisie : seulement des chiffres, entre 1 et la limite', () => {
+  assert.equal(parseQuantity('25'), 25);
+  assert.equal(parseQuantity(' 25 '), 25);
+  assert.equal(parseQuantity(7), 7);
+  assert.equal(parseQuantity(String(MAX_QUANTITY)), MAX_QUANTITY);
+  for (const bad of ['0', '-3', '2.5', '2,5', '1e2', '0x10', '+5', 'abc', '', '   ', null, undefined, NaN, Infinity, 1.5, String(MAX_QUANTITY + 1), '99999999999999999999']) {
+    assert.equal(parseQuantity(bad), null, `la valeur ${String(bad)} devrait être refusée`);
+  }
+});
+
+test('entrée : quantité en notation scientifique, énorme ou numéro de lot trop long refusés', () => {
+  const ok = { produitId: '1', numeroLot: 'N1', quantite: '20', datePeremption: '2027-05-05' };
+  assert.equal(validateEntry({ ...ok, quantite: '1e2' }, [paracetamol], lots, TODAY).ok, false);
+  assert.equal(validateEntry({ ...ok, quantite: '100001' }, [paracetamol], lots, TODAY).ok, false);
+  assert.equal(validateEntry({ ...ok, numeroLot: 'L'.repeat(41) }, [paracetamol], lots, TODAY).ok, false);
+  assert.equal(validateEntry({ ...ok, numeroLot: 'L'.repeat(40) }, [paracetamol], lots, TODAY).ok, true);
+  assert.equal(validateEntry({ ...ok, datePeremption: '2027-13-01' }, [paracetamol], lots, TODAY).ok, false, 'mois impossible');
+  assert.equal(validateEntry({ ...ok, datePeremption: '2027-02-30' }, [paracetamol], lots, TODAY).ok, false, 'jour impossible');
+  assert.equal(validateEntry({ ...ok, produitId: '999' }, [paracetamol], lots, TODAY).ok, false, 'produit inconnu');
+});
+
+test('sortie : quantité en notation scientifique refusée, un lot qui expire aujourd’hui reste utilisable', () => {
+  assert.equal(planExit(1, '1e2', lots, TODAY).ok, false);
+  const expiringToday = [{ id: 9, produitId: 5, numeroLot: 'T', quantite: 4, datePeremption: TODAY }];
+  assert.equal(planExit(5, 4, expiringToday, TODAY).ok, true);
+});
+
+test('magasin : un motif trop long est refusé et rien n’est modifié', () => {
+  resetStore();
+  const before = JSON.stringify(getLots());
+  const result = recordExit({ produitId: 1, quantite: 1, motif: 'x'.repeat(201), utilisateur: 'T', today: TODAY });
+  assert.equal(result.ok, false);
+  assert.equal(JSON.stringify(getLots()), before);
 });

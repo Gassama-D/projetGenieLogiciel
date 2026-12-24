@@ -68,12 +68,25 @@ export function productStatus(product, lots, today) {
   return { code: 'ok', label: 'Disponible' };
 }
 
+// Limites de saisie : elles évitent les valeurs absurdes (quantité énorme, texte interminable).
+export const MAX_QUANTITY = 100000;
+export const MAX_LOT_LENGTH = 40;
+export const MAX_MOTIF_LENGTH = 200;
+const QUANTITY_ERROR = `La quantité doit être un nombre entier supérieur à zéro (au plus ${MAX_QUANTITY.toLocaleString('fr-FR')}).`;
+
+// Lit une quantité saisie : seulement des chiffres (« 1e2 », « 0x10 », « 2,5 » ou « -3 » sont refusés).
+// Retourne un entier entre 1 et MAX_QUANTITY, ou null si la valeur est invalide.
+export function parseQuantity(value) {
+  const text = typeof value === 'number' ? String(value) : String(value ?? '').trim();
+  if (!/^\d+$/.test(text)) return null;
+  const quantity = Number(text);
+  return quantity >= 1 && quantity <= MAX_QUANTITY ? quantity : null;
+}
+
 // Prépare une sortie : refuse si la demande est invalide ou trop grande, sinon répartit la quantité sur les lots.
 export function planExit(productId, quantity, lots, today) {
-  const wanted = Number(quantity);
-  if (!Number.isInteger(wanted) || wanted <= 0) {
-    return { ok: false, error: 'La quantité doit être un nombre entier supérieur à zéro.' };
-  }
+  const wanted = parseQuantity(quantity);
+  if (wanted === null) return { ok: false, error: QUANTITY_ERROR };
 
   const available = availableQuantity(productId, lots, today);
   if (wanted > available) {
@@ -108,9 +121,10 @@ export function validateEntry(entry, products, lots, today) {
 
   const numeroLot = String(entry.numeroLot ?? '').trim();
   if (!numeroLot) return fail('Le numéro de lot est obligatoire.');
+  if (numeroLot.length > MAX_LOT_LENGTH) return fail(`Le numéro de lot est trop long (${MAX_LOT_LENGTH} caractères au plus).`);
 
-  const quantite = Number(entry.quantite);
-  if (!Number.isInteger(quantite) || quantite <= 0) return fail('La quantité doit être un nombre entier supérieur à zéro.');
+  const quantite = parseQuantity(entry.quantite);
+  if (quantite === null) return fail(QUANTITY_ERROR);
 
   if (!isValidIsoDate(entry.datePeremption)) return fail('La date de péremption est obligatoire.');
   if (daysUntil(entry.datePeremption, today) < 0) return fail('Impossible d’enregistrer un lot déjà périmé.');

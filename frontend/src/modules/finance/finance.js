@@ -3,13 +3,13 @@ import { filterFinanceRecords, invoicesToCsv } from './finance-utils.js';
 import { hasPermission } from '../../utils/permissions.js';
 
 // Données temporaires utilisées pour présenter le pôle finance en attendant l'API.
-const invoices = [
+let invoices = [
   { reference: 'FAC-2026-042', patient: 'Amadou Bah', date: '18 juin 2026', amount: '125 000 GNF', status: 'Payée' },
   { reference: 'FAC-2026-041', patient: 'Fatoumata Diallo', date: '18 juin 2026', amount: '85 000 GNF', status: 'En attente' },
   { reference: 'FAC-2026-040', patient: 'Mamadou Sylla', date: '17 juin 2026', amount: '150 000 GNF', status: 'Payée' },
 ];
 
-const payments = [
+let payments = [
   { reference: 'PAY-1024', patient: 'Amadou Bah', method: 'Espèces', date: '18 juin 2026', amount: '125 000 GNF' },
   { reference: 'PAY-1023', patient: 'Mamadou Sylla', method: 'Mobile Money', date: '17 juin 2026', amount: '150 000 GNF' },
   { reference: 'PAY-1022', patient: 'Aïssatou Camara', method: 'Carte bancaire', date: '17 juin 2026', amount: '95 000 GNF' },
@@ -103,8 +103,33 @@ export function bindFinanceInteractions() {
     event.preventDefault();
     const error = form.querySelector('[data-finance-error]');
     if (!form.checkValidity()) { error.textContent = 'Veuillez remplir tous les champs obligatoires.'; return; }
+    const donnees = Object.fromEntries(new FormData(form).entries());
+    if (form.dataset.financeForm === 'invoice') {
+      const amount = Number(String(donnees.amount).replace(/[^0-9]/g, ''));
+      if (!amount) { error.textContent = 'Saisissez un montant valide.'; return; }
+      invoices = [{
+        reference: `FAC-LOCAL-${String(invoices.length + 43).padStart(3, '0')}`,
+        patient: donnees.patient.trim(),
+        date: new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date()),
+        amount: `${amount.toLocaleString('fr-FR')} GNF`,
+        status: 'En attente',
+      }, ...invoices];
+      updateFinanceTable('invoices', invoices, renderInvoiceRows, invoiceSearch?.value || '');
+    } else {
+      const amount = Number(String(donnees.amount).replace(/[^0-9]/g, ''));
+      if (!amount) { error.textContent = 'Saisissez un montant valide.'; return; }
+      payments = [{
+        reference: `PAY-LOCAL-${String(payments.length + 1025).padStart(4, '0')}`,
+        patient: `Facture ${donnees.reference.trim()}`,
+        method: donnees.method,
+        date: new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date()),
+        amount: `${amount.toLocaleString('fr-FR')} GNF`,
+      }, ...payments];
+      updateFinanceTable('payments', payments, renderPaymentRows, paymentSearch?.value || '');
+    }
     error.className = 'form-success';
-    error.textContent = 'Enregistrement préparé. Il sera connecté à l’API lorsque le backend sera disponible.';
+    error.textContent = 'Enregistrement ajouté à la liste locale.';
+    form.reset();
   }));
 }
 

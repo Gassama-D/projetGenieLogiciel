@@ -1,4 +1,4 @@
-import { getLots, getMovements, products, recordEntry, recordExit } from './stock-data.js';
+import { getLots, getMovements, products, recordEntryWithApi, recordExitWithApi } from './stock-data.js';
 import { NEAR_EXPIRY_DAYS, lotStatus, productStatus, sortLotsByExpiry, todayIso } from './stock-logic.js';
 import { badgeClass, currentUser, escapeHtml, formatDate, formatDateTime, refresh, registerAction, registerForm, renderIndicators, renderNotice, renderShell } from '../pharmacie/shell.js';
 
@@ -9,15 +9,15 @@ registerAction('stocks-open-entree', () => { ui.form = 'entree'; ui.values = {};
 registerAction('stocks-open-sortie', () => { ui.form = 'sortie'; ui.values = {}; refresh(); });
 registerAction('stocks-close-form', () => { ui.form = null; ui.values = {}; refresh(); });
 
-registerForm('stocks-entree', (form) => {
+registerForm('stocks-entree', async (form) => {
   ui.values = Object.fromEntries(new FormData(form));
-  const result = recordEntry({ ...ui.values, utilisateur: currentUser()?.name || 'Inconnu' });
+  const result = await recordEntryWithApi({ ...ui.values, utilisateur: currentUser()?.name || 'Inconnu' });
   finish(result);
 });
 
-registerForm('stocks-sortie', (form) => {
+registerForm('stocks-sortie', async (form) => {
   ui.values = Object.fromEntries(new FormData(form));
-  const result = recordExit({ ...ui.values, utilisateur: currentUser()?.name || 'Inconnu' });
+  const result = await recordExitWithApi({ ...ui.values, utilisateur: currentUser()?.name || 'Inconnu' });
   finish(result);
 });
 

@@ -6,7 +6,8 @@ export const rolePermissions = {
   ]),
   Administrateur: new Set([
     'system.backup.read', 'system.backup.create', 'system.backup.restore',
-    'personnel.read', 'personnel.create', 'personnel.update', 'materiel.read', 'materiel.create', 'materiel.update',
+    'personnel.read', 'personnel.create', 'personnel.update', 'produits.read', 'stock.read',
+    'materiel.read', 'materiel.create', 'materiel.update',
   ]),
   Médecin: new Set([
     'patients.read', 'rendezvous.read', 'rendezvous.create', 'rendezvous.update', 'rendezvous.cancel',
@@ -47,6 +48,7 @@ export function normaliserRole(role) {
     reception: 'Personnel d’accueil',
     accueil: 'Personnel d’accueil',
     'personnel d accueil': 'Personnel d’accueil',
+    "personnel d'accueil": 'Personnel d’accueil',
     pharmacie: 'Responsable de pharmacie',
     pharmacien: 'Responsable de pharmacie',
     'responsable de pharmacie': 'Responsable de pharmacie',
