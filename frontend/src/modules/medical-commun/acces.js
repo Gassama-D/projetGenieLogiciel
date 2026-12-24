@@ -35,6 +35,7 @@ function cleDepuis(valeur) {
 // Si l'objet user de Salim a une autre forme, on modifie SEULEMENT cette fonction.
 export function roleOf(user) {
   if (!user) return null;
+  if (typeof user === 'string') return cleDepuis(user);
   return cleDepuis(user.role) || cleDepuis(Array.isArray(user.roles) ? user.roles[0] : null)
     || cleDepuis(user.roleKey) || cleDepuis(user.libelle_role);
 }
@@ -47,7 +48,7 @@ export const patOf = (u) => u?.pat ?? u?.patientId ?? u?.patient_id ?? u?.id_pat
 export function contexte(user) {
   return {
     role: roleOf(user), med: medOf(user), pat: patOf(user),
-        login: user?.login ?? user?.username ?? user?.email ?? user?.name ?? 'utilisateur'
+    login: user?.login ?? user?.username ?? user?.email ?? user?.name ?? 'utilisateur'
   };
 }
 

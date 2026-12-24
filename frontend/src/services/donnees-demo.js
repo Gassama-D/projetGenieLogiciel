@@ -65,7 +65,13 @@ export const dt = (d) => String(d).split('-').reverse().join('/');
 export const nx = (table) => Math.max(0, ...D[table].map((r) => r.id)) + 1;
 export const trouver = (table, id) => D[table].find((r) => r.id == id);
 export const nomPatient = (id) => { const p = trouver('patient', id); return p ? `${p.prenom} ${p.nom}` : '—'; };
-export const nomMedecin = (id) => { const m = trouver('medecin', id); return m ? `Dr ${m.prenom} ${m.nom}` : '—'; };
+// Le serveur écrit déjà « Dr Aliou Diallo » : on n'ajoute « Dr » que s'il manque
+export const nomMedecin = (id) => {
+  const m = trouver('medecin', id);
+  if (!m) return '—';
+  const nom = [m.prenom, m.nom].filter(Boolean).join(' ');
+  return /^(dr|docteur)\b\.?\s/i.test(nom) ? nom : `Dr ${nom}`;
+};
 export const nomProduit = (id) => { const p = trouver('produit', id); return p ? p.des : '—'; };
 
 // Écrit une ligne dans le journal des opérations (cahier 7.13)
@@ -103,12 +109,19 @@ export function rdvVisibles(ctx) {
   return D.rdv;
 }
 export const reprogramme = (r) => D.rdv.some((x) => x.rep == r.id);
+// Rendez-vous annulé par un médecin (le serveur peut écrire « Médecin » ou « medecin »)
+export const annuleParMedecin = (r) => !!r.ann && /m[eé]decin/i.test(String(r.ann.role || ''));
+// L'heure du rendez-vous est arrivée : date passée, ou aujourd'hui à une heure déjà atteinte
+export const heureArrivee = (r) => r.date < aujourdhui() || (r.date === aujourdhui() && r.heure <= heureMaintenant());
 
 // Règles : pas de date/heure passée, pas de double réservation (lance une erreur sinon)
 export function verifierRdv(o, ancien) {
   const change = !ancien || ancien.date !== o.date || ancien.heure !== o.heure;
   if (change && o.date < aujourdhui()) throw Error('La date du rendez-vous ne peut pas être dans le passé. Choisissez aujourd’hui ou une date future.');
   if (change && o.date === aujourdhui() && o.heure <= heureMaintenant()) throw Error('Cette heure est déjà passée. Choisissez une heure plus tard aujourd’hui ou un autre jour.');
+  // une place annulée par un médecin n'est plus disponible : ni ce rendez-vous, ni un autre ne peut la reprendre
+  if (change && D.rdv.some((x) => x.id != o.id && x.med == o.med && x.date === o.date && x.heure === o.heure && x.statut === 'Annulé' && annuleParMedecin(x)))
+    throw Error('Cette place a été annulée par le médecin : elle n’est plus disponible. Choisissez une autre date ou une autre heure.');
   if (D.rdv.some((x) => x.id != o.id && x.med == o.med && x.date === o.date && x.heure === o.heure && x.statut !== 'Annulé'))
     throw Error('Ce médecin a déjà un rendez-vous à cette date et à cette heure. Choisissez une autre heure.');
 }
@@ -131,10 +144,16 @@ export function refuserAnnulation(id) { const r = trouver('rdv', id); r.statut =
 
 /* ---------- Consultations ---------- */
 export const consultVisibles = (ctx) => ctx.role === 'med' ? D.consult.filter((c) => c.med == ctx.med) : D.consult;
-export const rdvAConsulter = (ctx) => D.rdv.filter((r) => r.statut === 'Confirmé' && (ctx.role !== 'med' || r.med == ctx.med));
-export function creerConsultation(o) {
+// Seuls les rendez-vous confirmés dont la date ET l'heure sont arrivées peuvent être consultés
+export const rdvAConsulter = (ctx) => D.rdv.filter((r) => r.statut === 'Confirmé' && heureArrivee(r) && (ctx.role !== 'med' || r.med == ctx.med));
+export function verifierConsultation(o) {
   const v = trouver('rdv', o.rdv);
   if (!v) throw Error('Aucun rendez-vous confirmé à consulter.');
+  if (!heureArrivee(v)) throw Error('Ce rendez-vous n’a pas encore eu lieu : la consultation ne peut pas être enregistrée avant la date et l’heure du rendez-vous.');
+  return v;
+}
+export function creerConsultation(o) {
+  const v = verifierConsultation(o);
   D.consult.push({ id: nx('consult'), date: o.date, motif: o.motif, obs: o.obs, diag: o.diag, rdv: v.id, pat: v.pat, med: v.med });
   v.statut = 'Réalisé'; // le rendez-vous passe à « Réalisé »
 }

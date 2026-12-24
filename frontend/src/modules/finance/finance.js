@@ -1,8 +1,11 @@
 import { renderNavigation } from '../../utils/navigation.js';
 import { filterFinanceRecords, invoicesToCsv } from './finance-utils.js';
 import { hasPermission } from '../../utils/permissions.js';
+import { apiRequest } from '../../services/api.js';
 
-// Données temporaires utilisées pour présenter le pôle finance en attendant l'API.
+// État d'affichage local : il est remplacé dès que l'API renvoie les données.
+// Aucune création ou modification ne doit être considérée comme enregistrée
+// tant qu'elle n'a pas été acceptée par le backend.
 let invoices = [
   { reference: 'FAC-2026-042', patient: 'Amadou Bah', date: '18 juin 2026', amount: '125 000 GNF', status: 'Payée' },
   { reference: 'FAC-2026-041', patient: 'Fatoumata Diallo', date: '18 juin 2026', amount: '85 000 GNF', status: 'En attente' },
@@ -14,6 +17,39 @@ let payments = [
   { reference: 'PAY-1023', patient: 'Mamadou Sylla', method: 'Mobile Money', date: '17 juin 2026', amount: '150 000 GNF' },
   { reference: 'PAY-1022', patient: 'Aïssatou Camara', method: 'Carte bancaire', date: '17 juin 2026', amount: '95 000 GNF' },
 ];
+
+function formatAmount(value) {
+  return `${Number(value || 0).toLocaleString('fr-FR')} GNF`;
+}
+
+function formatDate(value) {
+  if (!value) return '—';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? String(value) : new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium' }).format(date);
+}
+
+function mapInvoice(item) {
+  return {
+    id: item.id,
+    reference: item.reference,
+    patient: `${item.patient_prenom || ''} ${item.patient_nom || ''}`.trim() || item.patient_identifiant || 'Patient',
+    date: formatDate(item.created_at),
+    amount: formatAmount(item.montant_total),
+    status: item.statut || 'Impayée',
+  };
+}
+
+function mapPayment(item) {
+  return {
+    id: item.id,
+    reference: `PAY-${String(item.id).padStart(4, '0')}`,
+    patient: item.facture_reference || `Facture #${item.facture_id}`,
+    method: item.mode,
+    date: formatDate(item.created_at),
+    amount: formatAmount(item.montant),
+    status: item.statut,
+  };
+}
 
 const financeIndicators = [
   ['Chiffre d’affaires du mois', '2 450 000 GNF', '+ 8,4 % ce mois'],
@@ -48,14 +84,15 @@ function renderPaymentRows(records, role = 'Personnel financier') {
   return records.map((payment) => `<tr><td><strong>${escapeHtml(payment.reference)}</strong></td><td>${escapeHtml(payment.patient)}</td><td>${escapeHtml(payment.method)}</td><td>${escapeHtml(payment.date)}</td><td><strong>${escapeHtml(payment.amount)}</strong></td>${action}</tr>`).join('');
 }
 
-// Affiche un formulaire local en attendant les routes backend définitives.
 function renderFinanceDialog(type) {
   const isInvoice = type === 'invoice';
-  const fields = isInvoice ? '<label for="invoice-patient">Patient</label><input id="invoice-patient" name="patient" required placeholder="Nom du patient" /><label for="invoice-amount">Montant</label><input id="invoice-amount" name="amount" required inputmode="numeric" placeholder="Ex. 125000 GNF" />' : '<label for="payment-reference">Référence de facture</label><input id="payment-reference" name="reference" required placeholder="Ex. FAC-2026-043" /><label for="payment-amount">Montant</label><input id="payment-amount" name="amount" required inputmode="numeric" placeholder="Ex. 125000 GNF" /><label for="payment-method">Moyen de paiement</label><select id="payment-method" name="method" required><option value="">Choisir un moyen</option><option>Espèces</option><option>Mobile Money</option><option>Carte bancaire</option></select>';
+  const fields = isInvoice
+    ? '<label for="invoice-patient">Identifiant du patient</label><input id="invoice-patient" name="patient_id" required inputmode="numeric" placeholder="Ex. 12" /><label for="invoice-label">Libellé de la prestation</label><input id="invoice-label" name="label" required maxlength="150" placeholder="Ex. Consultation générale" /><label for="invoice-amount">Prix unitaire (GNF)</label><input id="invoice-amount" name="amount" required inputmode="numeric" placeholder="Ex. 125000" />'
+    : '<label for="payment-reference">Identifiant de la facture</label><input id="payment-reference" name="facture_id" required inputmode="numeric" placeholder="Ex. 43" /><label for="payment-amount">Montant (GNF)</label><input id="payment-amount" name="amount" required inputmode="numeric" placeholder="Ex. 125000" /><label for="payment-method">Moyen de paiement</label><select id="payment-method" name="method" required><option value="">Choisir un moyen</option><option>Espèces</option><option>Orange Money</option></select><label for="payment-transaction">Référence Orange Money</label><input id="payment-transaction" name="reference_transaction" maxlength="120" placeholder="Obligatoire pour Orange Money" />';
   return `<div class="finance-modal" data-finance-modal="${type}" hidden><div class="finance-modal-card" role="dialog" aria-modal="true" aria-labelledby="${type}-form-title"><div class="panel-heading"><h2 id="${type}-form-title">${isInvoice ? 'Nouvelle facture' : 'Nouveau paiement'}</h2><button class="modal-close" data-close-finance-form type="button" aria-label="Fermer">×</button></div><form data-finance-form="${type}" novalidate>${fields}<p class="form-error" data-finance-error></p><button class="button button-primary" type="submit">Enregistrer</button></form></div></div>`;
 }
 
-// Affiche la page de facturation avec recherche et export local.
+// Affiche la page de facturation avec recherche et export des données chargées.
 function renderInvoicesPage(user) {
   const createButton = hasPermission(user.role, 'finance.invoice.create') ? '<button class="button button-primary button-fit" data-open-finance-form="invoice" type="button">+ Nouvelle facture</button>' : '';
   const exportButton = hasPermission(user.role, 'finance.export') ? '<button class="button button-secondary button-fit" data-export-invoices type="button">Exporter CSV</button>' : '';
@@ -99,38 +136,53 @@ export function bindFinanceInteractions() {
 
   document.querySelectorAll('[data-open-finance-form]').forEach((button) => button.addEventListener('click', () => { const modal = document.querySelector(`[data-finance-modal="${button.dataset.openFinanceForm}"]`); if (modal) modal.hidden = false; }));
   document.querySelectorAll('[data-close-finance-form]').forEach((button) => button.addEventListener('click', () => { button.closest('[data-finance-modal]').hidden = true; }));
-  document.querySelectorAll('[data-finance-form]').forEach((form) => form.addEventListener('submit', (event) => {
+  document.querySelectorAll('[data-finance-form]').forEach((form) => form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const error = form.querySelector('[data-finance-error]');
     if (!form.checkValidity()) { error.textContent = 'Veuillez remplir tous les champs obligatoires.'; return; }
     const donnees = Object.fromEntries(new FormData(form).entries());
-    if (form.dataset.financeForm === 'invoice') {
+    error.className = 'form-error';
+    error.textContent = '';
+    try {
       const amount = Number(String(donnees.amount).replace(/[^0-9]/g, ''));
-      if (!amount) { error.textContent = 'Saisissez un montant valide.'; return; }
-      invoices = [{
-        reference: `FAC-LOCAL-${String(invoices.length + 43).padStart(3, '0')}`,
-        patient: donnees.patient.trim(),
-        date: new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date()),
-        amount: `${amount.toLocaleString('fr-FR')} GNF`,
-        status: 'En attente',
-      }, ...invoices];
-      updateFinanceTable('invoices', invoices, renderInvoiceRows, invoiceSearch?.value || '');
-    } else {
-      const amount = Number(String(donnees.amount).replace(/[^0-9]/g, ''));
-      if (!amount) { error.textContent = 'Saisissez un montant valide.'; return; }
-      payments = [{
-        reference: `PAY-LOCAL-${String(payments.length + 1025).padStart(4, '0')}`,
-        patient: `Facture ${donnees.reference.trim()}`,
-        method: donnees.method,
-        date: new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date()),
-        amount: `${amount.toLocaleString('fr-FR')} GNF`,
-      }, ...payments];
-      updateFinanceTable('payments', payments, renderPaymentRows, paymentSearch?.value || '');
+      if (!Number.isInteger(amount) || amount <= 0) { error.textContent = 'Saisissez un montant entier valide.'; return; }
+      const path = form.dataset.financeForm === 'invoice' ? '/facturation' : '/paiements';
+      const body = form.dataset.financeForm === 'invoice'
+        ? { patient_id: Number(donnees.patient_id), lignes: [{ libelle: donnees.label.trim(), quantite: 1, prix_unitaire: amount }] }
+        : { facture_id: Number(donnees.facture_id), montant: amount, mode: donnees.method, reference_transaction: donnees.reference_transaction?.trim() || null };
+      await apiRequest(path, { method: 'POST', body: JSON.stringify(body) });
+      error.className = 'form-success';
+      error.textContent = 'Enregistrement confirmé par le serveur.';
+      form.reset();
+      await syncFinanceFromApi(form.dataset.financeForm === 'invoice' ? 'facturation' : 'paiements');
+    } catch (requestError) {
+      error.className = 'form-error';
+      error.textContent = requestError.message || 'Le serveur n’a pas accepté l’enregistrement.';
     }
-    error.className = 'form-success';
-    error.textContent = 'Enregistrement ajouté à la liste locale.';
-    form.reset();
   }));
+}
+
+// Charge les données réelles du backend. En cas d'indisponibilité, on conserve
+// l'écran mais on signale l'échec au lieu de prétendre que les données locales
+// sont persistées.
+export async function syncFinanceFromApi(page) {
+  try {
+    if (page === 'facturation') {
+      const result = await apiRequest('/facturation?limite=100');
+      invoices = (result.factures || []).map(mapInvoice);
+      updateFinanceTable('invoices', invoices, renderInvoiceRows, document.querySelector('[data-search="invoices"]')?.value || '');
+    } else if (page === 'paiements') {
+      const result = await apiRequest('/paiements?limite=100');
+      payments = (result.paiements || []).map(mapPayment);
+      updateFinanceTable('payments', payments, renderPaymentRows, document.querySelector('[data-search="payments"]')?.value || '');
+    }
+    return true;
+  } catch (error) {
+    console.warn(`Synchronisation finance ${page} impossible.`, error);
+    const table = document.querySelector(`[data-table-body="${page === 'facturation' ? 'invoices' : 'payments'}"]`);
+    if (table) table.insertAdjacentHTML('beforebegin', '<p class="form-error" role="alert">Les données réelles n’ont pas pu être chargées depuis le serveur.</p>');
+    return false;
+  }
 }
 
 // Actualise un tableau après une recherche sans recharger la page.

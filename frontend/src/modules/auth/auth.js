@@ -62,7 +62,7 @@ export function renderLogin() {
                 <p class="auth-eyebrow">Bon retour</p>
                 <h2>Se connecter</h2>
               </div>
-              <button class="auth-panel-close" type="button" data-auth-view="home" aria-label="Fermer">×</button>
+              <button class="auth-panel-close" type="button" data-auth-view="home" aria-label="Retour à l'accueil"><span aria-hidden="true">←</span><span>Accueil</span></button>
             </div>
             <p class="muted">Votre compte existe déjà ? Entrez vos identifiants pour retrouver l'espace associé à votre rôle.</p>
             <form id="login-form" novalidate>
@@ -85,7 +85,7 @@ export function renderLogin() {
                 <p class="auth-eyebrow">Nouvel accès</p>
                 <h2>Créer un compte</h2>
               </div>
-              <button class="auth-panel-close" type="button" data-auth-view="home" aria-label="Fermer">×</button>
+              <button class="auth-panel-close" type="button" data-auth-view="home" aria-label="Retour à l'accueil"><span aria-hidden="true">←</span><span>Accueil</span></button>
             </div>
             <p class="muted">La création de compte est une demande d'accès. L'administrateur vérifie votre profil avant l'activation.</p>
             <form id="register-form" novalidate>
@@ -121,16 +121,36 @@ export function bindLogin(render) {
   const form = document.querySelector('#login-form');
 
   // Affiche le panneau demandé sans recharger l'écran d'accueil.
-  const afficherPanneau = (nom) => {
+  const afficherPanneau = (nom, mettreAJourHistorique = true) => {
+    const vue = ['login', 'register'].includes(nom) ? nom : 'home';
     document.querySelectorAll('[data-auth-panel]').forEach((panel) => {
-      panel.hidden = panel.dataset.authPanel !== nom;
+      panel.hidden = panel.dataset.authPanel !== vue;
     });
-    document.querySelector('.auth-layout')?.classList.toggle('auth-panel-open', nom !== 'home');
+    document.querySelector('.auth-layout')?.classList.toggle('auth-panel-open', vue !== 'home');
+
+    // L'écran d'accès possède sa propre URL : le bouton précédent du navigateur
+    // permet ainsi de revenir naturellement à l'accueil.
+    if (mettreAJourHistorique) {
+      if (vue === 'home' && window.location.hash) {
+        window.history.pushState({}, '', window.location.pathname + window.location.search);
+      } else if (vue !== 'home' && window.location.hash !== `#${vue}`) {
+        window.history.pushState({}, '', `#${vue}`);
+      }
+    }
+
+    if (vue !== 'home') {
+      requestAnimationFrame(() => document.querySelector(`[data-auth-panel="${vue}"] input`)?.focus());
+    }
   };
 
   document.querySelectorAll('[data-auth-view]').forEach((button) => {
     button.addEventListener('click', () => afficherPanneau(button.dataset.authView));
   });
+
+  window.addEventListener('popstate', () => {
+    afficherPanneau(window.location.hash.replace('#', ''), false);
+  });
+  afficherPanneau(window.location.hash.replace('#', ''), false);
 
   // La demande de compte est enregistrée en base puis attend la validation de l'administrateur.
   document.querySelector('#register-form')?.addEventListener('submit', async (event) => {
@@ -184,6 +204,7 @@ export function bindLogin(render) {
       });
       sessionStorage.setItem('clinicToken', resultat.token);
       sessionStorage.setItem('clinicUser', JSON.stringify(resultat.user));
+      window.history.replaceState({}, '', window.location.pathname + window.location.search);
       render();
     } catch (requestError) {
       error.textContent = requestError.message;

@@ -7,11 +7,14 @@ export const rolePermissions = {
   Administrateur: new Set([
     'system.backup.read', 'system.backup.create', 'system.backup.restore',
     'personnel.read', 'personnel.create', 'personnel.update', 'produits.read', 'stock.read',
-    'materiel.read', 'materiel.create', 'materiel.update',
+    'materiel.read', 'materiel.create', 'materiel.update', 'journal.read',
   ]),
   Médecin: new Set([
     'patients.read', 'rendezvous.read', 'rendezvous.create', 'rendezvous.update', 'rendezvous.cancel',
     'consultations.read', 'consultations.create', 'consultations.update', 'ordonnances.read', 'ordonnances.create',
+    // Le médecin peut rechercher un produit pour rédiger une ordonnance,
+    // sans obtenir de droit de modification du stock.
+    'produits.read',
   ]),
   Réception: new Set([
     'patients.read', 'patients.create', 'patients.update', 'rendezvous.read', 'rendezvous.create',

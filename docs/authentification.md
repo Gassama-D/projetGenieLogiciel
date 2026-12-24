@@ -22,3 +22,9 @@ Invoke-RestMethod -Method Post http://localhost:3000/api/auth/register `
 ```
 
 La réponse indique que le compte attend l'activation par un administrateur. Il faut ensuite se connecter avec les identifiants propres au compte, jamais avec un compte de démonstration.
+
+Lorsqu'une demande porte sur le rôle `Médecin`, une fiche minimale est créée
+automatiquement dans `personnel` avec le même `utilisateur_id`. L'administrateur
+peut ensuite compléter la spécialité, le téléphone et les services du médecin.
+Une demande `Patient` doit encore être rattachée au dossier patient correspondant
+avant de pouvoir prendre un rendez-vous.

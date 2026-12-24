@@ -1,4 +1,5 @@
 import { renderNavigation } from '../../utils/navigation.js';
+import { apiRequest } from '../../services/api.js';
 
 // Historique de démonstration en attendant la connexion à la base de données.
 const activities = [
@@ -41,4 +42,18 @@ export function renderJournalPage(user) {
       </main>
     </div>
   `;
+}
+
+// Charge les opérations réellement journalisées par le backend.
+export async function syncJournalFromApi() {
+  try {
+    const result = await apiRequest('/journal?limite=100');
+    const rows = document.querySelector('[aria-labelledby="journal-title"] tbody');
+    if (!rows) return false;
+    rows.innerHTML = (result.operations || []).map((item) => `<tr><td class="journal-time">${escapeHtml(item.created_at || '—')}</td><td><strong>${escapeHtml(item.nom_complet || item.login || 'Système')}</strong></td><td>${escapeHtml(item.operation)}</td><td>—</td><td><span class="journal-tag">${escapeHtml(item.role || 'Système')}</span></td></tr>`).join('') || '<tr><td colspan="5" class="empty-state">Aucune opération journalisée.</td></tr>';
+    return true;
+  } catch (error) {
+    console.warn('Synchronisation du journal impossible.', error);
+    return false;
+  }
 }

@@ -9,13 +9,14 @@ import { renderPersonnelPage } from '../personnel/personnel.js';
 import { renderRendezVousPage } from '../rendez-vous/rendez-vous.js';
 import { renderConsultationsPage } from '../consultations/consultations.js';
 import { renderOrdonnancesPage } from '../ordonnances/ordonnances.js';
-import { canAccessPage, renderNavigation } from '../../utils/navigation.js';
+import { canAccessPage, defaultPageForRole, renderNavigation } from '../../utils/navigation.js';
+import { apiRequest } from '../../services/api.js';
 
 const indicators = [
-  ['Patients', '248', '↑ 12% ce mois'],
-  ['Rendez-vous du jour', '32', '8 en attente'],
-  ['Consultations', '184', '↑ 8% ce mois'],
-  ['Stock à surveiller', '7', 'Produits concernés'],
+  ['Patients', '—', 'Données du serveur'],
+  ['Rendez-vous du jour', '—', 'Données du serveur'],
+  ['Consultations', '—', 'Données du serveur'],
+  ['Stock à surveiller', '—', 'Données du serveur'],
 ];
 
 // Protège les informations affichées dans le HTML contre les caractères inattendus.
@@ -61,7 +62,7 @@ export function renderDashboard(user, page = 'dashboard') {
           <span class="welcome-icon">✚</span>
         </section>
         <section class="indicator-grid" aria-label="Indicateurs principaux">
-          ${indicators.map(([label, value, detail]) => `<article class="indicator-card"><p>${label}</p><strong>${value}</strong><span>${detail}</span></article>`).join('')}
+          ${indicators.map(([label, value, detail], index) => `<article class="indicator-card"><p>${label}</p><strong data-dashboard-indicator="${index}">${value}</strong><span data-dashboard-detail="${index}">${detail}</span></article>`).join('')}
         </section>
         <section class="dashboard-grid">
           <article class="panel"><div class="panel-heading"><h2>Prochains rendez-vous</h2><a href="#rendez-vous">Voir tout</a></div><div class="appointment"><span class="time">09:00</span><div><strong>Consultation générale</strong><span>Amadou Bah · Dr. Camara</span></div><span class="status status-green">Confirmé</span></div><div class="appointment"><span class="time">10:30</span><div><strong>Suivi médical</strong><span>Fatoumata Diallo · Dr. Keita</span></div><span class="status status-blue">En attente</span></div><div class="appointment"><span class="time">14:00</span><div><strong>Consultation générale</strong><span>Mamadou Sylla · Dr. Camara</span></div><span class="status status-green">Confirmé</span></div></article>
@@ -72,12 +73,35 @@ export function renderDashboard(user, page = 'dashboard') {
   `;
 }
 
+// Remplace les indicateurs de maquette par les chiffres renvoyés par l'API.
+// Si le serveur est indisponible, le tableau reste neutre (« — ») au lieu
+// d'afficher de faux chiffres de clinique.
+export async function syncDashboardFromApi() {
+  try {
+    const data = await apiRequest('/dashboard');
+    const values = [data.patients, data.rendez_vous, data.consultations, data.stocks_faibles];
+    values.forEach((value, index) => {
+      const element = document.querySelector(`[data-dashboard-indicator="${index}"]`);
+      if (element && value !== undefined && value !== null) {
+        if (Array.isArray(value)) {
+          element.textContent = value.reduce((total, item) => total + Number(item.total || 0), 0);
+        } else {
+          element.textContent = value;
+        }
+        document.querySelector(`[data-dashboard-detail="${index}"]`)?.replaceChildren(document.createTextNode('Données actualisées'));
+      }
+    });
+    return true;
+  } catch (error) {
+    console.warn('Synchronisation du tableau de bord impossible.', error);
+    return false;
+  }
+}
+
 // Cette fonction affiche une page provisoire en attendant le module de son responsable.
 export function renderPage(user, page) {
   // Empêche l'accès à un écran simplement en modifiant le hash du navigateur.
-  if (!canAccessPage(page, user.role)) {
-    page = 'dashboard';
-  }
+  if (!canAccessPage(page, user.role)) page = defaultPageForRole(user.role);
 
   // Ces deux écrans appartiennent au pôle coordination et sont disponibles ici.
   if (page === 'utilisateurs') return renderUsersPage(user);

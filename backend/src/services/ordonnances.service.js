@@ -17,6 +17,14 @@ function erreurHttp(status, message) {
   return Object.assign(new Error(message), { status });
 }
 
+function verifierPerimetre(ordonnance, utilisateur = {}) {
+  if (utilisateur.role === 'Médecin') {
+    if (!utilisateur.medecinId || Number(ordonnance.medecin_id) !== Number(utilisateur.medecinId)) {
+      throw erreurHttp(403, 'Cette ordonnance ne fait pas partie de votre périmètre médical.');
+    }
+  }
+}
+
 // Date du jour au format AAAA-MM-JJ (heure locale du serveur).
 function dateDuJour() {
   const maintenant = new Date();
@@ -33,11 +41,17 @@ async function journaliser(connexion, utilisateurId, operation) {
 }
 
 // Liste paginée, filtrable par patient et par consultation.
-export async function listerOrdonnances({ patient_id: patientId, consultation_id: consultationId, page, limite }) {
+export async function listerOrdonnances({ patient_id: patientId, consultation_id: consultationId, page, limite }, utilisateur = {}) {
   const pageCourante = Math.max(1, Number(page) || 1);
   const taille = Math.min(100, Math.max(1, Number(limite) || 20));
   const conditions = [];
   const params = [];
+
+  if (utilisateur.role === 'Médecin') {
+    if (!utilisateur.medecinId) throw erreurHttp(403, 'Votre compte médecin n’est pas encore rattaché au personnel.');
+    conditions.push('c.medecin_id = ?');
+    params.push(Number(utilisateur.medecinId));
+  }
 
   if (patientId) {
     conditions.push('c.patient_id = ?');
@@ -62,9 +76,10 @@ export async function listerOrdonnances({ patient_id: patientId, consultation_id
 }
 
 // Retourne une ordonnance avec toutes ses lignes, ou une erreur 404.
-export async function obtenirOrdonnance(id) {
+export async function obtenirOrdonnance(id, utilisateur = {}) {
   const [entetes] = await db.query(`${SELECT_ORDONNANCE} WHERE o.id = ?`, [id]);
   if (entetes.length === 0) throw erreurHttp(404, 'Ordonnance introuvable.');
+  verifierPerimetre(entetes[0], utilisateur);
 
   const [lignes] = await db.query(
     'SELECT id, produit_id, designation, duree, quantite FROM lignes_ordonnance WHERE ordonnance_id = ? ORDER BY id',
@@ -74,9 +89,12 @@ export async function obtenirOrdonnance(id) {
 }
 
 // Crée une ordonnance et ses lignes en une seule opération.
-export async function creerOrdonnance(donnees, utilisateurId = null) {
-  const [consultations] = await db.query('SELECT id FROM consultations WHERE id = ?', [donnees.consultation_id]);
+export async function creerOrdonnance(donnees, utilisateurId = null, utilisateur = {}) {
+  const [consultations] = await db.query('SELECT id, medecin_id FROM consultations WHERE id = ?', [donnees.consultation_id]);
   if (consultations.length === 0) throw erreurHttp(404, 'Consultation introuvable.');
+  if (utilisateur.role === 'Médecin' && Number(consultations[0].medecin_id) !== Number(utilisateur.medecinId)) {
+    throw erreurHttp(403, 'Vous ne pouvez pas prescrire pour une consultation d’un autre médecin.');
+  }
 
   // Tous les produits prescrits doivent exister ; la désignation par défaut est le nom du produit.
   const identifiantsProduits = [...new Set(donnees.lignes.map((ligne) => ligne.produit_id))];
@@ -109,7 +127,7 @@ export async function creerOrdonnance(donnees, utilisateurId = null) {
 
     await journaliser(connexion, utilisateurId, `Création de l'ordonnance n°${ordonnanceId}`);
     await connexion.commit();
-    return obtenirOrdonnance(ordonnanceId);
+    return obtenirOrdonnance(ordonnanceId, utilisateur);
   } catch (erreur) {
     await connexion.rollback();
     throw erreur;

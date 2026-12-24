@@ -1,6 +1,7 @@
 // ordonnances.js — page « Ordonnances » (cahier 7.6)
 import { contexte, peutVoir, peutEcrire } from '../medical-commun/acces.js';
-import {coque, E, badge, barre, tableau, filtrer, kv, kvPaires, enveloppe, accesRefuse, ouvrir, fermer, message, champs, lireChamps, enregistrer, rafraichir } from '../medical-commun/ui.js';
+import { coque, E, badge, barre, tableau, filtrer, kv, kvPaires, enveloppe, accesRefuse, ouvrir, fermer, message, champs, lireChamps, enregistrer, rafraichir } from '../medical-commun/ui.js';
+import { bandeauApi } from '../../services/api-medical.js';
 import { D, dt, trouver, nomPatient, nomMedecin, nomProduit, ordoVisibles, consultVisibles, stockProduit, estDelivree, creerOrdonnance, delivrer, journaliser } from '../../services/donnees-demo.js';
 
 const PAGE = 'ordonnances';
@@ -17,13 +18,13 @@ const COLS = [
 function contenu() {
   const ctx = contexte(etat.user);
   const lignes = filtrer(COLS, ordoVisibles(ctx), etat.q);
-  return barre({ q: etat.q, ecrire: peutEcrire(PAGE, etat.user) }) + tableau({ cols: COLS, lignes, actions: null });
+  return bandeauApi() + barre({ q: etat.q, ecrire: peutEcrire(PAGE, etat.user) }) + tableau({ cols: COLS, lignes, actions: null });
 }
 const maj = () => rafraichir(PAGE, contenu());
 
 export function renderOrdonnancesPage(user) {
   etat.user = user; etat.q = '';
-    return coque(user, PAGE, 'Ordonnances', enveloppe(PAGE, peutVoir(PAGE, user) ? contenu() : accesRefuse()));
+  return coque(user, PAGE, 'Ordonnances', enveloppe(PAGE, peutVoir(PAGE, user) ? contenu() : accesRefuse()));
 }
 
 const optionsProduits = () => D.produit.map((p) => [p.id, p.des]);

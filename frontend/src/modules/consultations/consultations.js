@@ -1,7 +1,8 @@
 // consultations.js — page « Consultations » (cahier 7.4)
 import { contexte, peutVoir, peutEcrire } from '../medical-commun/acces.js';
-import {coque, E, barre, tableau, filtrer, kv, enveloppe, accesRefuse, ouvrir, fermer, message, champs, lireChamps, enregistrer, rafraichir } from '../medical-commun/ui.js';
-import { dt, trouver, nomPatient, nomMedecin, consultVisibles, rdvAConsulter, creerConsultation, journaliser } from '../../services/donnees-demo.js';
+import { coque, E, barre, tableau, filtrer, kv, enveloppe, accesRefuse, ouvrir, fermer, message, champs, lireChamps, enregistrer, rafraichir } from '../medical-commun/ui.js';
+import { apiActive, ecrire, synchroniser } from '../../services/api-medical.js';
+import { dt, trouver, nomPatient, nomMedecin, consultVisibles, rdvAConsulter, verifierConsultation, creerConsultation, journaliser } from '../../services/donnees-demo.js';
 
 const PAGE = 'consultations';
 const etat = { user: null, q: '' };
@@ -21,9 +22,16 @@ function contenu() {
 }
 const maj = () => rafraichir(PAGE, contenu());
 
+// Mode API : on charge rendez-vous et consultations, puis on redessine
+function synchro() {
+  if (!apiActive() || !peutVoir(PAGE, etat.user)) return;
+  synchroniser(['rdv', 'consultations']).then((e) => { maj(); if (e) message(PAGE, e); });
+}
+
 export function renderConsultationsPage(user) {
   etat.user = user; etat.q = '';
-    return coque(user, PAGE, 'Consultations', enveloppe(PAGE, peutVoir(PAGE, user) ? contenu() : accesRefuse()));
+  setTimeout(synchro, 0);
+  return coque(user, PAGE, 'Consultations', enveloppe(PAGE, peutVoir(PAGE, user) ? contenu() : accesRefuse()));
 }
 
 // Une consultation se crée à partir d'un rendez-vous CONFIRMÉ
@@ -49,12 +57,20 @@ function detail(id) {
   ouvrir(PAGE, `<h2>Consultations</h2>${kv(colonnes(ctx), c)}${obs}<button class="btn s w" data-act="fermer">Fermer</button>`);
 }
 
-function sauver(zone) {
+async function sauver(zone) {
   const ctx = contexte(etat.user);
   const o = lireChamps(zone, champsConsultation(ctx));
   if (!o) return;
-  try { creerConsultation(o); } catch (e) { return message(PAGE, e.message); }
-  journaliser(ctx, 'Création : Consultations');
+  try {
+    verifierConsultation(o); // le rendez-vous doit avoir eu lieu (même règle qu'en démonstration)
+    if (apiActive()) { // la date est mise par le serveur ; le rendez-vous passe à « Réalisé »
+      await ecrire.consultation(o);
+      await synchroniser(['rdv', 'consultations']);
+    } else {
+      creerConsultation(o);
+      journaliser(ctx, 'Création : Consultations');
+    }
+  } catch (e) { return message(PAGE, e.message); }
   fermer(); maj();
 }
 

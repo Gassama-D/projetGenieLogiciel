@@ -21,7 +21,7 @@ function utilisateurConnecte(request) {
 
 export async function lister(request, response) {
   try {
-    response.json(await ordonnancesService.listerOrdonnances(request.query));
+    response.json(await ordonnancesService.listerOrdonnances(request.query, request.user || {}));
   } catch (erreur) {
     repondreErreur(response, erreur);
   }
@@ -31,7 +31,7 @@ export async function obtenir(request, response) {
   const id = lireId(request);
   if (!id) return response.status(400).json({ message: 'Identifiant invalide.' });
   try {
-    return response.json(await ordonnancesService.obtenirOrdonnance(id));
+    return response.json(await ordonnancesService.obtenirOrdonnance(id, request.user || {}));
   } catch (erreur) {
     return repondreErreur(response, erreur);
   }
@@ -41,7 +41,7 @@ export async function creer(request, response) {
   const { erreurs, donnees } = validerOrdonnance(request.body);
   if (erreurs.length > 0) return response.status(400).json({ message: 'Données invalides.', details: erreurs });
   try {
-    const ordonnance = await ordonnancesService.creerOrdonnance(donnees, utilisateurConnecte(request));
+    const ordonnance = await ordonnancesService.creerOrdonnance(donnees, utilisateurConnecte(request), request.user || {});
     return response.status(201).json(ordonnance);
   } catch (erreur) {
     return repondreErreur(response, erreur);

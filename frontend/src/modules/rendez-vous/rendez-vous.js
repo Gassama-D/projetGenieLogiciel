@@ -1,7 +1,8 @@
 // rendez-vous.js — page « Rendez-vous » (cahier 7.5)
 import { contexte, peutVoir, peutEcrire } from '../medical-commun/acces.js';
-import {coque, E, badge, bouton, barre, tableau, filtrer, kv, enveloppe, accesRefuse, ouvrir, fermer, message, champs, lireChamps, enregistrer, rafraichir } from '../medical-commun/ui.js';
-import { D, dt, aujourdhui, trouver, nomPatient, nomMedecin, rdvVisibles, reprogramme, verifierRdv, creerRdv, modifierRdv, confirmerRdv, annulerRdv, validerAnnulation, refuserAnnulation, journaliser } from '../../services/donnees-demo.js';
+import { coque, E, badge, bouton, barre, tableau, filtrer, kv, enveloppe, accesRefuse, ouvrir, fermer, message, champs, lireChamps, enregistrer, rafraichir } from '../medical-commun/ui.js';
+import { apiActive, ecrire, synchroniser } from '../../services/api-medical.js';
+import { D, dt, aujourdhui, trouver, nomPatient, nomMedecin, rdvVisibles, reprogramme, annuleParMedecin, verifierRdv, creerRdv, modifierRdv, confirmerRdv, annulerRdv, validerAnnulation, refuserAnnulation, journaliser } from '../../services/donnees-demo.js';
 
 const PAGE = 'rendez-vous';
 const etat = { user: null, q: '', pre: {} }; // pre = valeurs proposées pour une reprogrammation
@@ -30,7 +31,7 @@ const REGLES = {
   demander: (r, c) => c.role === 'pat' && r.statut === 'Confirmé',
   valider: (r, c) => c.role === 'accueil' && r.statut === 'Annulation demandée',
   refuser: (r, c) => c.role === 'accueil' && r.statut === 'Annulation demandée',
-  reprogrammer: (r, c) => c.role === 'accueil' && r.statut === 'Annulé' && !!r.ann && r.ann.role === 'Médecin' && !reprogramme(r)
+  reprogrammer: (r, c) => c.role === 'accueil' && r.statut === 'Annulé' && annuleParMedecin(r) && !reprogramme(r)
 };
 const LIBELLES = { modifier: 'Modifier', confirmer: 'Confirmer', annuler: 'Annuler', demander: 'Demander l’annulation', valider: 'Valider l’annulation', refuser: 'Refuser l’annulation', reprogrammer: 'Reprogrammer' };
 const boutons = (r, c) => Object.keys(REGLES).filter((a) => REGLES[a](r, c)).map((a) => bouton(LIBELLES[a], a, r.id)).join(' ');
@@ -55,9 +56,16 @@ function contenu() {
 }
 const maj = () => rafraichir(PAGE, contenu());
 
+// Mode API : on charge patients et rendez-vous, puis on redessine
+function synchro() {
+  if (!apiActive() || !peutVoir(PAGE, etat.user)) return;
+  synchroniser(['patients', 'rdv']).then((e) => { maj(); if (e) message(PAGE, e); });
+}
+
 export function renderRendezVousPage(user) {
   etat.user = user; etat.q = ''; etat.pre = {};
-    return coque(user, PAGE, 'Rendez-vous', enveloppe(PAGE, peutVoir(PAGE, user) ? contenu() : accesRefuse()));
+  setTimeout(synchro, 0);
+  return coque(user, PAGE, 'Rendez-vous', enveloppe(PAGE, peutVoir(PAGE, user) ? contenu() : accesRefuse()));
 }
 
 const champsRdv = (ctx) => [
@@ -76,20 +84,23 @@ function formulaire(id) {
     '<button class="btn s w" data-act="fermer">Annuler</button>');
 }
 
-function sauver(zone, id) {
+async function sauver(zone, id) {
   const ctx = contexte(etat.user);
   const o = lireChamps(zone, champsRdv(ctx));
   if (!o) return;
   const ancien = id ? trouver('rdv', id) : null;
   try {
     verifierRdv({ ...o, id }, ancien); // date/heure passée, double réservation
-    if (ancien) {
-      if (!REGLES.modifier(ancien, ctx)) throw Error('Modification non autorisée.');
-      modifierRdv(id, o);
-    } else creerRdv(o, ctx, etat.pre.rep);
+    if (ancien && !REGLES.modifier(ancien, ctx)) throw Error('Modification non autorisée.');
+    if (apiActive()) { // le serveur applique ses propres règles (422) et écrit le journal
+      await ecrire.rdv(id, o, ctx, etat.pre.rep);
+      await synchroniser(['rdv']);
+    } else {
+      if (ancien) modifierRdv(id, o); else creerRdv(o, ctx, etat.pre.rep);
+      journaliser(ctx, (ancien ? 'Modification : ' : 'Création : ') + 'Rendez-vous');
+    }
   } catch (e) { return message(PAGE, e.message); }
   etat.pre = {};
-  journaliser(ctx, (ancien ? 'Modification : ' : 'Création : ') + 'Rendez-vous');
   fermer(); maj();
 }
 
@@ -126,18 +137,28 @@ enregistrer(PAGE, (act, el, zone) => {
     const champ = zone.querySelector('[data-f="mot"]');
     const motif = champ.value.trim();
     if (!motif) { champ.style.borderColor = 'var(--ba)'; return; }
-    annulerRdv(id, mode, motif, ctx);
-    journaliser(ctx, (mode === 'demande' ? 'Demande d’annulation' : 'Annulation') + ` du rendez-vous n°${id} : ${motif}`);
-    fermer(); return maj();
+    return executer(
+      () => ecrire.annuler(id, mode, motif),
+      () => {
+        annulerRdv(id, mode, motif, ctx);
+        journaliser(ctx, (mode === 'demande' ? 'Demande d’annulation' : 'Annulation') + ` du rendez-vous n°${id} : ${motif}`);
+      });
   }
   if (!nom || !REGLES[nom](r, ctx)) return;
   if (act === 'modifier') return formulaire(id);
   if (act === 'annuler') return demanderMotif(id, 'direct');
   if (act === 'demander') return demanderMotif(id, 'demande');
   if (act === 'reprogrammer') { etat.pre = { pat: r.pat, med: r.med, motif: r.motif, rep: r.id }; return formulaire(); }
-  if (act === 'confirmer') confirmerRdv(id);
-  if (act === 'valider') validerAnnulation(id, ctx);
-  if (act === 'refuser') refuserAnnulation(id);
-  journaliser(ctx, LIBELLES[act] + ' : Rendez-vous');
-  maj();
+  const local = { confirmer: () => confirmerRdv(id), valider: () => validerAnnulation(id, ctx), refuser: () => refuserAnnulation(id) };
+  const serveur = { confirmer: () => ecrire.confirmer(id), valider: () => ecrire.valider(id), refuser: () => ecrire.refuser(id) };
+  if (!local[act]) return;
+  return executer(serveur[act], () => { local[act](); journaliser(ctx, LIBELLES[act] + ' : Rendez-vous'); });
 });
+
+// Exécute une action : sur le serveur en mode API, sinon dans les données de démonstration
+async function executer(surServeur, enLocal) {
+  try {
+    if (apiActive()) { await surServeur(); await synchroniser(['rdv']); } else enLocal();
+  } catch (e) { return message(PAGE, e.message); }
+  fermer(); maj();
+}

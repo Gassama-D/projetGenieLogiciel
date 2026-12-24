@@ -6,8 +6,8 @@ export async function apiRequest(path, options = {}) {
   const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
   if (token && !headers.Authorization) headers.Authorization = `Bearer ${token}`;
   const response = await fetch(`${API_URL}${path}`, {
-    headers,
     ...options,
+    headers,
   });
 
   if (!response.ok) {

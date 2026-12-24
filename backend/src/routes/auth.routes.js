@@ -31,6 +31,15 @@ authRouter.post('/login', async (request, response) => {
   }
 });
 
+// La liste est réservée aux responsables autorisés à gérer le personnel.
+authRouter.get('/users', requirePermission('personnel.read'), async (_request, response) => {
+  try {
+    return response.json({ utilisateurs: await auth.listerUtilisateurs() });
+  } catch (error) {
+    return repondreErreur(response, error);
+  }
+});
+
 // Seul l'administrateur peut activer un compte en attente.
 authRouter.patch('/users/:id/activate', requirePermission('personnel.update'), async (request, response) => {
   try {

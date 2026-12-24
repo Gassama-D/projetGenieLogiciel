@@ -2,6 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { attachDevelopmentIdentity } from '../../backend/src/middlewares/authentication.js';
 
+// Les en-têtes d'identité ne sont autorisés que dans le profil de test explicite.
+process.env.NODE_ENV = 'test';
+
 function identity(headers = {}) {
   const request = { headers };
   let nextCalled = false;
@@ -46,4 +49,13 @@ test('laisse une requête anonyme sans identité', () => {
   const result = identity();
   assert.equal(result.nextCalled, true);
   assert.equal(result.request.user, undefined);
+});
+
+test('refuse les en-têtes simulés hors profil de test', () => {
+  const previous = process.env.NODE_ENV;
+  process.env.NODE_ENV = 'production';
+  const result = identity({ 'x-user-role': 'Administrateur', 'x-user-id': '1' });
+  process.env.NODE_ENV = previous;
+  assert.equal(result.request.user, undefined);
+  assert.equal(result.nextCalled, true);
 });

@@ -15,6 +15,14 @@ function erreurHttp(status, message) {
   return Object.assign(new Error(message), { status });
 }
 
+function verifierPerimetre(consultation, utilisateur = {}) {
+  if (utilisateur.role === 'Médecin') {
+    if (!utilisateur.medecinId || Number(consultation.medecin_id) !== Number(utilisateur.medecinId)) {
+      throw erreurHttp(403, 'Cette consultation ne fait pas partie de votre périmètre médical.');
+    }
+  }
+}
+
 // Ajoute une ligne au journal des opérations.
 // Le contenu médical (observations, diagnostic) n'y est jamais écrit.
 async function journaliser(connexion, utilisateurId, operation) {
@@ -25,11 +33,16 @@ async function journaliser(connexion, utilisateurId, operation) {
 }
 
 // Liste paginée, filtrable par patient et par médecin (historique d'un dossier).
-export async function listerConsultations({ patient_id: patientId, medecin_id: medecinId, page, limite }) {
+export async function listerConsultations({ patient_id: patientId, medecin_id: medecinId, page, limite }, utilisateur = {}) {
   const pageCourante = Math.max(1, Number(page) || 1);
   const taille = Math.min(100, Math.max(1, Number(limite) || 20));
   const conditions = [];
   const params = [];
+
+  if (utilisateur.role === 'Médecin') {
+    if (!utilisateur.medecinId) throw erreurHttp(403, 'Votre compte médecin n’est pas encore rattaché au personnel.');
+    medecinId = utilisateur.medecinId;
+  }
 
   if (patientId) {
     conditions.push('c.patient_id = ?');
@@ -51,14 +64,15 @@ export async function listerConsultations({ patient_id: patientId, medecin_id: m
 }
 
 // Retourne une consultation ou une erreur 404.
-export async function obtenirConsultation(id) {
+export async function obtenirConsultation(id, utilisateur = {}) {
   const [lignes] = await db.query(`${SELECT_CONSULTATION} WHERE c.id = ?`, [id]);
   if (lignes.length === 0) throw erreurHttp(404, 'Consultation introuvable.');
+  verifierPerimetre(lignes[0], utilisateur);
   return lignes[0];
 }
 
 // Crée une consultation à partir d'un rendez-vous confirmé, puis passe ce rendez-vous à « Réalisé ».
-export async function creerConsultation(donnees, utilisateurId = null) {
+export async function creerConsultation(donnees, utilisateurId = null, utilisateur = {}) {
   const [rendezVous] = await db.query(
     'SELECT id, patient_id, medecin_id, statut, motif FROM rendez_vous WHERE id = ?',
     [donnees.rendez_vous_id],
@@ -66,6 +80,9 @@ export async function creerConsultation(donnees, utilisateurId = null) {
   if (rendezVous.length === 0) throw erreurHttp(404, 'Rendez-vous introuvable.');
 
   const rdv = rendezVous[0];
+  if (utilisateur.role === 'Médecin' && Number(rdv.medecin_id) !== Number(utilisateur.medecinId)) {
+    throw erreurHttp(403, 'Vous ne pouvez pas créer une consultation pour un autre médecin.');
+  }
   if (rdv.statut === 'Réalisé') throw erreurHttp(422, 'Ce rendez-vous a déjà donné lieu à une consultation.');
   if (rdv.statut !== 'Confirmé') {
     throw erreurHttp(422, "Une consultation ne peut être créée qu'à partir d'un rendez-vous confirmé.");
@@ -102,7 +119,7 @@ export async function creerConsultation(donnees, utilisateurId = null) {
     await journaliser(connexion, utilisateurId, `Création de la consultation n°${resultat.insertId}`);
 
     await connexion.commit();
-    return obtenirConsultation(resultat.insertId);
+    return obtenirConsultation(resultat.insertId, utilisateur);
   } catch (erreur) {
     await connexion.rollback();
     // La colonne rendez_vous_id est unique : un second enregistrement simultané est refusé.
@@ -116,8 +133,8 @@ export async function creerConsultation(donnees, utilisateurId = null) {
 }
 
 // Modifie les observations et le diagnostic d'une consultation existante.
-export async function modifierConsultation(id, donnees, utilisateurId = null) {
-  await obtenirConsultation(id);
+export async function modifierConsultation(id, donnees, utilisateurId = null, utilisateur = {}) {
+  await obtenirConsultation(id, utilisateur);
   const champs = Object.keys(donnees);
   const affectations = champs.map((champ) => `${champ} = ?`).join(', ');
 
@@ -130,7 +147,7 @@ export async function modifierConsultation(id, donnees, utilisateurId = null) {
     ]);
     await journaliser(connexion, utilisateurId, `Modification de la consultation n°${id}`);
     await connexion.commit();
-    return obtenirConsultation(id);
+    return obtenirConsultation(id, utilisateur);
   } catch (erreur) {
     await connexion.rollback();
     throw erreur;
