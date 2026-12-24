@@ -1,6 +1,6 @@
 // Données temporaires des stocks, en attendant les réponses de l'API (tables produits, lots, mouvements_stock).
 // Les dates de démonstration sont calculées à partir d'aujourd'hui pour toujours montrer des alertes réalistes.
-import { applyAllocations, applyEntry, planExit, todayIso, validateEntry } from './stock-logic.js';
+import { MAX_MOTIF_LENGTH, applyAllocations, applyEntry, planExit, todayIso, validateEntry } from './stock-logic.js';
 
 // Catalogue de démonstration : même structure que la table `produits` (seuil_alerte devient seuilAlerte).
 export const products = [
@@ -82,6 +82,7 @@ export function recordExit({ produitId, quantite, motif, utilisateur, today = to
   const product = products.find((item) => item.id === Number(produitId));
   if (!product) return { ok: false, error: 'Choisissez un produit.' };
   if (!String(motif ?? '').trim()) return { ok: false, error: 'Le motif de la sortie est obligatoire.' };
+  if (String(motif).trim().length > MAX_MOTIF_LENGTH) return { ok: false, error: `Le motif est trop long (${MAX_MOTIF_LENGTH} caractères au plus).` };
 
   const plan = planExit(product.id, quantite, lots, today);
   if (!plan.ok) return plan;

@@ -1,4 +1,5 @@
-// Test de parcours dans un vrai navigateur (pharmacie, stocks, matériel), sur ordinateur et sur téléphone.
+// Test de parcours dans un vrai navigateur (pharmacie, stocks, matériel), sur ordinateur, tablette et téléphone.
+// La connexion au serveur est simulée : aucun backend ni base de données n'est nécessaire pour lancer ce test.
 // Préparation (une seule fois) :  npm install --no-save playwright   puis   npx playwright install chromium
 // Lancement, depuis la racine du projet :  node tests/e2e/pharmacie.e2e.mjs
 import assert from 'node:assert/strict';
@@ -39,22 +40,50 @@ async function step(name, action) {
   }
 }
 
+// Profils simulés : l'identifiant saisi donne le rôle renvoyé par la fausse API de connexion.
+const ROLES = { reception: 'Personnel d’accueil', pharmacie: 'Pharmacie', admin: 'Administrateur' };
+const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS' };
+
+// Simule la route POST /api/auth/login du backend.
+async function mockApi(page) {
+  await page.route(/localhost:3000\/api\//, async (route) => {
+    const request = route.request();
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
+    if (request.url().endsWith('/auth/login')) {
+      const { login } = JSON.parse(request.postData() || '{}');
+      const role = ROLES[login];
+      if (!role) return route.fulfill({ status: 401, headers: CORS, contentType: 'application/json', body: JSON.stringify({ message: 'Identifiants incorrects.' }) });
+      return route.fulfill({ status: 200, headers: CORS, contentType: 'application/json', body: JSON.stringify({ token: 'jeton-test', user: { id: 1, login, name: `Test ${role}`, role } }) });
+    }
+    return route.fulfill({ status: 404, headers: CORS, contentType: 'application/json', body: JSON.stringify({ message: 'Non simulé.' }) });
+  });
+}
+
 async function login(page, user) {
   await page.goto(base);
   await page.evaluate(() => sessionStorage.clear());
   await page.reload();
+  await page.click('[data-auth-view="login"]');
   await page.fill('#login', user);
-  await page.fill('#password', 'demo1234');
-  await page.click('button[type=submit]');
+  await page.fill('#password', 'motdepasse-test');
+  await page.click('#login-form button[type=submit]');
   await page.waitForSelector('.app-shell');
 }
 
-for (const [label, viewport] of [['ordinateur', { width: 1280, height: 800 }], ['téléphone', { width: 375, height: 700 }]]) {
+// Retourne de combien de pixels la page dépasse de l'écran (0 si elle tient dans la largeur).
+async function overflowOf(page, target) {
+  await page.click(`.main-nav a[href="#${target}"]`);
+  await page.waitForSelector('.page-intro');
+  return page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+}
+
+for (const [label, viewport] of [['ordinateur', { width: 1280, height: 800 }], ['tablette', { width: 768, height: 1024 }], ['téléphone', { width: 375, height: 700 }]]) {
   const page = await browser.newPage({ viewport });
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   // Le CSS Bootstrap vient d'Internet : son absence ne doit pas bloquer le test.
   await page.route(/cdn\.jsdelivr\.net/, (route) => route.abort());
+  await mockApi(page);
 
   console.log(`\n=== ${label} (${viewport.width} px) ===`);
 
@@ -67,9 +96,15 @@ for (const [label, viewport] of [['ordinateur', { width: 1280, height: 800 }], [
     await page.click('[data-action=logout]');
   });
 
-  await step('le pharmacien voit les trois pages dans le menu', async () => {
+  await step('le pharmacien voit Pharmacie et Stocks, mais pas Matériel', async () => {
     await login(page, 'pharmacie');
-    for (const target of ['pharmacie', 'stocks', 'materiel']) assert.equal(await page.locator(`.main-nav a[href="#${target}"]`).count(), 1, target);
+    for (const target of ['pharmacie', 'stocks']) assert.equal(await page.locator(`.main-nav a[href="#${target}"]`).count(), 1, target);
+    assert.equal(await page.locator('.main-nav a[href="#materiel"]').count(), 0);
+    await page.evaluate(() => { window.location.hash = '#materiel'; });
+    await page.waitForSelector('h1');
+    assert.equal(await page.locator('h1').innerText(), 'Tableau de bord', 'accès direct à Matériel refusé');
+    await page.click('.main-nav a[href="#pharmacie"]');
+    await page.waitForSelector('#catalogue-table');
   });
 
   await step('pharmacie : catalogue affiché et recherche instantanée', async () => {
@@ -143,6 +178,38 @@ for (const [label, viewport] of [['ordinateur', { width: 1280, height: 800 }], [
     await page.click('button:has-text("Annuler")');
   });
 
+  await step('stocks : quantité absurde (1e2, négative, zéro) refusée', async () => {
+    await page.click('button:has-text("Sortie de stock")');
+    await page.selectOption('#sortie-produit', { label: 'Paracétamol 500 mg' });
+    await page.fill('#sortie-motif', 'Test');
+    for (const bad of ['0', '-4', '1e2', '2.5']) {
+      await page.fill('#sortie-quantite', bad);
+      await page.click('button:has-text("Enregistrer la sortie")');
+      await page.waitForSelector('.notice-error');
+      assert.match(await page.locator('.notice-error').innerText(), /nombre entier/i, bad);
+    }
+    await page.click('button:has-text("Annuler")');
+  });
+
+  await step('stocks : entrée sans numéro de lot, avec quantité énorme ou date impossible refusée', async () => {
+    await page.click('button:has-text("+ Entrée de stock")');
+    await page.selectOption('#entree-produit', { label: 'Ibuprofène 400 mg' });
+    await page.fill('#entree-quantite', '10');
+    await page.fill('#entree-peremption', '2030-01-01');
+    await page.fill('#entree-lot', '');
+    await page.click('button:has-text("Enregistrer l’entrée")');
+    await page.waitForSelector('.notice-error');
+    assert.match(await page.locator('.notice-error').innerText(), /numéro de lot/i);
+
+    await page.fill('#entree-lot', 'ERR-1');
+    await page.fill('#entree-quantite', '100001');
+    await page.click('button:has-text("Enregistrer l’entrée")');
+    await page.waitForSelector('.notice-error');
+    assert.match(await page.locator('.notice-error').innerText(), /nombre entier/i);
+    assert.equal(await page.inputValue('#entree-lot'), 'ERR-1', 'les valeurs saisies sont conservées');
+    await page.click('button:has-text("Annuler")');
+  });
+
   await step('stocks : une entrée apparaît dans les mouvements', async () => {
     await page.click('button:has-text("+ Entrée de stock")');
     await page.selectOption('#entree-produit', { label: 'Ibuprofène 400 mg' });
@@ -152,6 +219,20 @@ for (const [label, viewport] of [['ordinateur', { width: 1280, height: 800 }], [
     await page.click('button:has-text("Enregistrer l’entrée")');
     await page.waitForSelector('.notice-ok');
     assert.ok(await page.locator('[aria-labelledby="movements-title"] tbody tr', { hasText: 'IBU-TEST' }).count() >= 1);
+  });
+
+  await step('aucune page pharmacie ne déborde horizontalement', async () => {
+    for (const target of ['pharmacie', 'stocks']) {
+      const overflow = await overflowOf(page, target);
+      assert.ok(overflow <= 1, `${target} déborde de ${overflow}px`);
+    }
+    await page.click('[data-action=logout]');
+  });
+
+  await step('l’administrateur voit Matériel, mais ni Pharmacie ni Stocks', async () => {
+    await login(page, 'admin');
+    assert.equal(await page.locator('.main-nav a[href="#materiel"]').count(), 1);
+    assert.equal(await page.locator('.main-nav a[href="#pharmacie"], .main-nav a[href="#stocks"]').count(), 0);
   });
 
   await step('matériel : changement d’état et ajout', async () => {
@@ -173,18 +254,14 @@ for (const [label, viewport] of [['ordinateur', { width: 1280, height: 800 }], [
     assert.equal(await page.locator('#materiel-table tbody tr').count(), 8);
   });
 
-  await step('aucune page ne déborde horizontalement', async () => {
-    for (const target of ['pharmacie', 'stocks', 'materiel']) {
-      await page.click(`.main-nav a[href="#${target}"]`);
-      await page.waitForSelector('.page-intro');
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-      assert.ok(overflow <= 1, `${target} déborde de ${overflow}px`);
-    }
+  await step('matériel : la page ne déborde pas horizontalement', async () => {
+    const overflow = await overflowOf(page, 'materiel');
+    assert.ok(overflow <= 1, `materiel déborde de ${overflow}px`);
   });
 
   await step('la déconnexion fonctionne encore après des actions', async () => {
     await page.click('[data-action=logout]');
-    await page.waitForSelector('#login-form');
+    await page.waitForSelector('#login-form', { state: 'attached' });
   });
 
   await step('aucune erreur JavaScript dans la console', async () => assert.deepEqual(errors, []));

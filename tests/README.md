@@ -6,7 +6,7 @@ Les tests couvriront la connexion, les droits, les patients, consultations, rend
 
 - `plan-de-tests.md` : tests manuels (accès, pharmacie, stocks, matériel, responsive) et liste des bugs trouvés.
 - `unit/` : tests automatiques des règles de stock et de matériel.
-- `e2e/` : parcours automatique dans un navigateur, sur ordinateur et sur téléphone.
+- `e2e/` : parcours automatique dans un navigateur, sur ordinateur, tablette et téléphone (connexion simulée).
 
 ## Lancer les tests
 

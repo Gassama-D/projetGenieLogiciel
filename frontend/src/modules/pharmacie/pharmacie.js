@@ -30,6 +30,12 @@ registerForm('pharmacie-delivrance', (form) => {
     return;
   }
 
+  if (reference.length > 60) {
+    ui.error = 'Le numéro d’ordonnance ou le nom est trop long (60 caractères au plus).';
+    refresh();
+    return;
+  }
+
   const result = recordExit({ produitId: ui.values.produitId, quantite: ui.values.quantite, motif: `Délivrance : ${reference}`, utilisateur: currentUser()?.name || 'Inconnu' });
   if (result.ok) {
     ui.message = result.message;
