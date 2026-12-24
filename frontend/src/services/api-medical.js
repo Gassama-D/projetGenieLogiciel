@@ -104,6 +104,7 @@ export const depuisRdv = (x) => {
   return {
     id: x.id, date: jour(x.date_rendez_vous ?? x.date), heure: heure(x.heure), motif: x.motif ?? '',
     statut: statut(x.statut), pat: x.patient_id ?? x.pat, med: x.medecin_id ?? x.med,
+    ...((x.rendez_vous_remplace_id ?? x.rep) ? { rep: x.rendez_vous_remplace_id ?? x.rep } : {}), // ce rendez-vous remplace un autre
     ann: mot ? { mot, par: x.annule_par ?? '', role: x.annule_par_role ?? x.role_annulation ?? '', quand: x.date_annulation ?? '' } : null
   };
 };
@@ -168,8 +169,9 @@ export const ecrire = {
   async patient(id, o) {
     return id ? requete('PUT', `/patients/${id}`, versPatient(o)) : requete('POST', '/patients', versPatient(o));
   },
-  async rdv(id, o, ctx) {
+  async rdv(id, o, ctx, rep) {
     const corps = { medecin_id: o.med, date_rendez_vous: o.date, heure: o.heure, motif: o.motif };
+    if (rep && !id) corps.rendez_vous_remplace_id = rep; // reprogrammation d'un rendez-vous annulé par un médecin
     if (id) return requete('PUT', `/rendez-vous/${id}`, corps);
     corps.patient_id = ctx.role === 'pat' ? ctx.pat : o.pat;
     const cree = un(await requete('POST', '/rendez-vous', corps));

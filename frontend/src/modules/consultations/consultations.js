@@ -2,7 +2,7 @@
 import { contexte, peutVoir, peutEcrire } from '../medical-commun/acces.js';
 import { coque, E, barre, tableau, filtrer, kv, enveloppe, accesRefuse, ouvrir, fermer, message, champs, lireChamps, enregistrer, rafraichir } from '../medical-commun/ui.js';
 import { apiActive, ecrire, synchroniser } from '../../services/api-medical.js';
-import { dt, trouver, nomPatient, nomMedecin, consultVisibles, rdvAConsulter, creerConsultation, journaliser } from '../../services/donnees-demo.js';
+import { dt, trouver, nomPatient, nomMedecin, consultVisibles, rdvAConsulter, verifierConsultation, creerConsultation, journaliser } from '../../services/donnees-demo.js';
 
 const PAGE = 'consultations';
 const etat = { user: null, q: '' };
@@ -62,6 +62,7 @@ async function sauver(zone) {
   const o = lireChamps(zone, champsConsultation(ctx));
   if (!o) return;
   try {
+    verifierConsultation(o); // le rendez-vous doit avoir eu lieu (même règle qu'en démonstration)
     if (apiActive()) { // la date est mise par le serveur ; le rendez-vous passe à « Réalisé »
       await ecrire.consultation(o);
       await synchroniser(['rdv', 'consultations']);

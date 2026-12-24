@@ -2,7 +2,7 @@
 import { contexte, peutVoir, peutEcrire } from '../medical-commun/acces.js';
 import { coque, E, badge, bouton, barre, tableau, filtrer, kv, enveloppe, accesRefuse, ouvrir, fermer, message, champs, lireChamps, enregistrer, rafraichir } from '../medical-commun/ui.js';
 import { apiActive, ecrire, synchroniser } from '../../services/api-medical.js';
-import { D, dt, aujourdhui, trouver, nomPatient, nomMedecin, rdvVisibles, reprogramme, verifierRdv, creerRdv, modifierRdv, confirmerRdv, annulerRdv, validerAnnulation, refuserAnnulation, journaliser } from '../../services/donnees-demo.js';
+import { D, dt, aujourdhui, trouver, nomPatient, nomMedecin, rdvVisibles, reprogramme, annuleParMedecin, verifierRdv, creerRdv, modifierRdv, confirmerRdv, annulerRdv, validerAnnulation, refuserAnnulation, journaliser } from '../../services/donnees-demo.js';
 
 const PAGE = 'rendez-vous';
 const etat = { user: null, q: '', pre: {} }; // pre = valeurs proposées pour une reprogrammation
@@ -31,7 +31,7 @@ const REGLES = {
   demander: (r, c) => c.role === 'pat' && r.statut === 'Confirmé',
   valider: (r, c) => c.role === 'accueil' && r.statut === 'Annulation demandée',
   refuser: (r, c) => c.role === 'accueil' && r.statut === 'Annulation demandée',
-  reprogrammer: (r, c) => c.role === 'accueil' && r.statut === 'Annulé' && !!r.ann && r.ann.role === 'Médecin' && !reprogramme(r)
+  reprogrammer: (r, c) => c.role === 'accueil' && r.statut === 'Annulé' && annuleParMedecin(r) && !reprogramme(r)
 };
 const LIBELLES = { modifier: 'Modifier', confirmer: 'Confirmer', annuler: 'Annuler', demander: 'Demander l’annulation', valider: 'Valider l’annulation', refuser: 'Refuser l’annulation', reprogrammer: 'Reprogrammer' };
 const boutons = (r, c) => Object.keys(REGLES).filter((a) => REGLES[a](r, c)).map((a) => bouton(LIBELLES[a], a, r.id)).join(' ');
@@ -93,7 +93,7 @@ async function sauver(zone, id) {
     verifierRdv({ ...o, id }, ancien); // date/heure passée, double réservation
     if (ancien && !REGLES.modifier(ancien, ctx)) throw Error('Modification non autorisée.');
     if (apiActive()) { // le serveur applique ses propres règles (422) et écrit le journal
-      await ecrire.rdv(id, o, ctx);
+      await ecrire.rdv(id, o, ctx, etat.pre.rep);
       await synchroniser(['rdv']);
     } else {
       if (ancien) modifierRdv(id, o); else creerRdv(o, ctx, etat.pre.rep);

@@ -16,7 +16,7 @@ const journal = [];
 let panne = false;
 const reponses = {
   'GET /patients': () => ({ data: [{ id: 1, code: 'PAT-00001', nom: 'Diallo', prenom: 'Mariama', date_naissance: '1994-03-12T00:00:00.000Z', sexe: 'F', telephone: '622 10 20 30', adresse: 'Mamou', groupe_sanguin: 'O+' }] }),
-  'GET /rendez-vous': () => [{ id: 7, patient_id: 1, medecin_id: 5, date_rendez_vous: '2027-01-10T00:00:00.000Z', heure: '09:00:00', statut: 'confirme', motif: 'Contrôle', patient_nom: 'Diallo', patient_prenom: 'Mariama', medecin_nom: 'Condé' },
+  'GET /rendez-vous': () => [{ id: 7, patient_id: 1, medecin_id: 5, date_rendez_vous: '2026-12-20T00:00:00.000Z', heure: '09:00:00', statut: 'confirme', motif: 'Contrôle', patient_nom: 'Diallo', patient_prenom: 'Mariama', medecin_nom: 'Condé' },
     { id: 8, patient_id: 2, medecin_id: 5, date_rendez_vous: '2027-01-11', heure: '10:00', statut: 'Annulé', motif: 'X', motif_annulation: 'Absent', patient_nom: 'Barry', patient_prenom: 'Ibrahima', medecin_nom: 'Condé' }],
   'GET /consultations': () => [{ id: 3, rendez_vous_id: 7, patient_id: 1, medecin_id: 5, date_consultation: '2026-12-14', motif: 'Fièvre', observations: 'T 39', diagnostic: 'Paludisme', patient_nom: 'Diallo', medecin_nom: 'Condé' }],
   'POST /patients': () => ({ id: 2 }),
@@ -252,4 +252,13 @@ test('vraies réponses du serveur : patients { patients, pagination } et rendez-
   assert.equal(r.statut, 'Annulé');
   assert.equal(r.ann.mot, 'Patient indisponible');
   assert.equal(r.med, 2);
+});
+
+test('rendez-vous annulé par un médecin : le rôle et la reprogrammation viennent du serveur', () => {
+  const a = API.depuisRdv({ id: 3, patient_id: 3, medecin_id: 2, date_rendez_vous: '2027-01-14', heure: '08:30', statut: 'Annulé', motif_annulation: 'Absent', role_annulation: 'Médecin' });
+  assert.equal(S.annuleParMedecin(a), true);
+  const b = API.depuisRdv({ id: 9, patient_id: 3, medecin_id: 2, date_rendez_vous: '2027-01-20', heure: '08:30', statut: 'Confirmé', rendez_vous_remplace_id: 3 });
+  assert.equal(b.rep, 3);
+  const c = API.depuisRdv({ id: 4, patient_id: 1, medecin_id: 2, date_rendez_vous: '2027-01-21', heure: '08:30', statut: 'Annulé', motif_annulation: 'x', role_annulation: 'Personnel d’accueil' });
+  assert.equal(S.annuleParMedecin(c), false);
 });
