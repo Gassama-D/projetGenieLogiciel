@@ -107,3 +107,25 @@ Dans le navigateur : touche F12, puis l'icône téléphone/tablette (mode appare
 - Nouveaux cas d'erreur : quantité `0`, négative, décimale ou en notation scientifique (`1e2`) refusée ; quantité supérieure à 100 000 refusée ; numéro de lot vide ou de plus de 40 caractères refusé ; motif de plus de 200 caractères refusé ; nom d'équipement de plus de 100 caractères refusé ; dates impossibles (`2027-02-30`) refusées.
 - Limites ajoutées à la validation : quantité entre 1 et 100 000, lot 40 caractères, motif 200, référence d'ordonnance 60, nom d'équipement 100. À confirmer par l'équipe.
 - Reste à faire quand le backend existera : tests avec les vraies routes (voir `frontend/src/modules/pharmacie/contrat-api.md`).
+
+
+## Mise à jour du 24/12 (soir) : pages branchées sur l'API
+
+Les routes `inventaire.routes.js` existent et les pages les appellent (`/produits`, `/lots`, `/mouvements-stock`, `/stock/entrees`, `/stock/sorties`, `/materiel`, `/materiel/operations`, `PATCH /materiel/:id/etat`).
+
+Nouveau test `tests/e2e/pharmacie-api.e2e.mjs` : un faux backend en mémoire reproduit ces routes (mêmes champs, mêmes messages 422). Contrôlé sur ordinateur, tablette et téléphone (42 contrôles) :
+
+| N° | Parcours | Résultat attendu | Résultat |
+|---|---|---|---|
+| A1 | Pharmacie et Stocks | Les données affichées viennent de l'API, le jeton est envoyé à chaque appel | OK |
+| A2 | Sortie de stock | FEFO : le lot le plus proche de la péremption sort en premier | OK |
+| A3 | Sortie refusée par le serveur (422) | Message du serveur affiché, aucune fausse réussite | OK |
+| A4 | Erreur serveur (500) sur une sortie | Message affiché, stock inchangé | OK |
+| A5 | Produit dont tous les lots sont périmés | Sortie refusée | OK |
+| A6 | Entrée d'un nouveau lot | Lot créé par l'API, visible dans les mouvements | OK |
+| A7 | Même lot, autre date de péremption | Refusé (422) | OK |
+| A8 | Matériel : liste, changement d'état, ajout | Passe par l'API, historique mis à jour | OK |
+| A9 | Erreur serveur (500) sur le matériel | Message affiché, état inchangé | OK |
+| A10 | Largeurs 1280 / 768 / 375 px | Aucun débordement horizontal | OK |
+
+Limite connue : ce test utilise un faux backend. Le test avec le vrai backend et la vraie base MySQL se fait en local (voir le compte rendu).

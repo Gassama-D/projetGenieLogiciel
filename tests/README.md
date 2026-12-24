@@ -22,4 +22,5 @@ Pour le parcours navigateur, installer Playwright une seule fois, puis lancer :
 npm install --no-save playwright
 npx playwright install chromium
 node tests/e2e/pharmacie.e2e.mjs
+node tests/e2e/pharmacie-api.e2e.mjs
 ```
