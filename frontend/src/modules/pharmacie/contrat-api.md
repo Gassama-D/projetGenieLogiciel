@@ -1,6 +1,6 @@
 # Contrat d'API proposé : pharmacie, stocks et matériel
 
-Statut : **proposition de Fabert Dramou, à valider par le chef de projet.** Aucune de ces routes n'existe encore dans le backend. Les pages `pharmacie`, `stocks` et `materiel` fonctionnent aujourd'hui avec des données de démonstration (fichiers `*-data.js`). Dès que ces routes existent, seuls ces fichiers seront remplacés par des appels à `apiRequest` (`frontend/src/services/api.js`).
+Statut : **contrat validé et implémenté dans le backend par le chef de projet.** Les pages frontend utilisent encore leurs données locales de secours ; leur branchement à `apiRequest` est la prochaine étape d'intégration après validation de la base.
 
 Conventions reprises de `docs/api/README.md` : routes sous `/api`, réponses en JSON, erreurs `{"message": "texte clair"}`, code 422 pour une règle métier non respectée, 403 si la permission manque.
 
