@@ -25,8 +25,20 @@ async function journaliser(connexion, utilisateurId, operation) {
   ]);
 }
 
+// Contrôle d'accès à l'objet : un médecin ne consulte que ses propres consultations.
+// La portée vient de la session ; une portée vide donne accès à tout.
+function verifierAcces(consultation, portee) {
+  if (portee.medecinId !== undefined && consultation.medecin_id !== portee.medecinId) {
+    throw erreurHttp(403, 'Cette consultation ne vous concerne pas.');
+  }
+}
+
 // Liste paginée, filtrable par patient et par médecin (historique d'un dossier).
-export async function listerConsultations({ patient_id: patientId, medecin_id: medecinId, page, limite }) {
+// La portée issue de la session l'emporte sur les filtres demandés dans l'URL.
+export async function listerConsultations(requete = {}, portee = {}) {
+  const { page, limite } = requete;
+  const patientId = requete.patient_id;
+  const medecinId = portee.medecinId ?? requete.medecin_id;
   const pageCourante = Math.max(1, Number(page) || 1);
   const taille = Math.min(100, Math.max(1, Number(limite) || 20));
   const conditions = [];
@@ -51,16 +63,17 @@ export async function listerConsultations({ patient_id: patientId, medecin_id: m
   return { consultations, pagination: { page: pageCourante, limite: taille, total } };
 }
 
-// Retourne une consultation ou une erreur 404.
-export async function obtenirConsultation(id) {
+// Retourne une consultation (404 si elle n'existe pas, 403 si elle ne concerne pas l'utilisateur).
+export async function obtenirConsultation(id, portee = {}) {
   const [lignes] = await db.query(`${SELECT_CONSULTATION} WHERE c.id = ?`, [id]);
   if (lignes.length === 0) throw erreurHttp(404, 'Consultation introuvable.');
+  verifierAcces(lignes[0], portee);
   return lignes[0];
 }
 
 // Crée une consultation à partir d'un rendez-vous confirmé et déjà arrivé,
 // puis passe ce rendez-vous à « Réalisé ».
-export async function creerConsultation(donnees, utilisateurId = null) {
+export async function creerConsultation(donnees, utilisateurId = null, portee = {}) {
   const [rendezVous] = await db.query(
     `SELECT id, patient_id, medecin_id, statut, motif,
             DATE_FORMAT(date_rendez_vous, '%Y-%m-%d') AS date_rendez_vous,
@@ -71,6 +84,10 @@ export async function creerConsultation(donnees, utilisateurId = null) {
   if (rendezVous.length === 0) throw erreurHttp(404, 'Rendez-vous introuvable.');
 
   const rdv = rendezVous[0];
+  // Un médecin ne peut faire que la consultation de ses propres rendez-vous.
+  if (portee.medecinId !== undefined && rdv.medecin_id !== portee.medecinId) {
+    throw erreurHttp(403, 'Ce rendez-vous ne concerne pas votre agenda.');
+  }
   if (rdv.statut === 'Réalisé') throw erreurHttp(422, 'Ce rendez-vous a déjà donné lieu à une consultation.');
   if (rdv.statut !== 'Confirmé') {
     throw erreurHttp(422, "Une consultation ne peut être créée qu'à partir d'un rendez-vous confirmé.");
@@ -125,8 +142,8 @@ export async function creerConsultation(donnees, utilisateurId = null) {
 }
 
 // Modifie les observations et le diagnostic d'une consultation existante.
-export async function modifierConsultation(id, donnees, utilisateurId = null) {
-  await obtenirConsultation(id);
+export async function modifierConsultation(id, donnees, utilisateurId = null, portee = {}) {
+  await obtenirConsultation(id, portee);
   const champs = Object.keys(donnees);
   const affectations = champs.map((champ) => `${champ} = ?`).join(', ');
 

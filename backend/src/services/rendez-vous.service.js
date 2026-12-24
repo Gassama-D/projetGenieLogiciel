@@ -28,6 +28,17 @@ async function journaliser(utilisateurId, operation) {
   ]);
 }
 
+// Contrôle d'accès à l'objet : un médecin ne gère que ses rendez-vous, un patient que les siens.
+// La portée vient de la session (voir portee() dans le contrôleur) ; une portée vide donne accès à tout.
+function verifierAcces(rdv, portee) {
+  if (portee.medecinId !== undefined && rdv.medecin_id !== portee.medecinId) {
+    throw erreurHttp(403, 'Ce rendez-vous ne concerne pas votre agenda.');
+  }
+  if (portee.patientId !== undefined && rdv.patient_id !== portee.patientId) {
+    throw erreurHttp(403, 'Ce rendez-vous ne vous concerne pas.');
+  }
+}
+
 // Le patient doit exister.
 async function verifierPatient(patientId) {
   const [lignes] = await db.query('SELECT id FROM patients WHERE id = ?', [patientId]);
@@ -80,7 +91,11 @@ async function verifierRemplacement(donnees) {
 }
 
 // Liste paginée, filtrable par patient, médecin, date et statut.
-export async function listerRendezVous({ patient_id: patientId, medecin_id: medecinId, date, statut, page, limite }) {
+// La portée issue de la session l'emporte sur les filtres demandés dans l'URL.
+export async function listerRendezVous(requete = {}, portee = {}) {
+  const { date, statut, page, limite } = requete;
+  const patientId = portee.patientId ?? requete.patient_id;
+  const medecinId = portee.medecinId ?? requete.medecin_id;
   const pageCourante = Math.max(1, Number(page) || 1);
   const taille = Math.min(100, Math.max(1, Number(limite) || 20));
   const conditions = [];
@@ -113,15 +128,22 @@ export async function listerRendezVous({ patient_id: patientId, medecin_id: mede
   return { rendezVous, pagination: { page: pageCourante, limite: taille, total } };
 }
 
-// Retourne un rendez-vous ou une erreur 404.
-export async function obtenirRendezVous(id) {
+// Retourne un rendez-vous (404 s'il n'existe pas, 403 s'il ne concerne pas l'utilisateur).
+export async function obtenirRendezVous(id, portee = {}) {
   const [lignes] = await db.query(`${SELECT_RDV} WHERE r.id = ?`, [id]);
   if (lignes.length === 0) throw erreurHttp(404, 'Rendez-vous introuvable.');
+  verifierAcces(lignes[0], portee);
   return lignes[0];
 }
 
 // Crée un rendez-vous (statut « Demandé » par défaut) après toutes les vérifications.
-export async function creerRendezVous(donnees, utilisateurId = null) {
+export async function creerRendezVous(donnees, utilisateurId = null, portee = {}) {
+  if (portee.patientId !== undefined && donnees.patient_id !== portee.patientId) {
+    throw erreurHttp(403, 'Vous ne pouvez prendre rendez-vous que pour vous-même.');
+  }
+  if (portee.medecinId !== undefined && donnees.medecin_id !== portee.medecinId) {
+    throw erreurHttp(403, 'Vous ne pouvez créer un rendez-vous que dans votre propre agenda.');
+  }
   if (creneauDansLePasse(donnees.date_rendez_vous, donnees.heure)) {
     throw erreurHttp(422, 'Le créneau choisi est déjà passé.');
   }
@@ -159,10 +181,13 @@ export async function creerRendezVous(donnees, utilisateurId = null) {
 }
 
 // Modifie le médecin, la date, l'heure ou le motif d'un rendez-vous encore actif.
-export async function modifierRendezVous(id, donnees, utilisateurId = null) {
-  const actuel = await obtenirRendezVous(id);
+export async function modifierRendezVous(id, donnees, utilisateurId = null, portee = {}) {
+  const actuel = await obtenirRendezVous(id, portee);
   if (!['Demandé', 'Confirmé'].includes(actuel.statut)) {
     throw erreurHttp(422, 'Seul un rendez-vous demandé ou confirmé peut être modifié.');
+  }
+  if (portee.medecinId !== undefined && donnees.medecin_id !== undefined && donnees.medecin_id !== portee.medecinId) {
+    throw erreurHttp(403, 'Vous ne pouvez pas transférer ce rendez-vous à un autre médecin.');
   }
 
   const medecinId = donnees.medecin_id ?? actuel.medecin_id;
@@ -186,8 +211,8 @@ export async function modifierRendezVous(id, donnees, utilisateurId = null) {
 }
 
 // Passe un rendez-vous de « Demandé » à « Confirmé ».
-export async function confirmerRendezVous(id, utilisateurId = null) {
-  const actuel = await obtenirRendezVous(id);
+export async function confirmerRendezVous(id, utilisateurId = null, portee = {}) {
+  const actuel = await obtenirRendezVous(id, portee);
   if (actuel.statut !== 'Demandé') {
     throw erreurHttp(422, 'Seul un rendez-vous demandé peut être confirmé.');
   }
@@ -197,8 +222,8 @@ export async function confirmerRendezVous(id, utilisateurId = null) {
 }
 
 // Annule un rendez-vous : il n'est jamais supprimé, son motif, son auteur, son rôle et sa date sont conservés.
-export async function annulerRendezVous(id, motif, utilisateurId = null, role = null) {
-  const actuel = await obtenirRendezVous(id);
+export async function annulerRendezVous(id, motif, utilisateurId = null, role = null, portee = {}) {
+  const actuel = await obtenirRendezVous(id, portee);
   if (['Annulé', 'Réalisé'].includes(actuel.statut)) {
     throw erreurHttp(422, `Un rendez-vous ${actuel.statut.toLowerCase()} ne peut pas être annulé.`);
   }
