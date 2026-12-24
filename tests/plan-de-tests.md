@@ -70,8 +70,8 @@ Colonnes à remplir : **Résultat obtenu** (OK ou description du bug) et **Date*
 | N° | Test | Résultat attendu | Résultat obtenu |
 |---|---|---|---|
 | M1 | Ouvrir Matériel | 7 équipements, un en retard de maintenance | |
-| M2 | Mettre le Nébuliseur en maintenance | Statut « En maintenance », ligne dans les opérations | |
-| M3 | Remettre en service | Statut « Fonctionnel » | |
+| M2 | Marquer le Nébuliseur « À réparer » | État « À réparer », ligne dans les opérations | |
+| M3 | Remettre en bon état | État « Bon état » | |
 | M4 | Ajouter un équipement complet | Ajouté, 8 lignes | |
 | M5 | Ajouter avec champs vides | Message d'erreur | |
 | M6 | Ajouter avec une maintenance dans le passé | Refusé | |

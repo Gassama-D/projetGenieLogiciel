@@ -1,7 +1,8 @@
 // Règles de gestion du matériel médical. Aucun affichage ici : ce fichier peut être testé seul.
 import { daysUntil, isValidIsoDate } from '../stocks/stock-logic.js';
 
-export const ETATS = ['Fonctionnel', 'En maintenance', 'Hors service'];
+// Ces valeurs viennent du cahier des charges et doivent rester identiques en base et dans l'interface.
+export const ETATS = ['Bon état', 'À réparer', 'En panne'];
 export const CATEGORIES = ['Diagnostic', 'Soins', 'Stérilisation', 'Conservation', 'Mobilier médical', 'Autre'];
 
 // Une maintenance est « proche » quand elle arrive dans ce nombre de jours ou moins.

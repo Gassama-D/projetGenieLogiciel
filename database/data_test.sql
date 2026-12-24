@@ -87,8 +87,8 @@ INSERT INTO paiements (facture_id, montant, mode, reference_transaction, statut)
  (1, 30000, 'Espèces', 'REC-0001', 'Vérifié');
 
 INSERT INTO materiels (designation, categorie, localisation, etat, prochaine_maintenance, date_enregistrement) VALUES
- ('Tensiomètre électronique', 'Diagnostic', 'Consultation 2', 'Fonctionnel',    '2027-03-01', '2026-11-20'),
- ('Microscope',               'Diagnostic', 'Laboratoire',    'En maintenance', '2027-01-15', '2026-11-20');
+ ('Tensiomètre électronique', 'Diagnostic', 'Consultation 2', 'Bon état',  '2027-03-01', '2026-11-20'),
+ ('Microscope',               'Diagnostic', 'Laboratoire',    'À réparer', '2027-01-15', '2026-11-20');
 
 INSERT INTO materiel_operations (materiel_id, action, utilisateur_id) VALUES
  (1, 'Équipement enregistré', 1),

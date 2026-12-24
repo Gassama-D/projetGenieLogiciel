@@ -47,14 +47,14 @@ Une délivrance de médicament est une sortie dont le `motif` est `Délivrance :
 | `POST /materiel` | Ajouter un équipement |
 | `PATCH /materiel/:id/etat` | Changer l'état : `{ "etat": "..." }` |
 
-## Points à trancher avec l'équipe base de données (Ibrahima Sory Keita)
+## Décision appliquée dans la base
 
-La table `materiels` actuelle ne contient que `designation`, `etat` (`Bon état`, `À réparer`, `En panne`) et `date_enregistrement`. L'interface utilise davantage d'informations :
+La table `materiels` conserve les états officiels du cahier des charges (`Bon état`, `À réparer`, `En panne`) et contient désormais les informations affichées par l'interface :
 
 | L'interface affiche | Dans la base |
 |---|---|
-| Catégorie, localisation, prochaine maintenance | colonnes absentes |
-| États `Fonctionnel`, `En maintenance`, `Hors service` | `Bon état`, `À réparer`, `En panne` (correspondance à décider) |
-| Historique des changements d'état de chaque équipement | aucune table |
+| Catégorie, localisation, prochaine maintenance | colonnes présentes dans `materiels` |
+| États `Bon état`, `À réparer`, `En panne` | mêmes états officiels dans la base |
+| Historique des changements d'état de chaque équipement | table `materiel_operations` |
 
-Deux options : ajouter les colonnes et une table d'historique au schéma, ou réduire l'interface à ce que la table permet. Décision demandée au chef.
+Le backend doit reprendre exactement ces noms afin que l'interface et la base restent compatibles.

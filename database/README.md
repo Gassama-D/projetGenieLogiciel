@@ -9,6 +9,7 @@ Elle ne contient aucune donnée réelle de patient.
 |---|---|
 | `schema.sql` | Crée la base `clinique`, ses 23 tables et les 7 rôles du cahier des charges. Sans `DROP` : à exécuter sur une base vide. |
 | `data_test.sql` | Données **fictives** de test (utilisateurs, médecins, patients, rendez-vous, stock, facture…). À exécuter après `schema.sql`. |
+| `migrations/20261224_materiel_officiel.sql` | Ajoute les champs et l'historique du matériel sur une base déjà installée, sans supprimer les données. |
 
 ## Installation (WampServer / phpMyAdmin)
 
@@ -25,7 +26,7 @@ Pour recommencer à zéro : `DROP DATABASE IF EXISTS clinique;` puis refaire les
 - Un médecin ne peut pas avoir deux rendez-vous non annulés au même créneau (index unique `uq_agenda_medecin`).
 - Un rendez-vous annulé n'est jamais supprimé ; une reprogrammation pointe vers le rendez-vous remplacé (`rendez_vous_remplace_id`).
 - Une ligne de facture sans produit représente un acte médical (`produit_id` vide).
-- Le matériel (`materiels`) garde catégorie, localisation, prochaine maintenance et un état parmi Fonctionnel, En maintenance, Hors service ; son historique est dans `materiel_operations`.
+- Le matériel (`materiels`) garde catégorie, localisation, prochaine maintenance et les états officiels du cahier des charges (`Bon état`, `À réparer`, `En panne`) ; son historique est dans `materiel_operations`.
 - Quantités et montants contrôlés (`CHECK`), clés étrangères sur toutes les relations.
 
 ## Vérifications effectuées (23/12/2026)

@@ -6,21 +6,21 @@ import { addMateriel, getMateriel, getMaterielEvents, getMaterielJournal, resetM
 
 const TODAY = '2026-12-19';
 const items = [
-  { id: 1, nom: 'A', etat: 'Fonctionnel', prochaineMaintenance: '2027-06-01' },
-  { id: 2, nom: 'B', etat: 'En maintenance', prochaineMaintenance: '2026-12-25' },
-  { id: 3, nom: 'C', etat: 'Hors service', prochaineMaintenance: '2026-12-01' },
+  { id: 1, nom: 'A', etat: 'Bon état', prochaineMaintenance: '2027-06-01' },
+  { id: 2, nom: 'B', etat: 'À réparer', prochaineMaintenance: '2026-12-25' },
+  { id: 3, nom: 'C', etat: 'En panne', prochaineMaintenance: '2026-12-01' },
 ];
 
 test('maintenance : à jour, bientôt, en retard, non planifiée', () => {
   assert.equal(maintenanceStatus(items[0], TODAY).code, 'ok');
   assert.equal(maintenanceStatus(items[1], TODAY).code, 'proche');
   assert.equal(maintenanceStatus(items[2], TODAY).code, 'retard');
-  assert.equal(maintenanceStatus({ etat: 'Fonctionnel' }, TODAY).code, 'na');
+  assert.equal(maintenanceStatus({ etat: 'Bon état' }, TODAY).code, 'na');
   assert.equal(maintenanceStatus({ prochaineMaintenance: '2026-12-19' }, TODAY).code, 'proche', 'aujourd’hui n’est pas en retard');
 });
 
 test('comptage par état', () => {
-  assert.deepEqual(countByEtat(items), { Fonctionnel: 1, 'En maintenance': 1, 'Hors service': 1 });
+  assert.deepEqual(countByEtat(items), { 'Bon état': 1, 'À réparer': 1, 'En panne': 1 });
 });
 
 test('ajout : champs obligatoires et dates', () => {
@@ -35,13 +35,13 @@ test('ajout : champs obligatoires et dates', () => {
 });
 
 test('changement d’état : valide, identique, inconnu, introuvable', () => {
-  const done = changeEtat(items, 1, 'En maintenance');
+  const done = changeEtat(items, 1, 'À réparer');
   assert.equal(done.ok, true);
-  assert.equal(done.items.find((i) => i.id === 1).etat, 'En maintenance');
-  assert.equal(items[0].etat, 'Fonctionnel', 'la liste d’origine ne change pas');
-  assert.equal(changeEtat(items, 1, 'Fonctionnel').ok, false);
+  assert.equal(done.items.find((i) => i.id === 1).etat, 'À réparer');
+  assert.equal(items[0].etat, 'Bon état', 'la liste d’origine ne change pas');
+  assert.equal(changeEtat(items, 1, 'Bon état').ok, false);
   assert.equal(changeEtat(items, 1, 'Cassé').ok, false);
-  assert.equal(changeEtat(items, 99, 'Fonctionnel').ok, false);
+  assert.equal(changeEtat(items, 99, 'Bon état').ok, false);
 });
 
 test('magasin : ajout et changement d’état sont journalisés', () => {
@@ -50,10 +50,10 @@ test('magasin : ajout et changement d’état sont journalisés', () => {
   const added = addMateriel({ nom: 'Scanner', categorie: 'Diagnostic', localisation: 'Salle 3', prochaineMaintenance: '2027-03-01' }, 'Test', TODAY, new Date('2026-12-19T09:30:00Z'));
   assert.equal(added.ok, true);
   assert.equal(getMateriel().length, count + 1);
-  assert.equal(getMateriel().at(-1).etat, 'Fonctionnel');
+  assert.equal(getMateriel().at(-1).etat, 'Bon état');
 
-  assert.equal(setEtat(added.item.id, 'Hors service', 'Test').ok, true);
-  assert.equal(getMateriel().at(-1).etat, 'Hors service');
+  assert.equal(setEtat(added.item.id, 'En panne', 'Test').ok, true);
+  assert.equal(getMateriel().at(-1).etat, 'En panne');
   assert.equal(getMaterielEvents().length, 2);
   assert.equal(getMaterielJournal()[1].time, '2026-12-19 09:30');
 

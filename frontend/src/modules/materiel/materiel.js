@@ -9,7 +9,7 @@ const ui = { form: false, message: '', error: '', values: {} };
 registerAction('materiel-open-form', () => { ui.form = true; ui.values = {}; refresh(); });
 registerAction('materiel-close-form', () => { ui.form = false; ui.values = {}; refresh(); });
 
-// Boutons « mettre en maintenance », « remettre en service » ou « hors service ».
+// Boutons correspondant aux trois états officiels du cahier des charges.
 registerAction('materiel-etat', (element) => {
   const result = setEtat(element.dataset.id, element.dataset.etat, currentUser()?.name || 'Inconnu');
   if (result.ok) ui.message = result.message;
@@ -31,14 +31,14 @@ registerForm('materiel-ajout', (form) => {
 });
 
 // Couleur du badge selon l'état de l'équipement.
-const etatBadge = { Fonctionnel: 'status-green', 'En maintenance': 'status-amber', 'Hors service': 'status-red' };
+const etatBadge = { 'Bon état': 'status-green', 'À réparer': 'status-amber', 'En panne': 'status-red' };
 
 // Actions possibles selon l'état actuel de l'équipement.
 function renderActions(item, canManage) {
   if (!canManage) return '<span class="status status-muted">Consultation</span>';
   const button = (etat, label) => `<button class="table-action" type="button" data-pharma-action="materiel-etat" data-id="${item.id}" data-etat="${etat}" title="${label} : ${escapeHtml(item.nom)}">${label}</button>`;
-  if (item.etat === 'Fonctionnel') return button('En maintenance', 'Maintenance') + button('Hors service', 'Hors service');
-  return button('Fonctionnel', 'Remettre en service');
+  if (item.etat === 'Bon état') return button('À réparer', 'À réparer') + button('En panne', 'En panne');
+  return button('Bon état', 'Remettre en bon état');
 }
 
 function renderForm(today) {
@@ -93,9 +93,9 @@ export function renderMaterielPage(user) {
     ${renderForm(today)}
     ${renderIndicators([
       ['Équipements', items.length, 'Au total'],
-      ['Fonctionnels', counts['Fonctionnel'], 'Prêts à l’usage'],
-      ['En maintenance', counts['En maintenance'], 'Temporairement indisponibles'],
-      ['Hors service', counts['Hors service'], `${lateCount} maintenance(s) en retard`],
+      ['Bon état', counts['Bon état'], 'Prêts à l’usage'],
+      ['À réparer', counts['À réparer'], 'Intervention nécessaire'],
+      ['En panne', counts['En panne'], `${lateCount} maintenance(s) en retard`],
     ])}
     <section class="panel table-panel" aria-labelledby="materiel-title">
       <div class="panel-heading"><h2 id="materiel-title">Liste du matériel <span class="count-badge">${items.length}</span></h2><input class="table-search" type="search" placeholder="Rechercher un équipement" aria-label="Rechercher un équipement" data-filter-table="#materiel-table" /></div>

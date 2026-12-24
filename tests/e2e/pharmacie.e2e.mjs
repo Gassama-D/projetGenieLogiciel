@@ -238,9 +238,9 @@ for (const [label, viewport] of [['ordinateur', { width: 1280, height: 800 }], [
   await step('matériel : changement d’état et ajout', async () => {
     await page.click('.main-nav a[href="#materiel"]');
     await page.waitForSelector('#materiel-table');
-    await page.locator('#materiel-table tbody tr', { hasText: 'Nébuliseur' }).locator('button:has-text("Maintenance")').click();
+    await page.locator('#materiel-table tbody tr', { hasText: 'Nébuliseur' }).locator('button:has-text("À réparer")').click();
     await page.waitForSelector('.notice-ok');
-    assert.equal(await page.locator('#materiel-table tbody tr', { hasText: 'Nébuliseur' }).locator('.status').first().innerText(), 'En maintenance');
+    assert.equal(await page.locator('#materiel-table tbody tr', { hasText: 'Nébuliseur' }).locator('.status').first().innerText(), 'À réparer');
 
     await page.click('button:has-text("+ Ajouter un équipement")');
     await page.click('button:has-text("Enregistrer l’équipement")');

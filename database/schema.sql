@@ -22,7 +22,7 @@
 --   - sauvegardes : type_sauvegarde, date_verification
 --   - journal_operations : colonne role
 --   - materiels : categorie, localisation, prochaine_maintenance et états
---     (Fonctionnel / En maintenance / Hors service) alignés sur l'écran
+--     officiels du cahier des charges (Bon état / À réparer / En panne)
 --     Matériel ; nouvelle table materiel_operations (historique)
 --  Usage : phpMyAdmin > onglet SQL > coller ce script > Exécuter
 --          (à exécuter sur une base vide ; sans DROP).
@@ -298,7 +298,7 @@ CREATE TABLE materiels (
   designation VARCHAR(150) NOT NULL,
   categorie VARCHAR(80) NULL,
   localisation VARCHAR(120) NULL,
-  etat ENUM('Fonctionnel','En maintenance','Hors service') NOT NULL DEFAULT 'Fonctionnel',
+  etat ENUM('Bon état','À réparer','En panne') NOT NULL DEFAULT 'Bon état',
   prochaine_maintenance DATE NULL,
   date_enregistrement DATE NOT NULL
 ) ENGINE=InnoDB;
