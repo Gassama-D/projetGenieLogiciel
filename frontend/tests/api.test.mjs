@@ -237,3 +237,19 @@ test('bandeau « pas encore relié au serveur » seulement en mode API', () => {
   assert.equal(API.bandeauApi(), '');
   localStorage.setItem('clinicApi', '1');
 });
+
+// Réponses réelles du serveur (relevées sur le backend de main, 24/12/2026)
+test('vraies réponses du serveur : patients { patients, pagination } et rendez-vous { rendezVous, pagination }', () => {
+  const rep = { patients: [{ id: 1, identifiant: 'PAT-0001', nom: 'Bah', prenom: 'Mariama', date_naissance: '1995-04-12', sexe: 'F', telephone: '620100001', adresse: 'Mamou', dossier_id: 1, groupe_sanguin: 'O+' }], pagination: { page: 1, limite: 20, total: 1 } };
+  const p = API.extraire(rep).map(API.depuisPatient)[0];
+  assert.equal(p.code, 'PAT-0001');
+  assert.equal(p.dn, '1995-04-12');
+  assert.equal(p.gs, 'O+');
+  const rdv = { rendezVous: [{ id: 3, patient_id: 3, medecin_id: 2, motif: 'Vaccination', date_rendez_vous: '2027-01-14', heure: '08:30', statut: 'Annulé', motif_annulation: 'Patient indisponible', annule_par: 5, patient_identifiant: 'PAT-0003', patient_nom: 'Barry', patient_prenom: 'Aissatou', medecin_nom: 'Dr Fatoumata Camara' }], pagination: { page: 1, limite: 20, total: 1 } };
+  const lst = API.extraire(rdv);
+  assert.equal(lst.length, 1);
+  const r = API.depuisRdv(lst[0]);
+  assert.equal(r.statut, 'Annulé');
+  assert.equal(r.ann.mot, 'Patient indisponible');
+  assert.equal(r.med, 2);
+});

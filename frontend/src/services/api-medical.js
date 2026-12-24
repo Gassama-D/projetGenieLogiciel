@@ -66,7 +66,7 @@ export async function requete(methode, chemin, corps) {
 }
 
 /* ---------- Lire une liste (plusieurs pages si besoin) ---------- */
-const CLES_LISTE = ['donnees', 'data', 'items', 'resultats', 'rows', 'medecins', 'patients', 'rendez_vous', 'consultations', 'ordonnances'];
+const CLES_LISTE = ['donnees', 'data', 'items', 'resultats', 'rows', 'medecins', 'patients', 'rendez_vous', 'rendezVous', 'consultations', 'ordonnances'];
 export function extraire(r) {
   if (Array.isArray(r)) return r;
   if (!r || typeof r !== 'object') return [];
@@ -92,7 +92,7 @@ const STATUTS = { demande: 'Demandé', confirme: 'Confirmé', annule: 'Annulé',
 export const statut = (s) => STATUTS[norm(s)] || s || '';
 
 export const depuisPatient = (x) => ({
-  id: x.id, code: x.code ?? x.code_patient ?? '', nom: x.nom ?? '', prenom: x.prenom ?? '',
+  id: x.id, code: x.code ?? x.identifiant ?? x.code_patient ?? '', nom: x.nom ?? '', prenom: x.prenom ?? '',
   dn: jour(x.date_naissance), sexe: x.sexe ?? '', tel: x.telephone ?? '', adr: x.adresse ?? '', gs: x.groupe_sanguin ?? ''
 });
 export const versPatient = (o) => ({
@@ -131,7 +131,7 @@ function deduire(lignes) {
   for (const x of lignes) {
     const pid = x.patient_id ?? x.pat;
     if (pid && !D.patient.some((p) => p.id == pid) && x.patient_nom !== undefined) {
-      D.patient.push({ id: pid, code: '', nom: x.patient_nom ?? '', prenom: x.patient_prenom ?? '', dn: '', sexe: '', tel: '', adr: '', gs: '' });
+      D.patient.push({ id: pid, code: x.patient_identifiant ?? '', nom: x.patient_nom ?? '', prenom: x.patient_prenom ?? '', dn: '', sexe: '', tel: '', adr: '', gs: '' });
     }
     const mid = x.medecin_id ?? x.med;
     if (mid && !D.medecin.some((m) => m.id == mid) && x.medecin_nom !== undefined) {
