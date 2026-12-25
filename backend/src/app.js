@@ -11,7 +11,18 @@ export const app = express();
 const originAutorisee = (origin) => {
   if (!origin) return true; // appels serveur-à-serveur et outils CLI
   if (env.corsOrigins.includes(origin)) return true;
-  return env.nodeEnv !== 'production' && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+  // En développement, autoriser le réseau privé facilite les tests d'équipe.
+  // Cette ouverture reste désactivée automatiquement en production.
+  const hoteLocal = /^(localhost|127\.0\.0\.1)$/;
+  const hotePrive = /^(10(?:\.\d{1,3}){3}|192\.168(?:\.\d{1,3}){2}|172\.(?:1[6-9]|2\d|3[0-1])(?:\.\d{1,3}){2})$/;
+  try {
+    const url = new URL(origin);
+    return env.nodeEnv !== 'production'
+      && /^(http|https):$/.test(url.protocol)
+      && (hoteLocal.test(url.hostname) || hotePrive.test(url.hostname));
+  } catch {
+    return false;
+  }
 };
 
 // Ces middlewares préparent l'API pour le frontend.

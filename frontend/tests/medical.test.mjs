@@ -288,6 +288,16 @@ test('formulaire patient : un champ obligatoire vide ne crée rien', () => {
   U.fermer();
 });
 
+test('personnel : une adresse email mal formée est refusée', () => {
+  const zone = document.createElement('div');
+  zone.innerHTML = '<input data-f="email" value="medecin@">';
+  assert.equal(U.lireChamps(zone, [{ n: 'email', l: 'Email', t: 'email' }]), null);
+  zone.innerHTML = '<input data-f="email" value="medecin@gmail.com">';
+  assert.equal(U.lireChamps(zone, [{ n: 'email', l: 'Email', t: 'email' }]).email, 'medecin@gmail.com');
+  zone.innerHTML = '<input data-f="email" value="medecin@clinique.gn">';
+  assert.equal(U.lireChamps(zone, [{ n: 'email', l: 'Email', t: 'email' }]), null);
+});
+
 /* 7 bis. Consultation : pas avant la date du rendez-vous */
 test('consultation : un rendez-vous futur n’est pas proposé et est refusé', () => {
   const futur = S.D.rdv.find((x) => x.statut === 'Confirmé') ;

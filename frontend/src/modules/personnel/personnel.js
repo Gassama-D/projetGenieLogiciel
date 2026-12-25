@@ -19,7 +19,7 @@ const COLS_SERV = [
 const CHAMPS_MED = () => [
   { n: 'nom', l: 'Nom' }, { n: 'prenom', l: 'Prénom' },
   { n: 'sexe', l: 'Sexe', t: 'select', o: [['F', 'Féminin'], ['M', 'Masculin']] },
-  { n: 'tel', l: 'Téléphone' }, { n: 'adr', l: 'Adresse' }, { n: 'email', l: 'Email' },
+  { n: 'tel', l: 'Téléphone' }, { n: 'adr', l: 'Adresse' }, { n: 'email', l: 'Email', t: 'email' },
   { n: 'spe', l: 'Spécialité' }, { n: 'emb', l: 'Date d’embauche', t: 'date' },
   { n: 'sv', l: 'Service d’affectation', t: 'select', num: true, o: D.service.map((s) => [s.id, s.nom]) }
 ];
@@ -31,7 +31,13 @@ function contenu() {
   const cols = med ? COLS_MED : COLS_SERV;
   const lignes = filtrer(cols, med ? D.medecin : D.service, etat.q);
   return bandeauApi() + onglets(['Médecins', 'Services'], etat.tab) + barre({ q: etat.q, ecrire }) +
-    tableau({ cols, lignes, actions: ecrire && med ? (m) => bouton('Modifier', 'modifier', m.id) : null });
+    tableau({
+      cols,
+      lignes,
+      tableClass: med ? 'personnel-table' : 'services-table',
+      rowClickable: !med,
+      actions: ecrire && med ? (m) => bouton('Modifier', 'modifier', m.id) : null,
+    });
 }
 const maj = () => rafraichir(PAGE, contenu());
 

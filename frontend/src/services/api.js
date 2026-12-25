@@ -1,4 +1,7 @@
-const API_URL = 'http://localhost:3000/api';
+// Utilise le même nom d'hôte que la page : localhost en local, ou l'adresse
+// réseau du poste lorsque l'équipe teste depuis un autre ordinateur.
+const API_HOST = window.location.hostname || 'localhost';
+const API_URL = `${window.location.protocol}//${API_HOST}:3000/api`;
 
 // Cette fonction appelle une route de l'API et retourne sa réponse JSON.
 export async function apiRequest(path, options = {}) {

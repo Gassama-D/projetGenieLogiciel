@@ -10,9 +10,9 @@ export const D = {
     { id: 3, nom: 'Maternité', desc: 'Suivi des grossesses' }
   ],
   medecin: [
-    { id: 1, mat: 'MED-001', nom: 'Condé', prenom: 'Mohamed', sexe: 'M', tel: '622 11 22 33', adr: 'Mamou', email: 'm.conde@clinique.gn', fonction: 'Médecin', emb: '2022-03-01', spe: 'Généraliste', sv: [1, 2] },
-    { id: 2, mat: 'MED-002', nom: 'Sylla', prenom: 'Fanta', sexe: 'F', tel: '628 44 55 66', adr: 'Mamou', email: 'f.sylla@clinique.gn', fonction: 'Médecin', emb: '2023-09-15', spe: 'Pédiatre', sv: [2] },
-    { id: 3, mat: 'MED-003', nom: 'Keita', prenom: 'Sékou', sexe: 'M', tel: '664 77 88 99', adr: 'Mamou', email: 's.keita@clinique.gn', fonction: 'Médecin', emb: '2024-01-10', spe: 'Gynécologue', sv: [3, 1] }
+    { id: 1, mat: 'MED-001', nom: 'Condé', prenom: 'Mohamed', sexe: 'M', tel: '622 11 22 33', adr: 'Mamou', email: 'mohamed.conde@gmail.com', fonction: 'Médecin', emb: '2022-03-01', spe: 'Généraliste', sv: [1, 2] },
+    { id: 2, mat: 'MED-002', nom: 'Sylla', prenom: 'Fanta', sexe: 'F', tel: '628 44 55 66', adr: 'Mamou', email: 'fanta.sylla@gmail.com', fonction: 'Médecin', emb: '2023-09-15', spe: 'Pédiatre', sv: [2] },
+    { id: 3, mat: 'MED-003', nom: 'Keita', prenom: 'Sékou', sexe: 'M', tel: '664 77 88 99', adr: 'Mamou', email: 'sekou.keita@gmail.com', fonction: 'Médecin', emb: '2024-01-10', spe: 'Gynécologue', sv: [3, 1] }
   ],
   patient: [
     { id: 1, code: 'P-0001', nom: 'Diallo', prenom: 'Mariama', dn: '1994-03-12', sexe: 'F', tel: '622 10 20 30', adr: 'Mamou' },

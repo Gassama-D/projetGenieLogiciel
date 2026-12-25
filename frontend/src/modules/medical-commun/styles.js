@@ -27,6 +27,21 @@ const CSS = `
 .med table{border-collapse:collapse;width:100%;min-width:560px}
 .med th{background:var(--bll);color:var(--bl);text-align:left;font-size:13px;padding:10px 12px}
 .med td{padding:10px 12px;border-top:1px solid var(--bd);word-break:break-word}
+.med .personnel-table .rt{min-width:900px;table-layout:fixed}
+.med .personnel-table .rt th:nth-child(1),.med .personnel-table .rt td:nth-child(1){width:70px}
+.med .personnel-table .rt th:nth-child(2),.med .personnel-table .rt td:nth-child(2){width:130px}
+.med .personnel-table .rt th:nth-child(3),.med .personnel-table .rt td:nth-child(3){width:105px}
+.med .personnel-table .rt th:nth-child(4),.med .personnel-table .rt td:nth-child(4){width:150px}
+.med .personnel-table .rt th:nth-child(5),.med .personnel-table .rt td:nth-child(5){width:95px}
+.med .personnel-table .rt th:nth-child(6),.med .personnel-table .rt td:nth-child(6){width:145px}
+.med .personnel-table .rt th:nth-child(7),.med .personnel-table .rt td:nth-child(7){width:90px}
+.med .personnel-table .rt th:last-child,.med .personnel-table .rt td:last-child{width:95px}
+.med .personnel-table .rt td:nth-child(1),.med .personnel-table .rt td:nth-child(5),.med .personnel-table .rt td:nth-child(6),.med .personnel-table .rt td:nth-child(7),.med .personnel-table .rt td:last-child{word-break:normal;overflow-wrap:normal;white-space:nowrap}
+.med .personnel-table .rt td:last-child .btn{white-space:nowrap;min-width:88px}
+.med .personnel-table .rt td:last-child{cursor:default}
+.med .personnel-table .rt td:last-child .btn{cursor:pointer;transition:background .2s ease,border-color .2s ease,transform .2s ease,box-shadow .2s ease}
+.med .personnel-table .rt td:last-child .btn:hover,.med .personnel-table .rt td:last-child .btn:focus-visible{background:#d9eaf8;border-color:#a9c9e5;transform:translateY(-2px);box-shadow:0 5px 12px rgba(18,70,122,.18);outline:none}
+.med input[aria-invalid="true"]{border-color:var(--ba);box-shadow:0 0 0 3px rgba(179,38,30,.1)}
 .med td[data-l="Date"],.med td[data-l="Heure"],.med td[data-l="Naissance"]{white-space:nowrap}
 .med tr.cl{cursor:pointer}.med tr.cl:hover td{background:var(--gl)}
 .med .b{padding:2px 9px;border-radius:20px;font-size:12px;font-weight:600;background:var(--bll);color:var(--bl);white-space:nowrap}
@@ -46,6 +61,8 @@ const CSS = `
 .med input,.med select{font-size:16px;min-height:42px}
 .med .kv{grid-template-columns:110px 1fr}
 .med .rt{min-width:0}.med .rt tr:first-child{display:none}
+.med .personnel-table .rt{table-layout:auto}
+.med .personnel-table .rt td:last-child .btn{min-width:0}
 .med .rt tr{display:block;padding:8px 0;border-top:1px solid var(--bd)}
 .med .rt td{display:flex;justify-content:space-between;gap:14px;text-align:right;border:0;padding:5px 14px}
 .med .rt td::before{content:attr(data-l);color:var(--mu);font-size:12px;text-align:left;flex:none}
