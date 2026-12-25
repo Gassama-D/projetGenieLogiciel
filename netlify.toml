@@ -1,0 +1,10 @@
+[build]
+  # Le dossier frontend contient public/ et src/, nécessaires aux imports de l'application.
+  publish = "frontend"
+
+[[redirects]]
+  # La page d'accueil actuelle reste dans frontend/public.
+  from = "/"
+  to = "/public/index.html"
+  status = 200
+

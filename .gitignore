@@ -22,3 +22,6 @@ backend/storage/*
 *.sqlite
 *.sqlite3
 *.log
+
+# Local Netlify folder
+.netlify
