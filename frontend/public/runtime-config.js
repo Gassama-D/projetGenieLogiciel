@@ -5,7 +5,7 @@
  * via un tunnel HTTPS. Cette valeur sera remplacée par l'URL du backend
  * permanent avant la mise en production finale.
  */
-globalThis.__CLINIC_API_URL__ = 'https://affiliate-floppy-unexpected-ampland.trycloudflare.com/api';
+globalThis.__CLINIC_API_URL__ = 'https://simpson-clerk-indianapolis-exams.trycloudflare.com/api';
 
 // Sur le lien de recette partagé, les pages médicales doivent exercer les
 // vraies routes backend. Le mode démo reste disponible en local si nécessaire.
