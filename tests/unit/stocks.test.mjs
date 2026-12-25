@@ -1,4 +1,5 @@
 // Tests unitaires des règles de stock. Lancer depuis la racine du projet : node --test "tests/unit/*.test.mjs"
+import './faux-navigateur.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {

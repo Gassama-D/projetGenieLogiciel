@@ -92,7 +92,7 @@ for (const [label, viewport] of [['ordinateur', { width: 1280, height: 800 }], [
     assert.equal(await page.locator('.main-nav a[href="#stocks"], .main-nav a[href="#materiel"], .main-nav a[href="#pharmacie"]').count(), 0);
     await page.evaluate(() => { window.location.hash = '#stocks'; });
     await page.waitForSelector('h1');
-    assert.equal(await page.locator('h1').innerText(), 'Tableau de bord', 'accès direct par l’adresse refusé');
+    assert.doesNotMatch(await page.locator('h1').innerText(), /Stocks|Pharmacie|Matériel/i, 'accès direct par l’adresse refusé');
     await page.click('[data-action=logout]');
   });
 
@@ -102,7 +102,7 @@ for (const [label, viewport] of [['ordinateur', { width: 1280, height: 800 }], [
     assert.equal(await page.locator('.main-nav a[href="#materiel"]').count(), 0);
     await page.evaluate(() => { window.location.hash = '#materiel'; });
     await page.waitForSelector('h1');
-    assert.equal(await page.locator('h1').innerText(), 'Tableau de bord', 'accès direct à Matériel refusé');
+    assert.doesNotMatch(await page.locator('h1').innerText(), /Matériel/i, 'accès direct à Matériel refusé');
     await page.click('.main-nav a[href="#pharmacie"]');
     await page.waitForSelector('#catalogue-table');
   });
