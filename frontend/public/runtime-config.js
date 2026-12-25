@@ -5,4 +5,4 @@
  * via un tunnel HTTPS. Cette valeur sera remplacée par l'URL du backend
  * permanent avant la mise en production finale.
  */
-globalThis.__CLINIC_API_URL__ = 'https://biography-full-dans-organised.trycloudflare.com/api';
+globalThis.__CLINIC_API_URL__ = 'https://affiliate-floppy-unexpected-ampland.trycloudflare.com/api';
