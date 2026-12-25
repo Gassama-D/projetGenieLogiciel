@@ -32,13 +32,27 @@ async function journaliser(connexion, utilisateurId, operation) {
   ]);
 }
 
+// Contrôle d'accès à l'objet : un médecin ne consulte que ses propres ordonnances.
+// La portée vient de la session ; une portée vide donne accès à tout.
+function verifierAcces(ordonnance, portee) {
+  if (portee.medecinId !== undefined && ordonnance.medecin_id !== portee.medecinId) {
+    throw erreurHttp(403, 'Cette ordonnance ne vous concerne pas.');
+  }
+}
+
 // Liste paginée, filtrable par patient et par consultation.
-export async function listerOrdonnances({ patient_id: patientId, consultation_id: consultationId, page, limite }) {
+// La portée issue de la session s'ajoute toujours aux filtres demandés dans l'URL.
+export async function listerOrdonnances(requete = {}, portee = {}) {
+  const { patient_id: patientId, consultation_id: consultationId, page, limite } = requete;
   const pageCourante = Math.max(1, Number(page) || 1);
   const taille = Math.min(100, Math.max(1, Number(limite) || 20));
   const conditions = [];
   const params = [];
 
+  if (portee.medecinId !== undefined) {
+    conditions.push('c.medecin_id = ?');
+    params.push(portee.medecinId);
+  }
   if (patientId) {
     conditions.push('c.patient_id = ?');
     params.push(Number(patientId));
@@ -61,10 +75,11 @@ export async function listerOrdonnances({ patient_id: patientId, consultation_id
   return { ordonnances, pagination: { page: pageCourante, limite: taille, total } };
 }
 
-// Retourne une ordonnance avec toutes ses lignes, ou une erreur 404.
-export async function obtenirOrdonnance(id) {
+// Retourne une ordonnance avec toutes ses lignes (404 si elle n'existe pas, 403 si elle ne concerne pas l'utilisateur).
+export async function obtenirOrdonnance(id, portee = {}) {
   const [entetes] = await db.query(`${SELECT_ORDONNANCE} WHERE o.id = ?`, [id]);
   if (entetes.length === 0) throw erreurHttp(404, 'Ordonnance introuvable.');
+  verifierAcces(entetes[0], portee);
 
   const [lignes] = await db.query(
     'SELECT id, produit_id, designation, duree, quantite FROM lignes_ordonnance WHERE ordonnance_id = ? ORDER BY id',
@@ -74,9 +89,15 @@ export async function obtenirOrdonnance(id) {
 }
 
 // Crée une ordonnance et ses lignes en une seule opération.
-export async function creerOrdonnance(donnees, utilisateurId = null) {
-  const [consultations] = await db.query('SELECT id FROM consultations WHERE id = ?', [donnees.consultation_id]);
+export async function creerOrdonnance(donnees, utilisateurId = null, portee = {}) {
+  const [consultations] = await db.query('SELECT id, medecin_id FROM consultations WHERE id = ?', [
+    donnees.consultation_id,
+  ]);
   if (consultations.length === 0) throw erreurHttp(404, 'Consultation introuvable.');
+  // Un médecin ne prescrit que sur ses propres consultations.
+  if (portee.medecinId !== undefined && consultations[0].medecin_id !== portee.medecinId) {
+    throw erreurHttp(403, 'Cette consultation ne vous concerne pas.');
+  }
 
   // Tous les produits prescrits doivent exister ; la désignation par défaut est le nom du produit.
   const identifiantsProduits = [...new Set(donnees.lignes.map((ligne) => ligne.produit_id))];
