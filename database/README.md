@@ -11,13 +11,41 @@ Elle ne contient aucune donnée réelle de patient.
 | `data_test.sql` | Données **fictives** de test (utilisateurs, médecins, patients, rendez-vous, stock, facture…). À exécuter après `schema.sql`. |
 | `migrations/20261224_materiel_officiel.sql` | Ajoute les champs et l'historique du matériel sur une base déjà installée, sans supprimer les données. |
 
+## Versions requises
+
+- **MySQL 5.7 ou plus**, ou **MariaDB 10.2 ou plus** : le schéma utilise une colonne calculée (`creneau_actif`) qui n'existe pas avant.
+- Avec WampServer 2 (MySQL 5.6), `schema.sql` s'arrête sur l'erreur `#1064` à `GENERATED ALWAYS AS` : utiliser une version plus récente de WampServer ou XAMPP (MariaDB 10.4 vérifié).
+
 ## Installation (WampServer / phpMyAdmin)
 
 1. Lancer WampServer (icône verte), puis ouvrir `http://localhost/phpmyadmin` (utilisateur `root`, mot de passe vide).
-2. Onglet **SQL** : coller le contenu de `schema.sql`, puis **Exécuter**. Résultat attendu : 23 tables.
-3. Onglet **SQL** de la base `clinique` : coller le contenu de `data_test.sql`, puis **Exécuter**.
+2. Onglet **Importer** (recommandé) : choisir `schema.sql`, jeu de caractères **utf-8**, puis **Importer**. Résultat attendu : 23 tables.
+3. Sélectionner la base `clinique`, onglet **Importer** : choisir `data_test.sql`, jeu de caractères **utf-8**, puis **Importer**.
 
-Pour recommencer à zéro : `DROP DATABASE IF EXISTS clinique;` puis refaire les étapes 2 et 3.
+Le copier-coller dans l'onglet **SQL** fonctionne sur certaines installations, mais il peut abîmer les accents (par exemple « AnnulÃ© » au lieu de « Annulé ») : en cas de doute, utiliser l'onglet **Importer**.
+
+**Pour recommencer à zéro** : `DROP DATABASE IF EXISTS clinique;` dans l'onglet **SQL**. Si cette commande est désactivée dans votre phpMyAdmin, ouvrir la base `clinique`, onglet **Structure**, cliquer sur **Tout cocher**, choisir **Supprimer** (en décochant « Vérification des clés étrangères »), puis refaire les étapes 2 et 3.
+
+## Comptes de test
+
+Les comptes de `data_test.sql` ont de faux mots de passe : ils servent aux relations de la base, pas à se connecter. Pour disposer d'un compte actif par rôle, lancer depuis la racine du projet, avec un mot de passe de votre choix (8 caractères minimum) :
+
+```
+node scripts/creer-comptes-test.mjs VotreMotDePasse
+```
+
+Le script active `admin` (Administrateur), `dg` (Directeur général), `dr.diallo` et `dr.camara` (Médecin, fiches `personnel` déjà liées), `accueil1` (Personnel d'accueil), `pharmacie1` (Responsable de pharmacie), `finance1` (Personnel financier) et crée `patient1` (Patient, lié au patient `PAT-0001`). Le fichier `.env` doit contenir la configuration de la base. Ne jamais lancer ce script en production.
+
+## Fiche médecin d'un compte créé par l'inscription
+
+Un compte Médecin créé par l'inscription n'a pas de fiche dans `personnel` : l'administrateur doit en créer une et la relier au compte (`utilisateur_id`), sinon le médecin n'apparaît pas dans la liste des médecins. Exemple :
+
+```sql
+INSERT INTO personnel (utilisateur_id, matricule, nom_complet, fonction, specialite)
+VALUES (<id du compte>, 'MED-003', 'Dr Prénom Nom', 'Médecin', 'Médecine générale');
+```
+
+De même, un compte Patient doit être relié à sa fiche : `UPDATE patients SET utilisateur_id = <id du compte> WHERE identifiant = 'PAT-00001';`.
 
 ## Règles gérées par la base
 
@@ -34,8 +62,8 @@ Pour recommencer à zéro : `DROP DATABASE IF EXISTS clinique;` puis refaire les
 - `schema.sql` puis `data_test.sql` exécutés sans erreur sous WampServer (phpMyAdmin) : 23 tables, 7 rôles, données de test insérées.
 - Backend de `main` (commit `075258a`) lancé sur cette base : toutes les routes de lecture répondent sans erreur SQL (`/api/medecins`, `patients`, `rendez-vous`, `consultations`, `ordonnances`, `facturation`, `paiements`, `dashboard`) et les rôles non autorisés reçoivent 403.
 - Scénario d'écriture réussi : création d'un patient (avec son dossier médical), d'un rendez-vous, confirmation, consultation, ordonnance avec ligne, facture avec acte et produit, paiement. Une double réservation du même médecin renvoie 422 et une annulation sans motif renvoie 400.
+- Rejoué le 25/12/2026 sur `main` (commit `a4eadc2`) : après `scripts/creer-comptes-test.mjs`, les 8 comptes (un par rôle) se connectent avec `POST /api/auth/login` et reçoivent le bon rôle (les fiches médecin et patient sont bien reliées) ; un mauvais mot de passe renvoie 401. Les routes stock et matériel de `main` fonctionnent sur ce schéma (lots, mouvements, entrée, sortie refusée au-delà du stock, changement d'état du matériel) sans erreur SQL.
 
 ## À savoir
 
-- Les comptes de `data_test.sql` ont de faux mots de passe (`HASH_TEST_...`) : ils servent aux relations de la base, pas à se connecter. Pour se connecter, créer un compte par l'inscription puis l'activer avec un administrateur.
-- La connexion (`/api/auth/register`, `/api/auth/login`) n'a pas été rejouée dans cette vérification.
+- Les comptes de `data_test.sql` ne permettent pas de se connecter tant que `scripts/creer-comptes-test.mjs` n'a pas été lancé (voir « Comptes de test »).
