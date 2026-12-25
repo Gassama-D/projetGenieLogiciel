@@ -7,6 +7,10 @@
  */
 globalThis.__CLINIC_API_URL__ = 'https://globe-described-ross-computing.trycloudflare.com/api';
 
-// Sur le lien de recette partagé, les pages médicales doivent exercer les
-// vraies routes backend. Le mode démo reste disponible en local si nécessaire.
-try { globalThis.localStorage?.setItem('clinicApi', '1'); } catch { /* stockage indisponible */ }
+// Sur le lien Netlify de recette, les pages médicales doivent exercer les
+// vraies routes backend. En local, la présentation peut conserver le mode
+// démonstration ; le mode API reste activable manuellement si nécessaire.
+try {
+  const hostname = globalThis.location?.hostname || '';
+  if (hostname.endsWith('netlify.app')) globalThis.localStorage?.setItem('clinicApi', '1');
+} catch { /* stockage ou location indisponible */ }

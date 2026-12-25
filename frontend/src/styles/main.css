@@ -1,7 +1,7 @@
 :root { font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #15334a; background: #f4f8fb; --blue: #12467a; --blue-dark: #0a2f54; --green: #15957b; --green-light: #d8f0eb; --line: #dce8ef; --muted: #6b7d8a; --shadow: 0 1rem 2.5rem rgba(21, 51, 74, .08); }
-html { width: 100%; max-width: 100%; overflow-x: hidden; -webkit-text-size-adjust: 100%; }
+html { width: 100%; max-width: 100%; overflow-x: clip; -webkit-text-size-adjust: 100%; }
 * { box-sizing: border-box; }
-body { width: 100%; max-width: 100%; margin: 0; min-width: 320px; background: radial-gradient(circle at 10% 0%, #e8f5f3 0, transparent 30%), #f4f8fb; overflow-x: hidden; }
+body { width: 100%; max-width: 100%; margin: 0; min-width: 320px; background: radial-gradient(circle at 10% 0%, #e8f5f3 0, transparent 30%), #f4f8fb; overflow-x: clip; }
 button, input { font: inherit; }
 button, a, input { -webkit-tap-highlight-color: transparent; }
 button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid rgba(21,149,123,.35); outline-offset: 2px; }
@@ -24,7 +24,7 @@ input { width: 100%; border: 1px solid var(--line); border-radius: .6rem; paddin
 .button-primary:hover { background: var(--blue-dark); box-shadow: 0 .5rem 1rem rgba(18,70,122,.22); transform: translateY(-1px); }
 .form-error { min-height: 1.25rem; color: #bb3e3e; }
 .app-shell { min-height: 100vh; display: grid; grid-template-columns: 250px 1fr; }
-.sidebar { position: sticky; top: 0; height: 100vh; max-height: 100vh; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.35) transparent; padding: 1.5rem 1rem; background: linear-gradient(180deg, #0b3156, #12467a); color: white; display: flex; flex-direction: column; gap: 2rem; }
+.sidebar { position: sticky; top: 0; align-self: start; height: 100vh; max-height: 100vh; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.35) transparent; padding: 1.5rem 1rem; background: linear-gradient(180deg, #0b3156, #12467a); color: white; display: flex; flex-direction: column; gap: 2rem; }
 .main-nav { display: grid; gap: .35rem; }
 .nav-group { display: grid; gap: .25rem; }
 .nav-group summary { list-style: none; }
