@@ -5,7 +5,7 @@ import { normaliserRole, requirePermission } from '../../backend/src/middlewares
 function execute(role, permission) {
   const response = { statusCode: null, body: null, status(code) { this.statusCode = code; return this; }, json(value) { this.body = value; } };
   let nextCalled = false;
-  requirePermission(permission)({ headers: { 'x-user-role': role } }, response, () => { nextCalled = true; });
+  requirePermission(permission)({ user: role ? { role } : undefined, headers: { 'x-user-role': role } }, response, () => { nextCalled = true; });
   return { response, nextCalled };
 }
 
@@ -18,8 +18,16 @@ test('normalise les anciens alias de rôle', () => {
 test('refuse une route médicale sans rôle', () => {
   const { response, nextCalled } = execute('', 'patients.read');
   assert.equal(nextCalled, false);
-  assert.equal(response.statusCode, 403);
-  assert.deepEqual(response.body, { message: 'Permission insuffisante.' });
+  assert.equal(response.statusCode, 401);
+  assert.deepEqual(response.body, { message: 'Authentification requise.' });
+});
+
+test('ignore un rôle forgé dans x-user-role sans session', () => {
+  const response = { statusCode: null, body: null, status(code) { this.statusCode = code; return this; }, json(value) { this.body = value; } };
+  let nextCalled = false;
+  requirePermission('patients.read')({ headers: { 'x-user-role': 'medecin' } }, response, () => { nextCalled = true; });
+  assert.equal(nextCalled, false);
+  assert.equal(response.statusCode, 401);
 });
 
 test('autorise le médecin à lire les patients', () => {

@@ -66,7 +66,12 @@ export function normaliserRole(role) {
 // Bloque une route si le rôle authentifié ne possède pas la permission demandée.
 export function requirePermission(permission) {
   return (request, response, next) => {
-    const role = normaliserRole(request.user?.role || request.headers['x-user-role']);
+    // Le rôle doit toujours provenir de la session Bearer vérifiée par
+    // authentication.js. Un en-tête client ne constitue jamais une identité.
+    if (!request.user) {
+      return response.status(401).json({ message: 'Authentification requise.' });
+    }
+    const role = normaliserRole(request.user.role);
     if (!rolePermissions[role]?.has(permission)) {
       return response.status(403).json({ message: 'Permission insuffisante.' });
     }
