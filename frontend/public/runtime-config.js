@@ -6,3 +6,7 @@
  * permanent avant la mise en production finale.
  */
 globalThis.__CLINIC_API_URL__ = 'https://affiliate-floppy-unexpected-ampland.trycloudflare.com/api';
+
+// Sur le lien de recette partagé, les pages médicales doivent exercer les
+// vraies routes backend. Le mode démo reste disponible en local si nécessaire.
+try { globalThis.localStorage?.setItem('clinicApi', '1'); } catch { /* stockage indisponible */ }
