@@ -1,7 +1,10 @@
-// Utilise le même nom d'hôte que la page : localhost en local, ou l'adresse
-// réseau du poste lorsque l'équipe teste depuis un autre ordinateur.
+// L'adresse peut être fournie par `public/runtime-config.js` pour les tests
+// distants. En local, on conserve automatiquement l'API du poste courant.
+// Cette séparation évite de modifier le code métier lorsqu'on change de cible.
 const API_HOST = window.location.hostname || 'localhost';
-const API_URL = `${window.location.protocol}//${API_HOST}:3000/api`;
+const API_URL = window.__CLINIC_API_URL__
+  || window.localStorage?.getItem('clinicApiUrl')
+  || `${window.location.protocol}//${API_HOST}:3000/api`;
 
 // Cette fonction appelle une route de l'API et retourne sa réponse JSON.
 export async function apiRequest(path, options = {}) {

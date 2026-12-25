@@ -15,7 +15,11 @@ import { D } from './donnees-demo.js';
 
 const lireStockage = (stock, cle) => { try { return globalThis[stock]?.getItem(cle) ?? null; } catch { return null; } };
 export const apiActive = () => lireStockage('localStorage', 'clinicApi') === '1';
-const base = () => lireStockage('localStorage', 'clinicApiUrl') || 'http://localhost:3000/api';
+// Le fichier runtime-config.js permet de pointer le frontend Netlify vers une
+// API de test sans exposer cette information dans les modules métier.
+const base = () => lireStockage('localStorage', 'clinicApiUrl')
+  || globalThis.__CLINIC_API_URL__
+  || 'http://localhost:3000/api';
 
 // Jeton de connexion : clinicToken, ou token / accessToken / jwt dans l'utilisateur connecté
 const CLES_JETON = ['clinicToken', 'token', 'authToken', 'accessToken', 'jwt'];
