@@ -5,7 +5,7 @@
  * via un tunnel HTTPS. Cette valeur sera remplacée par l'URL du backend
  * permanent avant la mise en production finale.
  */
-globalThis.__CLINIC_API_URL__ = 'https://yeah-rob-twice-petersburg.trycloudflare.com/api';
+globalThis.__CLINIC_API_URL__ = 'https://nevada-liverpool-complement-travelers.trycloudflare.com/api';
 
 // Sur le lien Netlify de recette, les pages médicales doivent exercer les
 // vraies routes backend. En local, la présentation peut conserver le mode
