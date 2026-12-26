@@ -59,7 +59,9 @@ const maj = () => rafraichir(PAGE, contenu());
 // Mode API : on charge patients et rendez-vous, puis on redessine
 function synchro() {
   if (!apiActive() || !peutVoir(PAGE, etat.user)) return;
-  synchroniser(['patients', 'rdv']).then((e) => { maj(); if (e) message(PAGE, e); });
+  const attente = synchroniser(['patients', 'rdv']);
+  maj(); // affiche « Chargement… » tout de suite
+  attente.then((e) => { maj(); if (e) message(PAGE, e); });
 }
 
 export function renderRendezVousPage(user) {

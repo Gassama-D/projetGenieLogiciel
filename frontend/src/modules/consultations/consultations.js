@@ -25,7 +25,9 @@ const maj = () => rafraichir(PAGE, contenu());
 // Mode API : on charge rendez-vous et consultations, puis on redessine
 function synchro() {
   if (!apiActive() || !peutVoir(PAGE, etat.user)) return;
-  synchroniser(['rdv', 'consultations']).then((e) => { maj(); if (e) message(PAGE, e); });
+  const attente = synchroniser(['rdv', 'consultations']);
+  maj(); // affiche « Chargement… » tout de suite
+  attente.then((e) => { maj(); if (e) message(PAGE, e); });
 }
 
 export function renderConsultationsPage(user) {
