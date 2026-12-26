@@ -70,7 +70,7 @@ export async function requete(methode, chemin, corps) {
 }
 
 /* ---------- Lire une liste (plusieurs pages si besoin) ---------- */
-const CLES_LISTE = ['donnees', 'data', 'items', 'resultats', 'rows', 'medecins', 'patients', 'rendez_vous', 'rendezVous', 'consultations', 'ordonnances'];
+const CLES_LISTE = ['donnees', 'data', 'items', 'resultats', 'rows', 'medecins', 'patients', 'rendez_vous', 'rendezVous', 'consultations', 'ordonnances', 'produits'];
 export function extraire(r) {
   if (Array.isArray(r)) return r;
   if (!r || typeof r !== 'object') return [];
@@ -117,6 +117,19 @@ export const depuisConsultation = (x) => ({
   obs: x.observations ?? '', diag: x.diagnostic ?? '', rdv: x.rendez_vous_id ?? x.rdv,
   pat: x.patient_id ?? x.pat, med: x.medecin_id ?? x.med
 });
+// Ordonnance : la LISTE du serveur ne contient pas les lignes (elles viennent de GET /ordonnances/:id)
+export const depuisLigne = (x) => ({ prod: x.produit_id ?? x.prod, qte: Number(x.quantite ?? x.qte) || 0, duree: x.duree ?? '—', des: x.designation ?? '' });
+export const depuisOrdonnance = (x) => ({
+  id: x.id, date: jour(x.date_ordonnance ?? x.date), cons: x.consultation_id ?? x.cons,
+  lignes: Array.isArray(x.lignes) ? x.lignes.map(depuisLigne) : [], detailCharge: Array.isArray(x.lignes),
+  ...(x.delivree !== undefined ? { delivree: Boolean(x.delivree) } : {}) // le serveur renvoie 1 ou 0
+});
+// Produit : le stock disponible vient du serveur (nom du champ selon la route /produits) ; null si on ne le connaît pas
+const CHAMPS_STOCK = ['quantite_disponible', 'stock_disponible', 'quantite_totale', 'stock', 'quantite'];
+export const depuisProduit = (x) => {
+  const champ = CHAMPS_STOCK.find((c) => x[c] !== undefined && x[c] !== null);
+  return { id: x.id, des: x.nom ?? x.designation ?? '', cat: x.categorie ?? '', alerte: x.seuil_alerte ?? 0, stock: champ ? Number(x[champ]) : null };
+};
 export const depuisMedecin = (x) => ({
   id: x.id, mat: x.matricule ?? '', nom: x.nom ?? x.nom_complet ?? '', prenom: x.prenom ?? '', sexe: x.sexe ?? '',
   tel: x.telephone ?? '', adr: x.adresse ?? '', email: x.email ?? '', fonction: 'Médecin',
@@ -128,7 +141,7 @@ let demoVidee = false;
 function viderDemo() { // en mode API, on retire les données de démonstration (une seule fois)
   if (demoVidee) return;
   demoVidee = true;
-  ['patient', 'dossier', 'rdv', 'consult', 'ordo', 'medecin'].forEach((t) => { D[t].length = 0; });
+  ['patient', 'dossier', 'rdv', 'consult', 'ordo', 'medecin', 'produit', 'lot', 'mvt'].forEach((t) => { D[t].length = 0; });
 }
 const remplacer = (table, lignes) => { D[table].length = 0; D[table].push(...lignes); };
 // Un patient ou un médecin connu seulement par les champs à plat d'un rendez-vous / d'une consultation
@@ -151,7 +164,9 @@ const RECUPERER = {
   medecins: async () => extraire(await requete('GET', '/medecins')),
   patients: () => toutes('/patients'),
   rdv: () => toutes('/rendez-vous'),
-  consultations: () => toutes('/consultations')
+  consultations: () => toutes('/consultations'),
+  ordonnances: () => toutes('/ordonnances'),
+  produits: async () => extraire(await requete('GET', '/produits'))
 };
 const APPLIQUER = {
   medecins: (l) => remplacer('medecin', l.map(depuisMedecin)),
@@ -160,9 +175,36 @@ const APPLIQUER = {
     remplacer('dossier', l.map((x) => ({ id: x.id, pat: x.id, date: jour(x.date_ouverture ?? x.date_creation ?? x.created_at), gs: x.groupe_sanguin ?? '' })));
   },
   rdv: (l) => { remplacer('rdv', l.map(depuisRdv)); deduire(l); },
-  consultations: (l) => { remplacer('consult', l.map(depuisConsultation)); deduire(l); }
+  consultations: (l) => { remplacer('consult', l.map(depuisConsultation)); deduire(l); },
+  ordonnances: (l) => {
+    remplacer('ordo', l.map(depuisOrdonnance)); deduire(l);
+    // le pharmacien n'a pas accès aux consultations : on en déduit une fiche minimale (sans diagnostic) pour afficher patient et prescripteur
+    for (const x of l) {
+      if (x.consultation_id && !D.consult.some((c) => c.id == x.consultation_id)) {
+        D.consult.push({ id: x.consultation_id, date: jour(x.date_ordonnance), motif: '', obs: '', diag: '', rdv: null, pat: x.patient_id, med: x.medecin_id });
+      }
+    }
+  },
+  produits: (l) => {
+    const produits = l.map(depuisProduit);
+    remplacer('produit', produits);
+    // un lot fictif par produit, juste pour que la page puisse afficher le stock disponible
+    remplacer('lot', produits.filter((p) => p.stock !== null).map((p) => ({ id: p.id, prod: p.id, per: '2999-12-31', qte: p.stock })));
+  }
 };
 const CHARGEURS = Object.fromEntries(Object.keys(RECUPERER).map((nom) => [nom, async () => APPLIQUER[nom](await RECUPERER[nom]())]));
+
+// Les lignes d'une ordonnance (GET /ordonnances/:id), rangées dans D.ordo
+export async function chargerOrdonnance(id) {
+  const x = un(await requete('GET', `/ordonnances/${id}`));
+  const o = D.ordo.find((r) => r.id == id);
+  if (o && x) {
+    const m = depuisOrdonnance(x);
+    o.lignes = m.lignes; o.detailCharge = true;
+    if (m.delivree !== undefined) o.delivree = m.delivree;
+  }
+  return o;
+}
 
 // Les pages affichent « Chargement… » tant qu'une synchronisation est en cours
 let enCours = 0;
@@ -215,6 +257,14 @@ export const ecrire = {
   },
   async valider() { throw Error(INDISPONIBLE); },
   async refuser() { throw Error(INDISPONIBLE); },
+  // Ordonnance : au moins une ligne, 50 au plus ; quantité entière de 1 à 1000 (règles du serveur)
+  async ordonnance(o) {
+    const lignes = [{ produit_id: o.prod, quantite: Number(o.qte), duree: o.duree || null }];
+    if (o.prod2) lignes.push({ produit_id: o.prod2, quantite: Number(o.qte2) || 1, duree: o.duree2 || null });
+    return requete('POST', '/ordonnances', { consultation_id: o.cons, lignes });
+  },
+  // Délivrance : le serveur fait lui-même toutes les sorties de stock, en une seule opération « tout ou rien »
+  delivrer: (id) => requete('POST', `/ordonnances/${id}/delivrer`),
   // la date de la consultation est mise par le serveur : on ne l'envoie pas
   consultation: (o) => requete('POST', '/consultations', {
     rendez_vous_id: o.rdv, motif: o.motif, observations: o.obs, diagnostic: o.diag
