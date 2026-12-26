@@ -69,7 +69,10 @@ export function renderLogin() {
               <label for="login">Identifiant</label>
               <input id="login" name="login" autocomplete="username" required aria-describedby="login-error" />
               <label for="password">Mot de passe</label>
-              <input id="password" name="password" type="password" autocomplete="current-password" required aria-describedby="login-error" />
+              <div class="password-field">
+                <input id="password" name="password" type="password" autocomplete="current-password" required aria-describedby="login-error" />
+                <button class="password-toggle" type="button" data-password-toggle="password" aria-pressed="false">Afficher</button>
+              </div>
               <p id="login-error" class="form-error" role="alert"></p>
               <button class="button button-primary" type="submit">Ouvrir mon espace <span aria-hidden="true">→</span></button>
             </form>
@@ -94,7 +97,10 @@ export function renderLogin() {
               <label for="register-login">Identifiant souhaité</label>
               <input id="register-login" name="login" autocomplete="username" minlength="3" required />
               <label for="register-password">Mot de passe</label>
-              <input id="register-password" name="password" type="password" autocomplete="new-password" minlength="8" required />
+              <div class="password-field">
+                <input id="register-password" name="password" type="password" autocomplete="new-password" minlength="8" required />
+                <button class="password-toggle" type="button" data-password-toggle="register-password" aria-pressed="false">Afficher</button>
+              </div>
               <label for="register-role">Profil souhaité</label>
               <select id="register-role" name="role" required>
                 <option value="">Choisir un profil</option>
@@ -145,6 +151,18 @@ export function bindLogin(render) {
 
   document.querySelectorAll('[data-auth-view]').forEach((button) => {
     button.addEventListener('click', () => afficherPanneau(button.dataset.authView));
+  });
+
+  // Rend le contrôle du mot de passe explicite sans jamais modifier sa valeur.
+  document.querySelectorAll('[data-password-toggle]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const input = document.querySelector(`#${button.dataset.passwordToggle}`);
+      if (!input) return;
+      const visible = input.type === 'text';
+      input.type = visible ? 'password' : 'text';
+      button.textContent = visible ? 'Afficher' : 'Masquer';
+      button.setAttribute('aria-pressed', String(!visible));
+    });
   });
 
   window.addEventListener('popstate', () => {
