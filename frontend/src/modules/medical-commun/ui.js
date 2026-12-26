@@ -29,13 +29,14 @@ export const onglets = (liste, actif) =>
     `<button class="${i === actif ? 'on' : ''}" data-act="onglet" data-tab="${i}">${E(t)}</button>`).join('')}</div>`;
 
 // Tableau : cols = [[titre, fonction(ligne) -> html]] ; actions = fonction(ligne) -> html ou null
-export function tableau({ cols, lignes, actions }) {
+export function tableau({ cols, lignes, actions, tableClass = '', rowClickable = true }) {
   const entete = cols.map((c) => `<th>${E(c[0])}</th>`).join('') + (actions ? '<th>Actions</th>' : '');
   const corps = lignes.map((r) =>
-    `<tr class="cl" data-act="detail" data-id="${r.id}">` +
+    `<tr${rowClickable ? ` class="cl" data-act="detail" data-id="${r.id}"` : ''}>` +
     cols.map((c) => `<td data-l="${E(c[0])}">${c[1](r)}</td>`).join('') +
     (actions ? `<td data-noclick>${actions(r)}</td>` : '') + '</tr>').join('');
-  return `<div class="tw"><table class="rt"><tr>${entete}</tr>${corps}</table>` +
+  const classe = tableClass ? ` ${E(tableClass)}` : '';
+  return `<div class="tw${classe}"><table class="rt${classe}"><tr>${entete}</tr>${corps}</table>` +
     `${lignes.length ? '' : '<div class="empty">Aucun enregistrement.</div>'}</div>`;
 }
 
@@ -107,7 +108,23 @@ export function lireChamps(racine, liste) {
     const el = racine.querySelector(`[data-f="${f.n}"]`);
     if (!el) continue;
     let v = el.value;
-    if (!v && f.req !== false) { el.style.borderColor = 'var(--ba)'; manque = true; continue; }
+    el.removeAttribute('aria-invalid');
+    el.style.borderColor = '';
+    if (!v && f.req !== false) {
+      el.style.borderColor = 'var(--ba)';
+      el.setAttribute('aria-invalid', 'true');
+      manque = true;
+      continue;
+    }
+    // Les adresses du personnel suivent le format retenu par la clinique :
+    // une boîte simple, suivie obligatoirement du domaine Gmail.
+    if (f.t === 'email' && v && !/^[a-z0-9]+(?:[._-][a-z0-9]+)*@gmail\.com$/i.test(v)) {
+      el.style.borderColor = 'var(--ba)';
+      el.setAttribute('aria-invalid', 'true');
+      el.title = 'Saisissez une adresse au format nom@gmail.com';
+      manque = true;
+      continue;
+    }
     if (f.t === 'number' || f.num) v = Number(v);
     o[f.n] = v;
   }

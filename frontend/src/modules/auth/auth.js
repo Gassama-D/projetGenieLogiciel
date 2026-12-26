@@ -62,14 +62,17 @@ export function renderLogin() {
                 <p class="auth-eyebrow">Bon retour</p>
                 <h2>Se connecter</h2>
               </div>
-              <button class="auth-panel-close" type="button" data-auth-view="home" aria-label="Fermer">×</button>
+              <button class="auth-panel-close" type="button" data-auth-view="home" aria-label="Retour à l'accueil"><span aria-hidden="true">←</span><span>Accueil</span></button>
             </div>
             <p class="muted">Votre compte existe déjà ? Entrez vos identifiants pour retrouver l'espace associé à votre rôle.</p>
             <form id="login-form" novalidate>
               <label for="login">Identifiant</label>
               <input id="login" name="login" autocomplete="username" required aria-describedby="login-error" />
               <label for="password">Mot de passe</label>
-              <input id="password" name="password" type="password" autocomplete="current-password" required aria-describedby="login-error" />
+              <div class="password-field">
+                <input id="password" name="password" type="password" autocomplete="current-password" required aria-describedby="login-error" />
+                <button class="password-toggle" type="button" data-password-toggle="password" aria-pressed="false">Afficher</button>
+              </div>
               <p id="login-error" class="form-error" role="alert"></p>
               <button class="button button-primary" type="submit">Ouvrir mon espace <span aria-hidden="true">→</span></button>
             </form>
@@ -85,7 +88,7 @@ export function renderLogin() {
                 <p class="auth-eyebrow">Nouvel accès</p>
                 <h2>Créer un compte</h2>
               </div>
-              <button class="auth-panel-close" type="button" data-auth-view="home" aria-label="Fermer">×</button>
+              <button class="auth-panel-close" type="button" data-auth-view="home" aria-label="Retour à l'accueil"><span aria-hidden="true">←</span><span>Accueil</span></button>
             </div>
             <p class="muted">La création de compte est une demande d'accès. L'administrateur vérifie votre profil avant l'activation.</p>
             <form id="register-form" novalidate>
@@ -94,7 +97,10 @@ export function renderLogin() {
               <label for="register-login">Identifiant souhaité</label>
               <input id="register-login" name="login" autocomplete="username" minlength="3" required />
               <label for="register-password">Mot de passe</label>
-              <input id="register-password" name="password" type="password" autocomplete="new-password" minlength="8" required />
+              <div class="password-field">
+                <input id="register-password" name="password" type="password" autocomplete="new-password" minlength="8" required />
+                <button class="password-toggle" type="button" data-password-toggle="register-password" aria-pressed="false">Afficher</button>
+              </div>
               <label for="register-role">Profil souhaité</label>
               <select id="register-role" name="role" required>
                 <option value="">Choisir un profil</option>
@@ -121,16 +127,48 @@ export function bindLogin(render) {
   const form = document.querySelector('#login-form');
 
   // Affiche le panneau demandé sans recharger l'écran d'accueil.
-  const afficherPanneau = (nom) => {
+  const afficherPanneau = (nom, mettreAJourHistorique = true) => {
+    const vue = ['login', 'register'].includes(nom) ? nom : 'home';
     document.querySelectorAll('[data-auth-panel]').forEach((panel) => {
-      panel.hidden = panel.dataset.authPanel !== nom;
+      panel.hidden = panel.dataset.authPanel !== vue;
     });
-    document.querySelector('.auth-layout')?.classList.toggle('auth-panel-open', nom !== 'home');
+    document.querySelector('.auth-layout')?.classList.toggle('auth-panel-open', vue !== 'home');
+
+    // L'écran d'accès possède sa propre URL : le bouton précédent du navigateur
+    // permet ainsi de revenir naturellement à l'accueil.
+    if (mettreAJourHistorique) {
+      if (vue === 'home' && window.location.hash) {
+        window.history.pushState({}, '', window.location.pathname + window.location.search);
+      } else if (vue !== 'home' && window.location.hash !== `#${vue}`) {
+        window.history.pushState({}, '', `#${vue}`);
+      }
+    }
+
+    if (vue !== 'home') {
+      requestAnimationFrame(() => document.querySelector(`[data-auth-panel="${vue}"] input`)?.focus());
+    }
   };
 
   document.querySelectorAll('[data-auth-view]').forEach((button) => {
     button.addEventListener('click', () => afficherPanneau(button.dataset.authView));
   });
+
+  // Rend le contrôle du mot de passe explicite sans jamais modifier sa valeur.
+  document.querySelectorAll('[data-password-toggle]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const input = document.querySelector(`#${button.dataset.passwordToggle}`);
+      if (!input) return;
+      const visible = input.type === 'text';
+      input.type = visible ? 'password' : 'text';
+      button.textContent = visible ? 'Afficher' : 'Masquer';
+      button.setAttribute('aria-pressed', String(!visible));
+    });
+  });
+
+  window.addEventListener('popstate', () => {
+    afficherPanneau(window.location.hash.replace('#', ''), false);
+  });
+  afficherPanneau(window.location.hash.replace('#', ''), false);
 
   // La demande de compte est enregistrée en base puis attend la validation de l'administrateur.
   document.querySelector('#register-form')?.addEventListener('submit', async (event) => {
@@ -184,6 +222,7 @@ export function bindLogin(render) {
       });
       sessionStorage.setItem('clinicToken', resultat.token);
       sessionStorage.setItem('clinicUser', JSON.stringify(resultat.user));
+      window.history.replaceState({}, '', window.location.pathname + window.location.search);
       render();
     } catch (requestError) {
       error.textContent = requestError.message;

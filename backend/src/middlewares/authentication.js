@@ -17,8 +17,11 @@ export function attachDevelopmentIdentity(request, _response, next) {
     }
   }
 
-  // Les en-têtes restent disponibles pour les tests locaux, jamais en production.
-  if (process.env.NODE_ENV === 'production') return next();
+  // Les en-têtes simulés sont réservés aux tests explicites. Ils ne doivent
+  // jamais être activés simplement parce que NODE_ENV est absent ou mal écrit.
+  const modeTest = process.env.NODE_ENV !== 'production'
+    && (process.env.NODE_ENV === 'test' || process.env.AUTH_TEST_MODE === 'true');
+  if (!modeTest) return next();
   const role = request.headers['x-user-role'];
   if (role) {
     const numberHeader = (name) => {
@@ -33,5 +36,12 @@ export function attachDevelopmentIdentity(request, _response, next) {
       patientId: numberHeader('x-patient-id'),
     };
   }
+  return next();
+}
+
+// Les routes qui ne portent pas encore une permission fine doivent au moins
+// refuser explicitement les requêtes anonymes.
+export function requireAuthenticated(request, response, next) {
+  if (!request.user) return response.status(401).json({ message: 'Authentification requise.' });
   return next();
 }

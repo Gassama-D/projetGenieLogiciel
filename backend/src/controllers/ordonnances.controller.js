@@ -19,16 +19,9 @@ function utilisateurConnecte(request) {
   return request.user?.id ?? null;
 }
 
-// Portée d'accès issue de la session : un médecin ne voit que ses propres ordonnances.
-// Un compte médecin sans fiche liée reçoit -1, qui ne correspond à rien.
-function portee(request) {
-  if (request.user?.role === 'Médecin') return { medecinId: request.user.medecinId ?? -1 };
-  return {};
-}
-
 export async function lister(request, response) {
   try {
-    response.json(await ordonnancesService.listerOrdonnances(request.query, portee(request)));
+    response.json(await ordonnancesService.listerOrdonnances(request.query, request.user || {}));
   } catch (erreur) {
     repondreErreur(response, erreur);
   }
@@ -38,7 +31,7 @@ export async function obtenir(request, response) {
   const id = lireId(request);
   if (!id) return response.status(400).json({ message: 'Identifiant invalide.' });
   try {
-    return response.json(await ordonnancesService.obtenirOrdonnance(id, portee(request)));
+    return response.json(await ordonnancesService.obtenirOrdonnance(id, request.user || {}));
   } catch (erreur) {
     return repondreErreur(response, erreur);
   }
@@ -48,7 +41,7 @@ export async function creer(request, response) {
   const { erreurs, donnees } = validerOrdonnance(request.body);
   if (erreurs.length > 0) return response.status(400).json({ message: 'Données invalides.', details: erreurs });
   try {
-    const ordonnance = await ordonnancesService.creerOrdonnance(donnees, utilisateurConnecte(request), portee(request));
+    const ordonnance = await ordonnancesService.creerOrdonnance(donnees, utilisateurConnecte(request), request.user || {});
     return response.status(201).json(ordonnance);
   } catch (erreur) {
     return repondreErreur(response, erreur);

@@ -1,6 +1,7 @@
 // personnel.js — page « Personnel » : médecins et services (cahier 7.3)
 import { contexte, peutVoir, peutEcrire } from '../medical-commun/acces.js';
-import {coque, E, bouton, barre, onglets, tableau, filtrer, kv, enveloppe, accesRefuse, ouvrir, fermer, champs, lireChamps, enregistrer, rafraichir } from '../medical-commun/ui.js';
+import { coque, E, bouton, barre, onglets, tableau, filtrer, kv, enveloppe, accesRefuse, ouvrir, fermer, champs, lireChamps, enregistrer, rafraichir } from '../medical-commun/ui.js';
+import { bandeauApi } from '../../services/api-medical.js';
 import { D, dt, trouver, nomMedecin, creerMedecin, modifierMedecin, creerService, journaliser } from '../../services/donnees-demo.js';
 
 const PAGE = 'personnel';
@@ -18,7 +19,7 @@ const COLS_SERV = [
 const CHAMPS_MED = () => [
   { n: 'nom', l: 'Nom' }, { n: 'prenom', l: 'Prénom' },
   { n: 'sexe', l: 'Sexe', t: 'select', o: [['F', 'Féminin'], ['M', 'Masculin']] },
-  { n: 'tel', l: 'Téléphone' }, { n: 'adr', l: 'Adresse' }, { n: 'email', l: 'Email' },
+  { n: 'tel', l: 'Téléphone' }, { n: 'adr', l: 'Adresse' }, { n: 'email', l: 'Email', t: 'email' },
   { n: 'spe', l: 'Spécialité' }, { n: 'emb', l: 'Date d’embauche', t: 'date' },
   { n: 'sv', l: 'Service d’affectation', t: 'select', num: true, o: D.service.map((s) => [s.id, s.nom]) }
 ];
@@ -29,14 +30,20 @@ function contenu() {
   const med = etat.tab === 0;
   const cols = med ? COLS_MED : COLS_SERV;
   const lignes = filtrer(cols, med ? D.medecin : D.service, etat.q);
-  return onglets(['Médecins', 'Services'], etat.tab) + barre({ q: etat.q, ecrire }) +
-    tableau({ cols, lignes, actions: ecrire && med ? (m) => bouton('Modifier', 'modifier', m.id) : null });
+  return bandeauApi() + onglets(['Médecins', 'Services'], etat.tab) + barre({ q: etat.q, ecrire }) +
+    tableau({
+      cols,
+      lignes,
+      tableClass: med ? 'personnel-table' : 'services-table',
+      rowClickable: !med,
+      actions: ecrire && med ? (m) => bouton('Modifier', 'modifier', m.id) : null,
+    });
 }
 const maj = () => rafraichir(PAGE, contenu());
 
 export function renderPersonnelPage(user) {
   etat.user = user; etat.q = ''; etat.tab = 0;
-    return coque(user, PAGE, 'Personnel', enveloppe(PAGE, peutVoir(PAGE, user) ? contenu() : accesRefuse()));
+  return coque(user, PAGE, 'Personnel', enveloppe(PAGE, peutVoir(PAGE, user) ? contenu() : accesRefuse()));
 }
 
 function detail(id) {

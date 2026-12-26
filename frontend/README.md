@@ -6,10 +6,24 @@ Chaque module doit regrouper son affichage, ses appels de service et ses règles
 
 ## Partie coordination
 
-Le socle frontend contient déjà la connexion de démonstration, le tableau de bord,
+Le socle frontend contient déjà l'écran de connexion, le tableau de bord,
 la gestion visuelle des utilisateurs et le journal des opérations. Les menus sont
 filtrés selon le rôle connecté afin que chaque profil ne voie que ses espaces.
 
-Pour tester localement, ouvrez `public/index.html` avec Live Preview puis utilisez
-`admin / demo1234` (ou `medecin / demo1234`, `reception / demo1234`, `finance / demo1234`). Les données
-affichées sont temporaires et seront remplacées par les réponses de l'API.
+Pour tester localement, ouvrez `public/index.html` avec Live Preview. La connexion
+doit utiliser un compte réel créé par l'API et activé par un administrateur ; aucun
+identifiant de démonstration n'est affiché ni fourni dans le frontend.
+
+## Tests automatisés
+
+Depuis ce dossier :
+
+```bash
+npm install
+npm test
+```
+
+Les tests utilisent `jsdom` et un faux serveur afin de vérifier les parcours
+médicaux sans modifier la base de données. Le mode API du navigateur peut être
+activé ponctuellement avec `localStorage.setItem('clinicApi', '1')` dans la
+console, le temps de vérifier la communication avec le backend.

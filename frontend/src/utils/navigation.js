@@ -1,7 +1,7 @@
 // Décrit les écrans accessibles à chaque rôle de l'application.
 // Cette règle reste alignée avec la matrice métier du cahier des charges.
 const navigationItems = [
-  { page: 'dashboard', label: 'Tableau de bord', roles: ['all'] },
+  { page: 'dashboard', label: 'Tableau de bord', roles: ['all'], hiddenRoles: ['Personnel d’accueil', 'Réception'] },
   { page: 'utilisateurs', label: 'Utilisateurs', roles: ['Administrateur'] },
   { page: 'journal', label: 'Journal', roles: ['Directeur général', 'Administrateur'] },
   { page: 'patients', label: 'Patients', roles: ['Directeur général', 'Médecin', 'Réception', 'Personnel d’accueil'] },
@@ -26,7 +26,7 @@ const navigationItems = [
 // Construit le menu uniquement avec les entrées autorisées pour le rôle courant.
 export function renderNavigation(currentPage, role) {
   return navigationItems
-    .filter((item) => item.roles.includes('all') || item.roles.includes(role))
+    .filter((item) => !item.hiddenRoles?.includes(role) && (item.roles.includes('all') || item.roles.includes(role)))
     .map((item) => {
       if (!item.children) {
         return `<a class="nav-link ${item.page === currentPage ? 'active' : ''}" href="#${item.page}">${item.label}</a>`;
@@ -48,9 +48,15 @@ export function renderNavigation(currentPage, role) {
 // Vérifie aussi les accès quand une personne saisit directement une URL interne.
 export function canAccessPage(page, role) {
   const item = navigationItems.find((entry) => entry.page === page);
-  if (item) return item.roles.includes('all') || item.roles.includes(role);
+  if (item) return !item.hiddenRoles?.includes(role) && (item.roles.includes('all') || item.roles.includes(role));
 
   const group = navigationItems.find((entry) => entry.children?.some((child) => child.page === page));
   const child = group?.children?.find((entry) => entry.page === page);
   return Boolean(child && (!child.roles || child.roles.includes(role)) && group.roles.includes(role));
+}
+
+// L'accueil commence directement par les patients : son cahier des charges
+// ne prévoit pas de tableau de bord opérationnel.
+export function defaultPageForRole(role) {
+  return ['Personnel d’accueil', 'Réception'].includes(role) ? 'patients' : 'dashboard';
 }

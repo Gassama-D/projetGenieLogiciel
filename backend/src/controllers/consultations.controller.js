@@ -19,16 +19,9 @@ function utilisateurConnecte(request) {
   return request.user?.id ?? null;
 }
 
-// Portée d'accès issue de la session : un médecin ne voit que ses propres consultations.
-// Un compte médecin sans fiche liée reçoit -1, qui ne correspond à rien.
-function portee(request) {
-  if (request.user?.role === 'Médecin') return { medecinId: request.user.medecinId ?? -1 };
-  return {};
-}
-
 export async function lister(request, response) {
   try {
-    response.json(await consultationsService.listerConsultations(request.query, portee(request)));
+    response.json(await consultationsService.listerConsultations(request.query, request.user || {}));
   } catch (erreur) {
     repondreErreur(response, erreur);
   }
@@ -38,7 +31,7 @@ export async function obtenir(request, response) {
   const id = lireId(request);
   if (!id) return response.status(400).json({ message: 'Identifiant invalide.' });
   try {
-    return response.json(await consultationsService.obtenirConsultation(id, portee(request)));
+    return response.json(await consultationsService.obtenirConsultation(id, request.user || {}));
   } catch (erreur) {
     return repondreErreur(response, erreur);
   }
@@ -51,7 +44,7 @@ export async function creer(request, response) {
     const consultation = await consultationsService.creerConsultation(
       donnees,
       utilisateurConnecte(request),
-      portee(request),
+      request.user || {},
     );
     return response.status(201).json(consultation);
   } catch (erreur) {
@@ -66,7 +59,7 @@ export async function modifier(request, response) {
   if (erreurs.length > 0) return response.status(400).json({ message: 'Données invalides.', details: erreurs });
   try {
     return response.json(
-      await consultationsService.modifierConsultation(id, donnees, utilisateurConnecte(request), portee(request)),
+      await consultationsService.modifierConsultation(id, donnees, utilisateurConnecte(request), request.user || {}),
     );
   } catch (erreur) {
     return repondreErreur(response, erreur);

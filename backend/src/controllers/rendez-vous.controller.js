@@ -19,19 +19,9 @@ function utilisateurConnecte(request) {
   return request.user?.id ?? null;
 }
 
-// Portée d'accès issue de la session : un médecin ne voit que ses rendez-vous, un patient que les siens.
-// Un compte médecin ou patient sans fiche liée reçoit -1, qui ne correspond à rien.
-// Les autres profils autorisés (accueil, etc.) ne sont pas restreints.
-function portee(request) {
-  const role = request.user?.role;
-  if (role === 'Médecin') return { medecinId: request.user.medecinId ?? -1 };
-  if (role === 'Patient') return { patientId: request.user.patientId ?? -1 };
-  return {};
-}
-
 export async function lister(request, response) {
   try {
-    response.json(await rendezVousService.listerRendezVous(request.query, portee(request)));
+    response.json(await rendezVousService.listerRendezVous(request.query, request.user || {}));
   } catch (erreur) {
     repondreErreur(response, erreur);
   }
@@ -41,7 +31,7 @@ export async function obtenir(request, response) {
   const id = lireId(request);
   if (!id) return response.status(400).json({ message: 'Identifiant invalide.' });
   try {
-    return response.json(await rendezVousService.obtenirRendezVous(id, portee(request)));
+    return response.json(await rendezVousService.obtenirRendezVous(id, request.user || {}));
   } catch (erreur) {
     return repondreErreur(response, erreur);
   }
@@ -51,7 +41,7 @@ export async function creer(request, response) {
   const { erreurs, donnees } = validerRendezVous(request.body);
   if (erreurs.length > 0) return response.status(400).json({ message: 'Données invalides.', details: erreurs });
   try {
-    const rendezVous = await rendezVousService.creerRendezVous(donnees, utilisateurConnecte(request), portee(request));
+    const rendezVous = await rendezVousService.creerRendezVous(donnees, utilisateurConnecte(request), request.user || {});
     return response.status(201).json(rendezVous);
   } catch (erreur) {
     return repondreErreur(response, erreur);
@@ -65,7 +55,7 @@ export async function modifier(request, response) {
   if (erreurs.length > 0) return response.status(400).json({ message: 'Données invalides.', details: erreurs });
   try {
     return response.json(
-      await rendezVousService.modifierRendezVous(id, donnees, utilisateurConnecte(request), portee(request)),
+      await rendezVousService.modifierRendezVous(id, donnees, utilisateurConnecte(request), request.user || {}),
     );
   } catch (erreur) {
     return repondreErreur(response, erreur);
@@ -77,7 +67,7 @@ export async function confirmer(request, response) {
   if (!id) return response.status(400).json({ message: 'Identifiant invalide.' });
   try {
     return response.json(
-      await rendezVousService.confirmerRendezVous(id, utilisateurConnecte(request), portee(request)),
+      await rendezVousService.confirmerRendezVous(id, utilisateurConnecte(request), request.user || {}),
     );
   } catch (erreur) {
     return repondreErreur(response, erreur);
@@ -95,8 +85,7 @@ export async function annuler(request, response) {
         id,
         donnees.motif_annulation,
         utilisateurConnecte(request),
-        request.user?.role ?? null,
-        portee(request),
+        request.user || {},
       ),
     );
   } catch (erreur) {

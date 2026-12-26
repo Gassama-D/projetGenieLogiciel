@@ -2,7 +2,7 @@
 <html lang="fr">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="description" content="Application de gestion de la clinique médicale" />
     <title>Clinique | Gestion médicale</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
@@ -10,6 +10,8 @@
   </head>
   <body>
     <div id="app"></div>
+    <!-- Configuration d'exécution : doit être chargé avant les modules frontend. -->
+    <script src="./runtime-config.js"></script>
     <script type="module" src="../src/app.js?v=6"></script>
   </body>
 </html>

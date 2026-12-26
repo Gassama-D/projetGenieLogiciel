@@ -17,6 +17,20 @@ function erreurHttp(status, message) {
   return Object.assign(new Error(message), { status });
 }
 
+// Portée d'accès déduite de la session : un médecin ne voit que ses propres ordonnances.
+function porteeDe(utilisateur = {}) {
+  if (utilisateur.role !== 'Médecin') return {};
+  if (!utilisateur.medecinId) throw erreurHttp(403, 'Votre compte médecin n’est pas encore rattaché au personnel.');
+  return { medecinId: Number(utilisateur.medecinId) };
+}
+
+// Contrôle d'accès à l'objet : refuse l'ordonnance d'un autre médecin.
+function verifierAcces(ordonnance, portee) {
+  if (portee.medecinId !== undefined && Number(ordonnance.medecin_id) !== portee.medecinId) {
+    throw erreurHttp(403, 'Cette ordonnance ne fait pas partie de votre périmètre médical.');
+  }
+}
+
 // Date du jour au format AAAA-MM-JJ (heure locale du serveur).
 function dateDuJour() {
   const maintenant = new Date();
@@ -32,18 +46,11 @@ async function journaliser(connexion, utilisateurId, operation) {
   ]);
 }
 
-// Contrôle d'accès à l'objet : un médecin ne consulte que ses propres ordonnances.
-// La portée vient de la session ; une portée vide donne accès à tout.
-function verifierAcces(ordonnance, portee) {
-  if (portee.medecinId !== undefined && ordonnance.medecin_id !== portee.medecinId) {
-    throw erreurHttp(403, 'Cette ordonnance ne vous concerne pas.');
-  }
-}
-
 // Liste paginée, filtrable par patient et par consultation.
 // La portée issue de la session s'ajoute toujours aux filtres demandés dans l'URL.
-export async function listerOrdonnances(requete = {}, portee = {}) {
+export async function listerOrdonnances(requete = {}, utilisateur = {}) {
   const { patient_id: patientId, consultation_id: consultationId, page, limite } = requete;
+  const portee = porteeDe(utilisateur);
   const pageCourante = Math.max(1, Number(page) || 1);
   const taille = Math.min(100, Math.max(1, Number(limite) || 20));
   const conditions = [];
@@ -76,10 +83,10 @@ export async function listerOrdonnances(requete = {}, portee = {}) {
 }
 
 // Retourne une ordonnance avec toutes ses lignes (404 si elle n'existe pas, 403 si elle ne concerne pas l'utilisateur).
-export async function obtenirOrdonnance(id, portee = {}) {
+export async function obtenirOrdonnance(id, utilisateur = {}) {
   const [entetes] = await db.query(`${SELECT_ORDONNANCE} WHERE o.id = ?`, [id]);
   if (entetes.length === 0) throw erreurHttp(404, 'Ordonnance introuvable.');
-  verifierAcces(entetes[0], portee);
+  verifierAcces(entetes[0], porteeDe(utilisateur));
 
   const [lignes] = await db.query(
     'SELECT id, produit_id, designation, duree, quantite FROM lignes_ordonnance WHERE ordonnance_id = ? ORDER BY id',
@@ -89,14 +96,15 @@ export async function obtenirOrdonnance(id, portee = {}) {
 }
 
 // Crée une ordonnance et ses lignes en une seule opération.
-export async function creerOrdonnance(donnees, utilisateurId = null, portee = {}) {
+export async function creerOrdonnance(donnees, utilisateurId = null, utilisateur = {}) {
+  const portee = porteeDe(utilisateur);
   const [consultations] = await db.query('SELECT id, medecin_id FROM consultations WHERE id = ?', [
     donnees.consultation_id,
   ]);
   if (consultations.length === 0) throw erreurHttp(404, 'Consultation introuvable.');
   // Un médecin ne prescrit que sur ses propres consultations.
-  if (portee.medecinId !== undefined && consultations[0].medecin_id !== portee.medecinId) {
-    throw erreurHttp(403, 'Cette consultation ne vous concerne pas.');
+  if (portee.medecinId !== undefined && Number(consultations[0].medecin_id) !== portee.medecinId) {
+    throw erreurHttp(403, 'Vous ne pouvez pas prescrire pour une consultation d’un autre médecin.');
   }
 
   // Tous les produits prescrits doivent exister ; la désignation par défaut est le nom du produit.

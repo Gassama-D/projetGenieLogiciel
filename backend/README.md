@@ -4,7 +4,8 @@ Garder les contrôleurs minces, placer les règles métier dans `services/` et v
 
 ```bash
 npm install
-copy .env.example .env
+# Depuis la racine du dépôt (le modèle .env.example est à cet emplacement)
+copy .env.example backend\.env
 npm run dev
 ```
 

@@ -1,8 +1,11 @@
 import { renderLogin, bindLogin } from './modules/auth/auth.js?v=6';
-import { renderPage } from './modules/dashboard/dashboard.js';
-import { bindFinanceInteractions } from './modules/finance/finance.js';
+import { renderPage, syncDashboardFromApi } from './modules/dashboard/dashboard.js';
+import { syncUsersFromApi } from './modules/utilisateurs/users.js';
+import { syncJournalFromApi } from './modules/journal/journal.js';
+import { bindFinanceInteractions, syncFinanceFromApi } from './modules/finance/finance.js';
 import { syncInventoryFromApi } from './modules/stocks/stock-data.js';
 import { syncMaterielFromApi } from './modules/materiel/materiel-data.js';
+import { defaultPageForRole } from './utils/navigation.js';
 
 const app = document.querySelector('#app');
 let pendingPageScrollTop = null;
@@ -55,7 +58,7 @@ function render() {
   }
 
   // Le hash permet de changer de module sans recharger toute la page.
-  const page = window.location.hash.replace('#', '') || 'dashboard';
+  const page = window.location.hash.replace('#', '') || defaultPageForRole(user.role);
   const renderedPage = document.createElement('div');
   renderedPage.innerHTML = renderPage(user, page);
   const newContent = renderedPage.querySelector('.content');
@@ -70,7 +73,13 @@ function render() {
   }
 
   // Active les recherches et formulaires uniquement quand un écran finance est affiché.
-  if (['facturation', 'paiements'].includes(page)) bindFinanceInteractions();
+  if (['facturation', 'paiements'].includes(page)) {
+    bindFinanceInteractions();
+    syncFinanceFromApi(page);
+  }
+  if (page === 'dashboard' && !['Finance', 'Personnel financier'].includes(user.role)) syncDashboardFromApi();
+  if (page === 'utilisateurs') syncUsersFromApi();
+  if (page === 'journal') syncJournalFromApi();
 
   // La sidebar est recréée après chaque navigation : on restaure son défilement.
   const currentSidebar = document.querySelector('.sidebar');

@@ -7,11 +7,14 @@ export const rolePermissions = {
   Administrateur: new Set([
     'system.backup.read', 'system.backup.create', 'system.backup.restore',
     'personnel.read', 'personnel.create', 'personnel.update', 'produits.read', 'stock.read',
-    'materiel.read', 'materiel.create', 'materiel.update',
+    'materiel.read', 'materiel.create', 'materiel.update', 'journal.read',
   ]),
   Médecin: new Set([
     'patients.read', 'rendezvous.read', 'rendezvous.create', 'rendezvous.update', 'rendezvous.cancel',
     'consultations.read', 'consultations.create', 'consultations.update', 'ordonnances.read', 'ordonnances.create',
+    // Le médecin peut rechercher un produit pour rédiger une ordonnance,
+    // sans obtenir de droit de modification du stock.
+    'produits.read',
   ]),
   Réception: new Set([
     'patients.read', 'patients.create', 'patients.update', 'rendezvous.read', 'rendezvous.create',
@@ -63,7 +66,12 @@ export function normaliserRole(role) {
 // Bloque une route si le rôle authentifié ne possède pas la permission demandée.
 export function requirePermission(permission) {
   return (request, response, next) => {
-    const role = normaliserRole(request.user?.role || request.headers['x-user-role']);
+    // Le rôle doit toujours provenir de la session Bearer vérifiée par
+    // authentication.js. Un en-tête client ne constitue jamais une identité.
+    if (!request.user) {
+      return response.status(401).json({ message: 'Authentification requise.' });
+    }
+    const role = normaliserRole(request.user.role);
     if (!rolePermissions[role]?.has(permission)) {
       return response.status(403).json({ message: 'Permission insuffisante.' });
     }

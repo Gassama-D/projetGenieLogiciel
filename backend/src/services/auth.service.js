@@ -139,6 +139,17 @@ export async function inscrire({ name, login, password, role }) {
       [nomComplet, login.toLowerCase(), motDePasseHash],
     );
     await connexion.query('INSERT INTO utilisateur_roles (utilisateur_id, role_id) VALUES (?, ?)', [resultat.insertId, roleRows[0].id]);
+
+    // Un médecin doit être identifiable par les routes médicales dès que son
+    // compte est activé. La fiche minimale est créée ici, dans la même
+    // transaction, afin d'éviter une liaison manuelle en base de données.
+    if (roleNormalise === 'Médecin') {
+      await connexion.query(
+        'INSERT INTO personnel (utilisateur_id, nom_complet, fonction) VALUES (?, ?, ?)',
+        [resultat.insertId, nomComplet, 'Médecin'],
+      );
+    }
+
     await connexion.commit();
     return { id: resultat.insertId, login: login.toLowerCase(), role: roleNormalise, status: 'pending' };
   } catch (error) {
@@ -175,6 +186,28 @@ export async function activerUtilisateur(id) {
   const [resultat] = await db.query('UPDATE utilisateurs SET actif = TRUE WHERE id = ?', [id]);
   if (!resultat.affectedRows) throw erreur(404, 'Utilisateur introuvable.');
   return { id: Number(id), actif: true };
+}
+
+// Retourne uniquement les informations nécessaires à l'administration des
+// comptes : aucun hash de mot de passe ne quitte jamais le backend.
+export async function listerUtilisateurs() {
+  const [lignes] = await db.query(
+    `SELECT u.id, u.nom_complet, u.login, u.actif, u.created_at,
+            GROUP_CONCAT(r.nom ORDER BY r.nom SEPARATOR ', ') AS roles
+       FROM utilisateurs u
+       LEFT JOIN utilisateur_roles ur ON ur.utilisateur_id = u.id
+       LEFT JOIN roles r ON r.id = ur.role_id
+      GROUP BY u.id, u.nom_complet, u.login, u.actif, u.created_at
+      ORDER BY u.created_at DESC`,
+  );
+  return lignes.map((ligne) => ({
+    id: ligne.id,
+    name: ligne.nom_complet,
+    login: ligne.login,
+    roles: ligne.roles ? ligne.roles.split(', ') : [],
+    status: ligne.actif ? 'Actif' : 'En attente',
+    createdAt: ligne.created_at,
+  }));
 }
 
 export { rolePermissions };

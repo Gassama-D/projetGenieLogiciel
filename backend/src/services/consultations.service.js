@@ -16,6 +16,20 @@ function erreurHttp(status, message) {
   return Object.assign(new Error(message), { status });
 }
 
+// Portée d'accès déduite de la session : un médecin ne consulte que ses propres consultations.
+function porteeDe(utilisateur = {}) {
+  if (utilisateur.role !== 'Médecin') return {};
+  if (!utilisateur.medecinId) throw erreurHttp(403, 'Votre compte médecin n’est pas encore rattaché au personnel.');
+  return { medecinId: Number(utilisateur.medecinId) };
+}
+
+// Contrôle d'accès à l'objet : refuse une consultation d'un autre médecin.
+function verifierAcces(consultation, portee) {
+  if (portee.medecinId !== undefined && Number(consultation.medecin_id) !== portee.medecinId) {
+    throw erreurHttp(403, 'Cette consultation ne fait pas partie de votre périmètre médical.');
+  }
+}
+
 // Ajoute une ligne au journal des opérations.
 // Le contenu médical (observations, diagnostic) n'y est jamais écrit.
 async function journaliser(connexion, utilisateurId, operation) {
@@ -25,18 +39,11 @@ async function journaliser(connexion, utilisateurId, operation) {
   ]);
 }
 
-// Contrôle d'accès à l'objet : un médecin ne consulte que ses propres consultations.
-// La portée vient de la session ; une portée vide donne accès à tout.
-function verifierAcces(consultation, portee) {
-  if (portee.medecinId !== undefined && consultation.medecin_id !== portee.medecinId) {
-    throw erreurHttp(403, 'Cette consultation ne vous concerne pas.');
-  }
-}
-
 // Liste paginée, filtrable par patient et par médecin (historique d'un dossier).
 // La portée issue de la session l'emporte sur les filtres demandés dans l'URL.
-export async function listerConsultations(requete = {}, portee = {}) {
+export async function listerConsultations(requete = {}, utilisateur = {}) {
   const { page, limite } = requete;
+  const portee = porteeDe(utilisateur);
   const patientId = requete.patient_id;
   const medecinId = portee.medecinId ?? requete.medecin_id;
   const pageCourante = Math.max(1, Number(page) || 1);
@@ -64,16 +71,17 @@ export async function listerConsultations(requete = {}, portee = {}) {
 }
 
 // Retourne une consultation (404 si elle n'existe pas, 403 si elle ne concerne pas l'utilisateur).
-export async function obtenirConsultation(id, portee = {}) {
+export async function obtenirConsultation(id, utilisateur = {}) {
   const [lignes] = await db.query(`${SELECT_CONSULTATION} WHERE c.id = ?`, [id]);
   if (lignes.length === 0) throw erreurHttp(404, 'Consultation introuvable.');
-  verifierAcces(lignes[0], portee);
+  verifierAcces(lignes[0], porteeDe(utilisateur));
   return lignes[0];
 }
 
 // Crée une consultation à partir d'un rendez-vous confirmé et déjà arrivé,
 // puis passe ce rendez-vous à « Réalisé ».
-export async function creerConsultation(donnees, utilisateurId = null, portee = {}) {
+export async function creerConsultation(donnees, utilisateurId = null, utilisateur = {}) {
+  const portee = porteeDe(utilisateur);
   const [rendezVous] = await db.query(
     `SELECT id, patient_id, medecin_id, statut, motif,
             DATE_FORMAT(date_rendez_vous, '%Y-%m-%d') AS date_rendez_vous,
@@ -85,8 +93,8 @@ export async function creerConsultation(donnees, utilisateurId = null, portee = 
 
   const rdv = rendezVous[0];
   // Un médecin ne peut faire que la consultation de ses propres rendez-vous.
-  if (portee.medecinId !== undefined && rdv.medecin_id !== portee.medecinId) {
-    throw erreurHttp(403, 'Ce rendez-vous ne concerne pas votre agenda.');
+  if (portee.medecinId !== undefined && Number(rdv.medecin_id) !== portee.medecinId) {
+    throw erreurHttp(403, 'Vous ne pouvez pas créer une consultation pour un autre médecin.');
   }
   if (rdv.statut === 'Réalisé') throw erreurHttp(422, 'Ce rendez-vous a déjà donné lieu à une consultation.');
   if (rdv.statut !== 'Confirmé') {
@@ -142,8 +150,8 @@ export async function creerConsultation(donnees, utilisateurId = null, portee = 
 }
 
 // Modifie les observations et le diagnostic d'une consultation existante.
-export async function modifierConsultation(id, donnees, utilisateurId = null, portee = {}) {
-  await obtenirConsultation(id, portee);
+export async function modifierConsultation(id, donnees, utilisateurId = null, utilisateur = {}) {
+  await obtenirConsultation(id, utilisateur);
   const champs = Object.keys(donnees);
   const affectations = champs.map((champ) => `${champ} = ?`).join(', ');
 

@@ -1,13 +1,21 @@
-const API_URL = 'http://localhost:3000/api';
+// L'adresse peut être fournie par `public/runtime-config.js` pour les tests
+// distants. En local, on conserve automatiquement l'API du poste courant.
+// Cette séparation évite de modifier le code métier lorsqu'on change de cible.
+const browserWindow = globalThis.window ?? globalThis;
+const browserLocation = browserWindow.location ?? { hostname: 'localhost', protocol: 'http:' };
+const API_HOST = browserLocation.hostname || 'localhost';
+const API_URL = globalThis.__CLINIC_API_URL__
+  || globalThis.localStorage?.getItem('clinicApiUrl')
+  || `${browserLocation.protocol}//${API_HOST}:3000/api`;
 
 // Cette fonction appelle une route de l'API et retourne sa réponse JSON.
 export async function apiRequest(path, options = {}) {
-  const token = sessionStorage.getItem('clinicToken');
+  const token = globalThis.sessionStorage?.getItem('clinicToken');
   const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
   if (token && !headers.Authorization) headers.Authorization = `Bearer ${token}`;
   const response = await fetch(`${API_URL}${path}`, {
-    headers,
     ...options,
+    headers,
   });
 
   if (!response.ok) {

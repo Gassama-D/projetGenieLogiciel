@@ -3,8 +3,10 @@ import 'dotenv/config';
 // Cette configuration centralise les variables d'environnement du backend.
 export const env = {
   port: Number(process.env.PORT || 3000),
+  nodeEnv: process.env.NODE_ENV || 'development',
   // La clé de session doit être fournie par l'environnement et ne possède aucun défaut exploitable.
   authSecret: process.env.AUTH_SECRET || process.env.JWT_SECRET || null,
+  corsOrigins: String(process.env.CORS_ORIGINS || '').split(',').map((origin) => origin.trim()).filter(Boolean),
   db: {
     host: process.env.DB_HOST || 'localhost',
     port: Number(process.env.DB_PORT || 3306),
@@ -15,3 +17,17 @@ export const env = {
     allowPublicKeyRetrieval: process.env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL === 'true',
   },
 };
+
+// En production, une clé d'exemple ou une clé JWT historique ne doit jamais
+// permettre de démarrer l'API : elle rendrait les sessions falsifiables.
+export function validateAuthConfiguration({ strict = process.env.NODE_ENV === 'production' } = {}) {
+  const secret = process.env.AUTH_SECRET;
+  const valide = typeof secret === 'string'
+    && secret.length >= 32
+    && !/remplacer|changer_cette_valeur|demo|example/i.test(secret);
+
+  if (!valide && strict) {
+    throw new Error('AUTH_SECRET doit contenir au moins 32 caractères aléatoires avant le démarrage en production.');
+  }
+  return valide;
+}

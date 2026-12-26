@@ -1,0 +1,16 @@
+[build]
+  # Le dossier frontend contient public/ et src/, nécessaires aux imports de l'application.
+  publish = "frontend"
+
+[[redirects]]
+  # La page d'accueil actuelle reste dans frontend/public.
+  from = "/"
+  to = "/public/index.html"
+  status = 200
+
+[[redirects]]
+  # Le script est chargé depuis la racine lorsque l'accueil est réécrit vers /public.
+  from = "/runtime-config.js"
+  to = "/public/runtime-config.js"
+  status = 200
+
