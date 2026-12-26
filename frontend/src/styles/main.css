@@ -19,7 +19,8 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .muted { color: #6b7d8a; }
 label { display: block; margin: 1.2rem 0 .4rem; font-weight: 700; }
 input { width: 100%; border: 1px solid var(--line); border-radius: .6rem; padding: .8rem .9rem; }
-.button { border: 0; border-radius: .6rem; padding: .85rem 1rem; cursor: pointer; font-weight: 700; }
+.button { border: 0; border-radius: .6rem; padding: .85rem 1rem; cursor: pointer; font-weight: 700; transition: transform .18s ease, box-shadow .18s ease, background .18s ease; }
+.button:hover { transform: translateY(-1px); }
 .button-primary { width: 100%; background: var(--blue); color: white; margin-top: 1rem; transition: transform .2s ease, box-shadow .2s ease, background .2s ease; }
 .button-primary:hover { background: var(--blue-dark); box-shadow: 0 .5rem 1rem rgba(18,70,122,.22); transform: translateY(-1px); }
 .form-error { min-height: 1.25rem; color: #bb3e3e; }
@@ -49,7 +50,7 @@ input { width: 100%; border: 1px solid var(--line); border-radius: .6rem; paddin
 .welcome-card p { margin-bottom: 0; opacity: .9; }
 .welcome-icon { font-size: 3rem; opacity: .8; }
 .indicator-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin: 1.25rem 0; }
-.indicator-card, .panel { background: rgba(255,255,255,.92); border: 1px solid var(--line); border-radius: 1rem; padding: 1.25rem; box-shadow: var(--shadow); }
+.indicator-card, .panel { background: rgba(255,255,255,.96); border: 1px solid rgba(210,226,235,.9); border-radius: 1rem; padding: 1.25rem; box-shadow: var(--shadow); }
 .indicator-card { transition: transform .2s ease, box-shadow .2s ease; }
 .indicator-card:hover { transform: translateY(-3px); box-shadow: 0 1.25rem 2.5rem rgba(21, 51, 74, .12); }
 .indicator-card p { margin: 0; color: #6b7d8a; }
@@ -77,12 +78,12 @@ input { width: 100%; border: 1px solid var(--line); border-radius: .6rem; paddin
 .module-placeholder p { max-width: 520px; color: #6b7d8a; }
 .module-icon { display: grid; place-items: center; width: 4rem; height: 4rem; border-radius: 1rem; color: white; background: linear-gradient(135deg, var(--blue), var(--green)); font-size: 2rem; }
 .module-placeholder .button { width: auto; text-decoration: none; }
-.page-intro { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: .5rem 0 1.25rem; padding: 1.25rem 1.4rem; border: 1px solid var(--line); border-radius: 1rem; background: rgba(255,255,255,.7); }
+.page-intro { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: .5rem 0 1.25rem; padding: 1.25rem 1.4rem; border: 1px solid rgba(210,226,235,.9); border-radius: 1rem; background: rgba(255,255,255,.88); box-shadow: 0 .65rem 1.8rem rgba(21,51,74,.05); }
 .page-intro h2 { margin: 0 0 .35rem; font-size: 1.2rem; }
 .page-intro p { margin: 0; color: var(--muted); }
 .button-fit { width: auto; margin-top: 0; white-space: nowrap; }
 .button-secondary { color: var(--blue); background: #e8f0f7; border: 1px solid #cfdeea; }
-.table-panel { padding: 0; overflow: hidden; }
+.table-panel { padding: 0; overflow: hidden; box-shadow: 0 .8rem 2rem rgba(21,51,74,.07); }
 .table-panel .panel-heading { padding: 1.25rem 1.4rem; margin: 0; }
 .count-badge { display: inline-grid; place-items: center; min-width: 1.6rem; height: 1.6rem; margin-left: .35rem; border-radius: 999px; color: var(--blue); background: #e8f0f7; font-size: .78rem; vertical-align: middle; }
 .table-search { width: min(16rem, 45%); padding: .55rem .75rem; border-radius: .55rem; background: #fbfdfe; }
@@ -529,10 +530,20 @@ input { width: 100%; border: 1px solid var(--line); border-radius: .6rem; paddin
 }
 
 @media (max-width: 620px) {
-  .auth-panel-open { padding: .75rem; }
-  .auth-panel-open, .auth-panel-open .auth-shell, .auth-panel-open .auth-panels, .auth-panel-open .auth-panel:not([hidden]) { width: 100%; max-width: 100%; min-width: 0; overflow-x: hidden; }
-  .auth-panel-open .auth-shell { min-height: calc(100svh - 1.5rem); }
-  .auth-panel-open .auth-panel:not([hidden]) { border-radius: 1.15rem; padding: 1.25rem; }
-  .auth-panel-open .auth-panel-heading { grid-template-columns: auto 1fr; }
+  /* Sur téléphone, le formulaire reste une carte lisible avec une marge autour.
+     Il ne doit pas s'étirer jusqu'aux bords ni monopoliser toute la hauteur. */
+  .auth-panel-open { align-items: center; padding: 1rem 1.15rem; }
+  .auth-panel-open, .auth-panel-open .auth-shell, .auth-panel-open .auth-panels { width: 100%; max-width: 31rem; min-width: 0; overflow-x: hidden; }
+  .auth-panel-open .auth-shell { min-height: auto; height: auto; align-content: center; }
+  .auth-panel-open .auth-panel:not([hidden]) { width: 100%; max-height: calc(100svh - 2rem); border-radius: 1.2rem; padding: 1.1rem; }
+  .auth-panel-open .auth-panel-heading { grid-template-columns: auto 1fr; gap: .6rem; margin-bottom: .9rem; padding-bottom: .85rem; }
+  .auth-panel-open .auth-panel-heading h2 { font-size: 1.45rem; }
+  .auth-panel-open .auth-panel-heading .auth-eyebrow { font-size: .68rem; }
+  .auth-panel-open .auth-logo { width: 2.7rem; height: 2.7rem; }
   .auth-panel-open .auth-panel-close { grid-column: 1 / -1; grid-row: 1; justify-self: start; }
+  .auth-panel-open .muted { margin-bottom: .85rem; font-size: .9rem; line-height: 1.45; }
+  .auth-panel-open form label { margin-top: .8rem; }
+  .auth-panel-open form input, .auth-panel-open form select { min-height: 2.75rem; padding: .65rem .75rem; }
+  .auth-panel-open form .button-primary { min-height: 2.9rem; margin-top: 1rem; }
+  .auth-panel-open .auth-info-box { margin-top: .85rem; padding: .65rem .75rem; font-size: .72rem; }
 }
