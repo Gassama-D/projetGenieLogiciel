@@ -83,6 +83,8 @@ for (const [label, viewport] of [['ordinateur', { width: 1280, height: 800 }], [
   page.on('pageerror', (error) => errors.push(error.message));
   // Le CSS Bootstrap vient d'Internet : son absence ne doit pas bloquer le test.
   await page.route(/cdn\.jsdelivr\.net/, (route) => route.abort());
+  // runtime-config.js envoie le site vers le tunnel du chef : on le neutralise pour tester en local.
+  await page.route(/runtime-config\.js/, (route) => route.fulfill({ contentType: 'text/javascript', body: '' }));
   await mockApi(page);
 
   console.log(`\n=== ${label} (${viewport.width} px) ===`);
@@ -90,7 +92,7 @@ for (const [label, viewport] of [['ordinateur', { width: 1280, height: 800 }], [
   await step('un agent de réception ne voit pas la pharmacie', async () => {
     await login(page, 'reception');
     assert.equal(await page.locator('.main-nav a[href="#stocks"], .main-nav a[href="#materiel"], .main-nav a[href="#pharmacie"]').count(), 0);
-    await page.evaluate(() => { window.location.hash = '#stocks'; });
+    await page.evaluate(() => { history.pushState(null, '', '#stocks'); window.dispatchEvent(new PopStateEvent('popstate')); });
     await page.waitForSelector('h1');
     assert.doesNotMatch(await page.locator('h1').innerText(), /Stocks|Pharmacie|Matériel/i, 'accès direct par l’adresse refusé');
     await page.click('[data-action=logout]');
@@ -100,7 +102,7 @@ for (const [label, viewport] of [['ordinateur', { width: 1280, height: 800 }], [
     await login(page, 'pharmacie');
     for (const target of ['pharmacie', 'stocks']) assert.equal(await page.locator(`.main-nav a[href="#${target}"]`).count(), 1, target);
     assert.equal(await page.locator('.main-nav a[href="#materiel"]').count(), 0);
-    await page.evaluate(() => { window.location.hash = '#materiel'; });
+    await page.evaluate(() => { history.pushState(null, '', '#materiel'); window.dispatchEvent(new PopStateEvent('popstate')); });
     await page.waitForSelector('h1');
     assert.doesNotMatch(await page.locator('h1').innerText(), /Matériel/i, 'accès direct à Matériel refusé');
     await page.click('.main-nav a[href="#pharmacie"]');

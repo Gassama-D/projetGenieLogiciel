@@ -138,6 +138,8 @@ for (const [label, viewport] of [['ordinateur', { width: 1280, height: 800 }], [
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.route(/cdn\.jsdelivr\.net/, (route) => route.abort());
+  // runtime-config.js envoie le site vers le tunnel du chef : on le neutralise pour tester en local.
+  await page.route(/runtime-config\.js/, (route) => route.fulfill({ contentType: 'text/javascript', body: '' }));
   const backend = createBackend();
   await page.route(/localhost:3000\/api\//, backend.handler);
   console.log(`\n=== API simulée — ${label} (${viewport.width} px) ===`);
