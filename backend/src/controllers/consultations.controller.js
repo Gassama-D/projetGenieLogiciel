@@ -14,7 +14,7 @@ function lireId(request) {
   return Number.isInteger(id) && id > 0 ? id : null;
 }
 
-// Identifiant de l'utilisateur connecté (fourni plus tard par l'authentification).
+// Identifiant de l'utilisateur connecté (fourni par la session signée).
 function utilisateurConnecte(request) {
   return request.user?.id ?? null;
 }
@@ -41,7 +41,11 @@ export async function creer(request, response) {
   const { erreurs, donnees } = validerConsultation(request.body);
   if (erreurs.length > 0) return response.status(400).json({ message: 'Données invalides.', details: erreurs });
   try {
-    const consultation = await consultationsService.creerConsultation(donnees, utilisateurConnecte(request), request.user || {});
+    const consultation = await consultationsService.creerConsultation(
+      donnees,
+      utilisateurConnecte(request),
+      request.user || {},
+    );
     return response.status(201).json(consultation);
   } catch (erreur) {
     return repondreErreur(response, erreur);
@@ -54,7 +58,9 @@ export async function modifier(request, response) {
   const { erreurs, donnees } = validerConsultation(request.body, { partiel: true });
   if (erreurs.length > 0) return response.status(400).json({ message: 'Données invalides.', details: erreurs });
   try {
-    return response.json(await consultationsService.modifierConsultation(id, donnees, utilisateurConnecte(request), request.user || {}));
+    return response.json(
+      await consultationsService.modifierConsultation(id, donnees, utilisateurConnecte(request), request.user || {}),
+    );
   } catch (erreur) {
     return repondreErreur(response, erreur);
   }

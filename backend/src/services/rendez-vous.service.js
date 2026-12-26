@@ -7,6 +7,8 @@ const SELECT_RDV = `
          DATE_FORMAT(r.date_rendez_vous, '%Y-%m-%d') AS date_rendez_vous,
          TIME_FORMAT(r.heure, '%H:%i') AS heure,
          r.statut, r.motif_annulation, r.annule_par,
+         DATE_FORMAT(r.date_annulation, '%Y-%m-%d %H:%i:%s') AS date_annulation,
+         r.role_annulation, r.rendez_vous_remplace_id,
          p.identifiant AS patient_identifiant, p.nom AS patient_nom, p.prenom AS patient_prenom,
          m.nom_complet AS medecin_nom
   FROM rendez_vous r
@@ -18,20 +20,28 @@ function erreurHttp(status, message) {
   return Object.assign(new Error(message), { status });
 }
 
-// Les rôles patient et médecin sont limités à leur propre périmètre.
-// Cette vérification est faite côté serveur, même si le frontend masque déjà
-// les lignes auxquelles un utilisateur ne devrait pas accéder.
-function verifierPerimetre(rendezVous, utilisateur = {}) {
-  const role = utilisateur.role;
-  if (role === 'Patient') {
-    if (!utilisateur.patientId || Number(rendezVous.patient_id) !== Number(utilisateur.patientId)) {
-      throw erreurHttp(403, 'Ce rendez-vous ne fait pas partie de votre dossier.');
-    }
+// Portée d'accès déduite de la session : un patient ne voit que ses rendez-vous,
+// un médecin que ceux de son planning. Les autres profils autorisés ne sont pas restreints.
+// Cette vérification est faite côté serveur, même si le frontend masque déjà les lignes.
+function porteeDe(utilisateur = {}) {
+  if (utilisateur.role === 'Patient') {
+    if (!utilisateur.patientId) throw erreurHttp(403, 'Votre compte patient n’est pas encore rattaché à un dossier.');
+    return { patientId: Number(utilisateur.patientId) };
   }
-  if (role === 'Médecin') {
-    if (!utilisateur.medecinId || Number(rendezVous.medecin_id) !== Number(utilisateur.medecinId)) {
-      throw erreurHttp(403, 'Ce rendez-vous ne fait pas partie de votre planning.');
-    }
+  if (utilisateur.role === 'Médecin') {
+    if (!utilisateur.medecinId) throw erreurHttp(403, 'Votre compte médecin n’est pas encore rattaché au personnel.');
+    return { medecinId: Number(utilisateur.medecinId) };
+  }
+  return {};
+}
+
+// Contrôle d'accès à l'objet : refuse un rendez-vous qui ne concerne pas l'utilisateur.
+function verifierAcces(rdv, portee) {
+  if (portee.medecinId !== undefined && Number(rdv.medecin_id) !== portee.medecinId) {
+    throw erreurHttp(403, 'Ce rendez-vous ne fait pas partie de votre planning.');
+  }
+  if (portee.patientId !== undefined && Number(rdv.patient_id) !== portee.patientId) {
+    throw erreurHttp(403, 'Ce rendez-vous ne fait pas partie de votre dossier.');
   }
 }
 
@@ -55,31 +65,56 @@ async function verifierMedecin(medecinId) {
   if (lignes.length === 0) throw erreurHttp(404, 'Médecin introuvable.');
 }
 
-// Règle métier : un médecin ne peut pas avoir deux rendez-vous non annulés au même moment.
+// Règles de disponibilité d'une place (même médecin, même date, même heure).
 async function verifierDisponibilite(medecinId, date, heure, ignorerId = 0) {
+  // Un médecin ne peut pas avoir deux rendez-vous non annulés au même moment.
   const [lignes] = await db.query(
     `SELECT id FROM rendez_vous
      WHERE medecin_id = ? AND date_rendez_vous = ? AND heure = ? AND statut <> 'Annulé' AND id <> ?`,
     [medecinId, date, heure, ignorerId],
   );
   if (lignes.length > 0) throw erreurHttp(422, 'Ce médecin a déjà un rendez-vous à cette date et à cette heure.');
+
+  // Une place annulée par un médecin n'est plus réservable, par quiconque.
+  // Une place annulée par la réception ou par le patient reste libre.
+  const [bloquees] = await db.query(
+    `SELECT id FROM rendez_vous
+     WHERE medecin_id = ? AND date_rendez_vous = ? AND heure = ?
+       AND statut = 'Annulé' AND role_annulation = 'Médecin' AND id <> ?`,
+    [medecinId, date, heure, ignorerId],
+  );
+  if (bloquees.length > 0) {
+    throw erreurHttp(422, "Cette place a été annulée par le médecin et n'est plus réservable.");
+  }
+}
+
+// Reprogrammation : le rendez-vous remplacé doit être annulé, du même patient, et jamais déjà remplacé.
+async function verifierRemplacement(donnees) {
+  const [lignes] = await db.query('SELECT id, patient_id, statut FROM rendez_vous WHERE id = ?', [
+    donnees.rendez_vous_remplace_id,
+  ]);
+  if (lignes.length === 0) throw erreurHttp(404, 'Rendez-vous à remplacer introuvable.');
+
+  const ancien = lignes[0];
+  if (ancien.statut !== 'Annulé') throw erreurHttp(422, 'Seul un rendez-vous annulé peut être reprogrammé.');
+  if (Number(ancien.patient_id) !== Number(donnees.patient_id)) {
+    throw erreurHttp(422, 'Le rendez-vous de remplacement doit concerner le même patient.');
+  }
+  const [dejaRemplace] = await db.query('SELECT id FROM rendez_vous WHERE rendez_vous_remplace_id = ?', [ancien.id]);
+  if (dejaRemplace.length > 0) throw erreurHttp(422, 'Ce rendez-vous a déjà été reprogrammé.');
 }
 
 // Liste paginée, filtrable par patient, médecin, date et statut.
-export async function listerRendezVous({ patient_id: patientId, medecin_id: medecinId, date, statut, page, limite }, utilisateur = {}) {
+// La portée issue de la session l'emporte sur les filtres demandés dans l'URL.
+export async function listerRendezVous(requete = {}, utilisateur = {}) {
+  const { date, statut, page, limite } = requete;
+  const portee = porteeDe(utilisateur);
+  const patientId = portee.patientId ?? requete.patient_id;
+  const medecinId = portee.medecinId ?? requete.medecin_id;
   const pageCourante = Math.max(1, Number(page) || 1);
   const taille = Math.min(100, Math.max(1, Number(limite) || 20));
   const conditions = [];
   const params = [];
-
-  if (utilisateur.role === 'Patient') {
-    if (!utilisateur.patientId) throw erreurHttp(403, 'Votre compte patient n’est pas encore rattaché à un dossier.');
-    patientId = utilisateur.patientId;
-  }
-  if (utilisateur.role === 'Médecin') {
-    if (!utilisateur.medecinId) throw erreurHttp(403, 'Votre compte médecin n’est pas encore rattaché au personnel.');
-    medecinId = utilisateur.medecinId;
-  }
 
   if (patientId) {
     conditions.push('r.patient_id = ?');
@@ -108,41 +143,70 @@ export async function listerRendezVous({ patient_id: patientId, medecin_id: mede
   return { rendezVous, pagination: { page: pageCourante, limite: taille, total } };
 }
 
-// Retourne un rendez-vous ou une erreur 404.
+// Retourne un rendez-vous (404 s'il n'existe pas, 403 s'il ne concerne pas l'utilisateur).
 export async function obtenirRendezVous(id, utilisateur = {}) {
   const [lignes] = await db.query(`${SELECT_RDV} WHERE r.id = ?`, [id]);
   if (lignes.length === 0) throw erreurHttp(404, 'Rendez-vous introuvable.');
-  verifierPerimetre(lignes[0], utilisateur);
+  verifierAcces(lignes[0], porteeDe(utilisateur));
   return lignes[0];
 }
 
 // Crée un rendez-vous (statut « Demandé » par défaut) après toutes les vérifications.
 export async function creerRendezVous(donnees, utilisateurId = null, utilisateur = {}) {
-  const donneesSecurisees = { ...donnees };
-  if (utilisateur.role === 'Patient') {
-    if (!utilisateur.patientId) throw erreurHttp(403, 'Votre compte patient n’est pas encore rattaché à un dossier.');
-    donneesSecurisees.patient_id = utilisateur.patientId;
+  const portee = porteeDe(utilisateur);
+  const demande = { ...donnees };
+  // Un patient ne peut réserver que pour lui-même : son dossier remplace tout patient_id envoyé.
+  if (portee.patientId !== undefined) demande.patient_id = portee.patientId;
+  // Un médecin ne crée un rendez-vous que dans son propre planning.
+  if (portee.medecinId !== undefined && Number(demande.medecin_id) !== portee.medecinId) {
+    throw erreurHttp(403, 'Vous ne pouvez créer un rendez-vous que dans votre propre planning.');
   }
-  if (creneauDansLePasse(donneesSecurisees.date_rendez_vous, donneesSecurisees.heure)) {
+
+  if (creneauDansLePasse(demande.date_rendez_vous, demande.heure)) {
     throw erreurHttp(422, 'Le créneau choisi est déjà passé.');
   }
-  await verifierPatient(donneesSecurisees.patient_id);
-  await verifierMedecin(donneesSecurisees.medecin_id);
-  await verifierDisponibilite(donneesSecurisees.medecin_id, donneesSecurisees.date_rendez_vous, donneesSecurisees.heure);
+  await verifierPatient(demande.patient_id);
+  await verifierMedecin(demande.medecin_id);
+  if (demande.rendez_vous_remplace_id) await verifierRemplacement(demande);
+  await verifierDisponibilite(demande.medecin_id, demande.date_rendez_vous, demande.heure);
 
-  const [resultat] = await db.query(
-    'INSERT INTO rendez_vous (patient_id, medecin_id, date_rendez_vous, heure, motif) VALUES (?, ?, ?, ?, ?)',
-    [donneesSecurisees.patient_id, donneesSecurisees.medecin_id, donneesSecurisees.date_rendez_vous, donneesSecurisees.heure, donneesSecurisees.motif ?? null],
-  );
+  let resultat;
+  try {
+    [resultat] = await db.query(
+      `INSERT INTO rendez_vous (patient_id, medecin_id, date_rendez_vous, heure, motif, rendez_vous_remplace_id)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [
+        demande.patient_id,
+        demande.medecin_id,
+        demande.date_rendez_vous,
+        demande.heure,
+        demande.motif ?? null,
+        demande.rendez_vous_remplace_id ?? null,
+      ],
+    );
+  } catch (erreur) {
+    // La base bloque aussi les doublons (erreur MySQL 1062) si deux demandes arrivent en même temps.
+    if (erreur.code === 'ER_DUP_ENTRY') {
+      if (String(erreur.message).includes('rendez_vous_remplace_id')) {
+        throw erreurHttp(422, 'Ce rendez-vous a déjà été reprogrammé.');
+      }
+      throw erreurHttp(422, 'Ce médecin a déjà un rendez-vous à cette date et à cette heure.');
+    }
+    throw erreur;
+  }
   await journaliser(utilisateurId, `Création du rendez-vous n°${resultat.insertId}`);
-  return obtenirRendezVous(resultat.insertId, utilisateur);
+  return obtenirRendezVous(resultat.insertId);
 }
 
-// Modifie le médecin, la date ou l'heure d'un rendez-vous encore actif.
+// Modifie le médecin, la date, l'heure ou le motif d'un rendez-vous encore actif.
 export async function modifierRendezVous(id, donnees, utilisateurId = null, utilisateur = {}) {
+  const portee = porteeDe(utilisateur);
   const actuel = await obtenirRendezVous(id, utilisateur);
   if (!['Demandé', 'Confirmé'].includes(actuel.statut)) {
     throw erreurHttp(422, 'Seul un rendez-vous demandé ou confirmé peut être modifié.');
+  }
+  if (portee.medecinId !== undefined && donnees.medecin_id !== undefined && Number(donnees.medecin_id) !== portee.medecinId) {
+    throw erreurHttp(403, 'Vous ne pouvez pas transférer ce rendez-vous à un autre médecin.');
   }
 
   const medecinId = donnees.medecin_id ?? actuel.medecin_id;
@@ -162,7 +226,7 @@ export async function modifierRendezVous(id, donnees, utilisateurId = null, util
     id,
   ]);
   await journaliser(utilisateurId, `Modification du rendez-vous n°${id}`);
-  return obtenirRendezVous(id, utilisateur);
+  return obtenirRendezVous(id);
 }
 
 // Passe un rendez-vous de « Demandé » à « Confirmé ».
@@ -173,20 +237,76 @@ export async function confirmerRendezVous(id, utilisateurId = null, utilisateur 
   }
   await db.query("UPDATE rendez_vous SET statut = 'Confirmé' WHERE id = ?", [id]);
   await journaliser(utilisateurId, `Confirmation du rendez-vous n°${id}`);
-  return obtenirRendezVous(id, utilisateur);
+  return obtenirRendezVous(id);
 }
 
-// Annule un rendez-vous : il n'est jamais supprimé, son motif et son auteur sont conservés.
+// Annule un rendez-vous : il n'est jamais supprimé, son motif, son auteur, son rôle et sa date sont conservés.
+// Un patient n'annule directement qu'un rendez-vous encore « Demandé » ; un rendez-vous confirmé passe par
+// une demande d'annulation que la réception valide ou refuse.
 export async function annulerRendezVous(id, motif, utilisateurId = null, utilisateur = {}) {
   const actuel = await obtenirRendezVous(id, utilisateur);
   if (['Annulé', 'Réalisé'].includes(actuel.statut)) {
     throw erreurHttp(422, `Un rendez-vous ${actuel.statut.toLowerCase()} ne peut pas être annulé.`);
   }
-    await db.query("UPDATE rendez_vous SET statut = 'Annulé', date_annulation = NOW(), motif_annulation = ?, annule_par = ? WHERE id = ?", [
-    motif,
-    utilisateurId,
-    id,
-  ]);
+  if (utilisateur.role === 'Patient' && actuel.statut !== 'Demandé') {
+    throw erreurHttp(422, "Un rendez-vous confirmé ne s'annule que par une demande d'annulation, validée par la réception.");
+  }
+  await db.query(
+    `UPDATE rendez_vous
+     SET statut = 'Annulé', date_annulation = NOW(), motif_annulation = ?, role_annulation = ?, annule_par = ?
+     WHERE id = ?`,
+    [motif, utilisateur.role ?? null, utilisateurId, id],
+  );
   await journaliser(utilisateurId, `Annulation du rendez-vous n°${id}`);
+  return obtenirRendezVous(id);
+}
+
+// Demande d'annulation d'un patient sur son rendez-vous confirmé : la réception décide ensuite.
+export async function demanderAnnulationRendezVous(id, motif, utilisateurId = null, utilisateur = {}) {
+  if (utilisateur.role !== 'Patient') {
+    throw erreurHttp(422, "Seul un patient peut demander l'annulation : la réception et les médecins annulent directement.");
+  }
+  const actuel = await obtenirRendezVous(id, utilisateur);
+  if (actuel.statut === 'Annulation demandée') {
+    throw erreurHttp(422, "L'annulation de ce rendez-vous a déjà été demandée.");
+  }
+  if (actuel.statut !== 'Confirmé') {
+    throw erreurHttp(422, "Seul un rendez-vous confirmé peut faire l'objet d'une demande d'annulation (un rendez-vous demandé s'annule directement).");
+  }
+  await db.query(
+    `UPDATE rendez_vous
+     SET statut = 'Annulation demandée', motif_annulation = ?, role_annulation = ?, annule_par = ?
+     WHERE id = ?`,
+    [motif, utilisateur.role, utilisateurId, id],
+  );
+  await journaliser(utilisateurId, `Demande d'annulation du rendez-vous n°${id}`);
+  return obtenirRendezVous(id, utilisateur);
+}
+
+// La réception valide la demande : le rendez-vous est annulé (la demande du patient reste tracée).
+export async function validerAnnulationRendezVous(id, utilisateurId = null, utilisateur = {}) {
+  const actuel = await obtenirRendezVous(id, utilisateur);
+  if (actuel.statut !== 'Annulation demandée') {
+    throw erreurHttp(422, "Ce rendez-vous n'a pas de demande d'annulation à valider.");
+  }
+  await db.query("UPDATE rendez_vous SET statut = 'Annulé', date_annulation = NOW() WHERE id = ?", [id]);
+  await journaliser(utilisateurId, `Validation de l'annulation du rendez-vous n°${id}`);
+  return obtenirRendezVous(id, utilisateur);
+}
+
+// La réception refuse la demande : le rendez-vous redevient confirmé et la demande est effacée.
+export async function refuserAnnulationRendezVous(id, motif = '', utilisateurId = null, utilisateur = {}) {
+  const actuel = await obtenirRendezVous(id, utilisateur);
+  if (actuel.statut !== 'Annulation demandée') {
+    throw erreurHttp(422, "Ce rendez-vous n'a pas de demande d'annulation à refuser.");
+  }
+  await db.query(
+    `UPDATE rendez_vous
+     SET statut = 'Confirmé', motif_annulation = NULL, role_annulation = NULL, annule_par = NULL, date_annulation = NULL
+     WHERE id = ?`,
+    [id],
+  );
+  const precision = motif ? ` : ${motif}` : '';
+  await journaliser(utilisateurId, `Refus de l'annulation du rendez-vous n°${id}${precision}`.slice(0, 250));
   return obtenirRendezVous(id, utilisateur);
 }

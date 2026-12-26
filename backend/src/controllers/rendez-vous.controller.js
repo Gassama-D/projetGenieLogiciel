@@ -14,7 +14,7 @@ function lireId(request) {
   return Number.isInteger(id) && id > 0 ? id : null;
 }
 
-// Identifiant de l'utilisateur connecté (fourni plus tard par l'authentification).
+// Identifiant de l'utilisateur connecté (fourni par la session signée).
 function utilisateurConnecte(request) {
   return request.user?.id ?? null;
 }
@@ -54,7 +54,9 @@ export async function modifier(request, response) {
   const { erreurs, donnees } = validerRendezVous(request.body, { partiel: true });
   if (erreurs.length > 0) return response.status(400).json({ message: 'Données invalides.', details: erreurs });
   try {
-    return response.json(await rendezVousService.modifierRendezVous(id, donnees, utilisateurConnecte(request), request.user || {}));
+    return response.json(
+      await rendezVousService.modifierRendezVous(id, donnees, utilisateurConnecte(request), request.user || {}),
+    );
   } catch (erreur) {
     return repondreErreur(response, erreur);
   }
@@ -64,7 +66,9 @@ export async function confirmer(request, response) {
   const id = lireId(request);
   if (!id) return response.status(400).json({ message: 'Identifiant invalide.' });
   try {
-    return response.json(await rendezVousService.confirmerRendezVous(id, utilisateurConnecte(request), request.user || {}));
+    return response.json(
+      await rendezVousService.confirmerRendezVous(id, utilisateurConnecte(request), request.user || {}),
+    );
   } catch (erreur) {
     return repondreErreur(response, erreur);
   }
@@ -77,7 +81,59 @@ export async function annuler(request, response) {
   if (erreurs.length > 0) return response.status(400).json({ message: 'Données invalides.', details: erreurs });
   try {
     return response.json(
-      await rendezVousService.annulerRendezVous(id, donnees.motif_annulation, utilisateurConnecte(request), request.user || {}),
+      await rendezVousService.annulerRendezVous(
+        id,
+        donnees.motif_annulation,
+        utilisateurConnecte(request),
+        request.user || {},
+      ),
+    );
+  } catch (erreur) {
+    return repondreErreur(response, erreur);
+  }
+}
+
+// Un patient demande l'annulation de son rendez-vous confirmé.
+export async function demanderAnnulation(request, response) {
+  const id = lireId(request);
+  if (!id) return response.status(400).json({ message: 'Identifiant invalide.' });
+  const { erreurs, donnees } = validerAnnulation(request.body);
+  if (erreurs.length > 0) return response.status(400).json({ message: 'Données invalides.', details: erreurs });
+  try {
+    return response.json(
+      await rendezVousService.demanderAnnulationRendezVous(
+        id,
+        donnees.motif_annulation,
+        utilisateurConnecte(request),
+        request.user || {},
+      ),
+    );
+  } catch (erreur) {
+    return repondreErreur(response, erreur);
+  }
+}
+
+// La réception valide la demande d'annulation.
+export async function accepterAnnulation(request, response) {
+  const id = lireId(request);
+  if (!id) return response.status(400).json({ message: 'Identifiant invalide.' });
+  try {
+    return response.json(
+      await rendezVousService.validerAnnulationRendezVous(id, utilisateurConnecte(request), request.user || {}),
+    );
+  } catch (erreur) {
+    return repondreErreur(response, erreur);
+  }
+}
+
+// La réception refuse la demande d'annulation (motif de refus facultatif).
+export async function refuserAnnulation(request, response) {
+  const id = lireId(request);
+  if (!id) return response.status(400).json({ message: 'Identifiant invalide.' });
+  const motif = String(request.body?.motif ?? '').trim().slice(0, 200);
+  try {
+    return response.json(
+      await rendezVousService.refuserAnnulationRendezVous(id, motif, utilisateurConnecte(request), request.user || {}),
     );
   } catch (erreur) {
     return repondreErreur(response, erreur);

@@ -14,7 +14,7 @@ function lireId(request) {
   return Number.isInteger(id) && id > 0 ? id : null;
 }
 
-// Identifiant de l'utilisateur connecté (fourni plus tard par l'authentification).
+// Identifiant de l'utilisateur connecté (fourni par la session signée).
 function utilisateurConnecte(request) {
   return request.user?.id ?? null;
 }
