@@ -69,6 +69,8 @@ async function sauver(zone, id) {
   if (!o) return;
   try {
     if (apiActive()) { // le serveur écrit aussi le journal
+      const bouton = zone.querySelector('[data-act="enregistrer"]');
+      if (bouton) { bouton.disabled = true; bouton.textContent = 'Enregistrement…'; } // attente du serveur : évite aussi le double clic
       await ecrire.patient(id, o);
       await synchroniser(['patients']);
     } else {

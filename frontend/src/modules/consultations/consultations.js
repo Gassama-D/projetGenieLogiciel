@@ -66,6 +66,8 @@ async function sauver(zone) {
   try {
     verifierConsultation(o); // le rendez-vous doit avoir eu lieu (même règle qu'en démonstration)
     if (apiActive()) { // la date est mise par le serveur ; le rendez-vous passe à « Réalisé »
+      const bouton = zone.querySelector('[data-act="enregistrer"]');
+      if (bouton) { bouton.disabled = true; bouton.textContent = 'Enregistrement…'; } // attente du serveur : évite aussi le double clic
       await ecrire.consultation(o);
       await synchroniser(['rdv', 'consultations']);
     } else {

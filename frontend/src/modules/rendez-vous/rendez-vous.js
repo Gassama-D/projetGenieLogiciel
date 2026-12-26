@@ -95,6 +95,8 @@ async function sauver(zone, id) {
     verifierRdv({ ...o, id }, ancien); // date/heure passée, double réservation
     if (ancien && !REGLES.modifier(ancien, ctx)) throw Error('Modification non autorisée.');
     if (apiActive()) { // le serveur applique ses propres règles (422) et écrit le journal
+      const bouton = zone.querySelector('[data-act="enregistrer"]');
+      if (bouton) { bouton.disabled = true; bouton.textContent = 'Enregistrement…'; } // attente du serveur : évite aussi le double clic
       await ecrire.rdv(id, o, ctx, etat.pre.rep);
       await synchroniser(['rdv']);
     } else {
@@ -139,6 +141,7 @@ enregistrer(PAGE, (act, el, zone) => {
     const champ = zone.querySelector('[data-f="mot"]');
     const motif = champ.value.trim();
     if (!motif) { champ.style.borderColor = 'var(--ba)'; return; }
+    if (apiActive()) { el.disabled = true; el.textContent = 'Envoi…'; } // attente du serveur : évite le double clic
     return executer(
       () => ecrire.annuler(id, mode, motif),
       () => {
