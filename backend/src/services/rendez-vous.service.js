@@ -241,10 +241,15 @@ export async function confirmerRendezVous(id, utilisateurId = null, utilisateur 
 }
 
 // Annule un rendez-vous : il n'est jamais supprimé, son motif, son auteur, son rôle et sa date sont conservés.
+// Un patient n'annule directement qu'un rendez-vous encore « Demandé » ; un rendez-vous confirmé passe par
+// une demande d'annulation que la réception valide ou refuse.
 export async function annulerRendezVous(id, motif, utilisateurId = null, utilisateur = {}) {
   const actuel = await obtenirRendezVous(id, utilisateur);
   if (['Annulé', 'Réalisé'].includes(actuel.statut)) {
     throw erreurHttp(422, `Un rendez-vous ${actuel.statut.toLowerCase()} ne peut pas être annulé.`);
+  }
+  if (utilisateur.role === 'Patient' && actuel.statut !== 'Demandé') {
+    throw erreurHttp(422, "Un rendez-vous confirmé ne s'annule que par une demande d'annulation, validée par la réception.");
   }
   await db.query(
     `UPDATE rendez_vous
@@ -254,4 +259,54 @@ export async function annulerRendezVous(id, motif, utilisateurId = null, utilisa
   );
   await journaliser(utilisateurId, `Annulation du rendez-vous n°${id}`);
   return obtenirRendezVous(id);
+}
+
+// Demande d'annulation d'un patient sur son rendez-vous confirmé : la réception décide ensuite.
+export async function demanderAnnulationRendezVous(id, motif, utilisateurId = null, utilisateur = {}) {
+  if (utilisateur.role !== 'Patient') {
+    throw erreurHttp(422, "Seul un patient peut demander l'annulation : la réception et les médecins annulent directement.");
+  }
+  const actuel = await obtenirRendezVous(id, utilisateur);
+  if (actuel.statut === 'Annulation demandée') {
+    throw erreurHttp(422, "L'annulation de ce rendez-vous a déjà été demandée.");
+  }
+  if (actuel.statut !== 'Confirmé') {
+    throw erreurHttp(422, "Seul un rendez-vous confirmé peut faire l'objet d'une demande d'annulation (un rendez-vous demandé s'annule directement).");
+  }
+  await db.query(
+    `UPDATE rendez_vous
+     SET statut = 'Annulation demandée', motif_annulation = ?, role_annulation = ?, annule_par = ?
+     WHERE id = ?`,
+    [motif, utilisateur.role, utilisateurId, id],
+  );
+  await journaliser(utilisateurId, `Demande d'annulation du rendez-vous n°${id}`);
+  return obtenirRendezVous(id, utilisateur);
+}
+
+// La réception valide la demande : le rendez-vous est annulé (la demande du patient reste tracée).
+export async function validerAnnulationRendezVous(id, utilisateurId = null, utilisateur = {}) {
+  const actuel = await obtenirRendezVous(id, utilisateur);
+  if (actuel.statut !== 'Annulation demandée') {
+    throw erreurHttp(422, "Ce rendez-vous n'a pas de demande d'annulation à valider.");
+  }
+  await db.query("UPDATE rendez_vous SET statut = 'Annulé', date_annulation = NOW() WHERE id = ?", [id]);
+  await journaliser(utilisateurId, `Validation de l'annulation du rendez-vous n°${id}`);
+  return obtenirRendezVous(id, utilisateur);
+}
+
+// La réception refuse la demande : le rendez-vous redevient confirmé et la demande est effacée.
+export async function refuserAnnulationRendezVous(id, motif = '', utilisateurId = null, utilisateur = {}) {
+  const actuel = await obtenirRendezVous(id, utilisateur);
+  if (actuel.statut !== 'Annulation demandée') {
+    throw erreurHttp(422, "Ce rendez-vous n'a pas de demande d'annulation à refuser.");
+  }
+  await db.query(
+    `UPDATE rendez_vous
+     SET statut = 'Confirmé', motif_annulation = NULL, role_annulation = NULL, annule_par = NULL, date_annulation = NULL
+     WHERE id = ?`,
+    [id],
+  );
+  const precision = motif ? ` : ${motif}` : '';
+  await journaliser(utilisateurId, `Refus de l'annulation du rendez-vous n°${id}${precision}`.slice(0, 250));
+  return obtenirRendezVous(id, utilisateur);
 }

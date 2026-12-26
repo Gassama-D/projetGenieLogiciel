@@ -92,3 +92,50 @@ export async function annuler(request, response) {
     return repondreErreur(response, erreur);
   }
 }
+
+// Un patient demande l'annulation de son rendez-vous confirmé.
+export async function demanderAnnulation(request, response) {
+  const id = lireId(request);
+  if (!id) return response.status(400).json({ message: 'Identifiant invalide.' });
+  const { erreurs, donnees } = validerAnnulation(request.body);
+  if (erreurs.length > 0) return response.status(400).json({ message: 'Données invalides.', details: erreurs });
+  try {
+    return response.json(
+      await rendezVousService.demanderAnnulationRendezVous(
+        id,
+        donnees.motif_annulation,
+        utilisateurConnecte(request),
+        request.user || {},
+      ),
+    );
+  } catch (erreur) {
+    return repondreErreur(response, erreur);
+  }
+}
+
+// La réception valide la demande d'annulation.
+export async function accepterAnnulation(request, response) {
+  const id = lireId(request);
+  if (!id) return response.status(400).json({ message: 'Identifiant invalide.' });
+  try {
+    return response.json(
+      await rendezVousService.validerAnnulationRendezVous(id, utilisateurConnecte(request), request.user || {}),
+    );
+  } catch (erreur) {
+    return repondreErreur(response, erreur);
+  }
+}
+
+// La réception refuse la demande d'annulation (motif de refus facultatif).
+export async function refuserAnnulation(request, response) {
+  const id = lireId(request);
+  if (!id) return response.status(400).json({ message: 'Identifiant invalide.' });
+  const motif = String(request.body?.motif ?? '').trim().slice(0, 200);
+  try {
+    return response.json(
+      await rendezVousService.refuserAnnulationRendezVous(id, motif, utilisateurConnecte(request), request.user || {}),
+    );
+  } catch (erreur) {
+    return repondreErreur(response, erreur);
+  }
+}
