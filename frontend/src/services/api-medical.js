@@ -145,27 +145,46 @@ function deduire(lignes) {
   }
 }
 
-const CHARGEURS = {
+// 1) RECUPERER : demande la liste au serveur   2) APPLIQUER : range la réponse dans D
+const RECUPERER = {
   // GET /api/medecins (Sory) renvoie { medecins: [ { id, matricule, nom_complet, specialite, services } ] }, sans pagination
-  async medecins() { remplacer('medecin', extraire(await requete('GET', '/medecins')).map(depuisMedecin)); },
-  async patients() {
-    const l = await toutes('/patients');
+  medecins: async () => extraire(await requete('GET', '/medecins')),
+  patients: () => toutes('/patients'),
+  rdv: () => toutes('/rendez-vous'),
+  consultations: () => toutes('/consultations')
+};
+const APPLIQUER = {
+  medecins: (l) => remplacer('medecin', l.map(depuisMedecin)),
+  patients: (l) => {
     remplacer('patient', l.map(depuisPatient));
     remplacer('dossier', l.map((x) => ({ id: x.id, pat: x.id, date: jour(x.date_ouverture ?? x.date_creation ?? x.created_at), gs: x.groupe_sanguin ?? '' })));
   },
-  async rdv() { const l = await toutes('/rendez-vous'); remplacer('rdv', l.map(depuisRdv)); deduire(l); },
-  async consultations() { const l = await toutes('/consultations'); remplacer('consult', l.map(depuisConsultation)); deduire(l); }
+  rdv: (l) => { remplacer('rdv', l.map(depuisRdv)); deduire(l); },
+  consultations: (l) => { remplacer('consult', l.map(depuisConsultation)); deduire(l); }
 };
+const CHARGEURS = Object.fromEntries(Object.keys(RECUPERER).map((nom) => [nom, async () => APPLIQUER[nom](await RECUPERER[nom]())]));
+
+// Les pages affichent « Chargement… » tant qu'une synchronisation est en cours
+let enCours = 0;
+export const chargementEnCours = () => enCours > 0;
+let medecinsPrets = false; // la liste des médecins change rarement : on ne la redemande pas à chaque fois
 
 // liste = ['patients', 'rdv', 'consultations'] ; renvoie un texte d'erreur, ou null si tout va bien
+// Les demandes partent TOUTES EN MÊME TEMPS (un seul aller-retour d'attente au lieu de trois).
 export async function synchroniser(liste) {
   viderDemo();
-  const erreurs = [];
-  for (const nom of ['medecins', ...liste]) {
-    try { await CHARGEURS[nom](); } catch (e) { if (nom !== 'medecins') erreurs.push(e.message); }
-  }
-  // les rendez-vous / consultations complètent les noms manquants
-  return erreurs.length && erreurs.length >= liste.length ? erreurs[0] : null;
+  enCours++;
+  try {
+    const noms = [...(medecinsPrets ? [] : ['medecins']), ...liste];
+    const recus = await Promise.all(noms.map((nom) => RECUPERER[nom]().then((l) => ({ nom, l }), (e) => ({ nom, e }))));
+    const erreurs = [];
+    for (const { nom, l, e } of recus) { // on range dans le même ordre qu'avant
+      if (e) { if (nom !== 'medecins') erreurs.push(e.message); continue; }
+      APPLIQUER[nom](l);
+      if (nom === 'medecins') medecinsPrets = true;
+    }
+    return erreurs.length && erreurs.length >= liste.length ? erreurs[0] : null;
+  } finally { enCours--; }
 }
 
 /* ---------- Écrire sur le serveur ---------- */

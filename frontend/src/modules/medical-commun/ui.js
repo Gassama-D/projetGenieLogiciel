@@ -1,6 +1,7 @@
 // ui.js — petits outils d'affichage partagés par les 5 pages médicales
 import { injecterStyles } from './styles.js';
 import { renderNavigation } from '../../utils/navigation.js'; // menu de Salim
+import { chargementEnCours } from '../../services/api-medical.js';
 injecterStyles(); // ajoute automatiquement les styles de la maquette
 
 // Protège le texte avant de l'afficher (évite d'injecter du HTML)
@@ -37,7 +38,7 @@ export function tableau({ cols, lignes, actions, tableClass = '', rowClickable =
     (actions ? `<td data-noclick>${actions(r)}</td>` : '') + '</tr>').join('');
   const classe = tableClass ? ` ${E(tableClass)}` : '';
   return `<div class="tw${classe}"><table class="rt${classe}"><tr>${entete}</tr>${corps}</table>` +
-    `${lignes.length ? '' : '<div class="empty">Aucun enregistrement.</div>'}</div>`;
+      `${lignes.length ? '' : `<div class="empty">${chargementEnCours() ? 'Chargement des données…' : 'Aucun enregistrement.'}</div>`}</div>`;
 }
 
 // Recherche : garde les lignes dont le texte affiché contient la recherche
