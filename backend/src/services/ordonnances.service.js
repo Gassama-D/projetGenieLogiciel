@@ -6,7 +6,9 @@ const SELECT_ORDONNANCE = `
          DATE_FORMAT(o.date_ordonnance, '%Y-%m-%d') AS date_ordonnance,
          c.patient_id, c.medecin_id,
          p.identifiant AS patient_identifiant, p.nom AS patient_nom, p.prenom AS patient_prenom,
-         m.nom_complet AS medecin_nom
+         m.nom_complet AS medecin_nom,
+         EXISTS (SELECT 1 FROM mouvements_stock ms
+                 WHERE ms.type_mouvement = 'Sortie' AND ms.motif = CONCAT('Vente - ORD-', o.id)) AS delivree
   FROM ordonnances o
   JOIN consultations c ON c.id = o.consultation_id
   JOIN patients p ON p.id = c.patient_id
