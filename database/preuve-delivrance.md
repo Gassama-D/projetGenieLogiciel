@@ -1,6 +1,6 @@
 # Preuve d'exécution : délivrance d'ordonnance « tout ou rien »
 
-- Date : 2026-12-26 07:58 (UTC)
+- Date : 2026-12-26 08:53 (UTC)
 - Serveur : 8.4.7
 - Base : `clinique_test`
 - Bilan : 14 vérifications réussies, 0 échec(s)
