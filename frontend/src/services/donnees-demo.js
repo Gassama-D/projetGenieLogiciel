@@ -162,7 +162,11 @@ export function creerConsultation(o) {
 export const ordoVisibles = (ctx) => ctx.role === 'med'
   ? D.ordo.filter((o) => trouver('consult', o.cons).med == ctx.med) : D.ordo;
 export const stockProduit = (id) => D.lot.filter((l) => l.prod == id).reduce((a, l) => a + l.qte, 0);
-export const estDelivree = (id) => D.mvt.some((m) => new RegExp(`ORD-${id}(?!\\d)`).test(m.motif));
+export const estDelivree = (id) => {
+  const o = D.ordo.find((x) => x.id == id);
+  if (o && o.delivree !== undefined) return !!o.delivree; // mode API : le serveur dit si l'ordonnance est délivrée
+  return D.mvt.some((m) => new RegExp(`ORD-${id}(?!\\d)`).test(m.motif));
+};
 export function creerOrdonnance(o) {
   if (!trouver('consult', o.cons)) throw Error('Aucune consultation à prescrire.');
   const lignes = [{ prod: o.prod, duree: o.duree, qte: o.qte }];
