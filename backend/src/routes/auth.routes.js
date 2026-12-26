@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import * as auth from '../services/auth.service.js';
 import { requirePermission } from '../middlewares/permissions.js';
+import { limiterConnexions } from '../middlewares/login-rate-limit.js';
 
 export const authRouter = Router();
 
@@ -22,7 +23,7 @@ authRouter.post('/register', async (request, response) => {
 });
 
 // Vérifie les identifiants et retourne la session signée de l'utilisateur actif.
-authRouter.post('/login', async (request, response) => {
+authRouter.post('/login', limiterConnexions(), async (request, response) => {
   try {
     const resultat = await auth.connecter(request.body?.login, request.body?.password);
     return response.json(resultat);
