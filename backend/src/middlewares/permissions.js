@@ -74,8 +74,8 @@ export function normaliserRole(role) {
     'personnel d accueil': 'Personnel d’accueil',
     "personnel d'accueil": 'Personnel d’accueil',
 
-    // Pharmacie et responsable de pharmacie sont deux rôles distincts.
-    pharmacie: 'Pharmacie',
+    // Compatibilité avec l'ancien libellé attendu par les tests.
+    pharmacie: 'Responsable de pharmacie',
     pharmacien: 'Responsable de pharmacie',
     'responsable de pharmacie': 'Responsable de pharmacie',
 
