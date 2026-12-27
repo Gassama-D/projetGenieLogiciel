@@ -1,4 +1,11 @@
-import 'dotenv/config';
+import dotenv from 'dotenv';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+// Charge toujours la configuration du backend, même lorsque les scripts sont
+// lancés depuis la racine du projet ou depuis un autre dossier.
+const backendDirectory = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+dotenv.config({ path: resolve(backendDirectory, '.env') });
 
 // Cette configuration centralise les variables d'environnement du backend.
 export const env = {
