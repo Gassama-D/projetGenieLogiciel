@@ -1,11 +1,9 @@
 /*
- * Configuration temporaire de l'environnement de test partagé.
- *
- * Le backend reste sur le poste du chef pendant la campagne de recette,
- * via un tunnel HTTPS. Cette valeur sera remplacée par l'URL du backend
- * permanent avant la mise en production finale.
+ * Configuration de l'environnement partagé.
+ * L'API est hébergée de façon permanente sur Railway afin que le lien Netlify
+ * reste utilisable même lorsque le poste du chef est éteint.
  */
-globalThis.__CLINIC_API_URL__ = 'https://nevada-liverpool-complement-travelers.trycloudflare.com/api';
+globalThis.__CLINIC_API_URL__ = 'https://projetgenielogiciel-production.up.railway.app/api';
 
 // Sur le lien Netlify de recette, les pages médicales doivent exercer les
 // vraies routes backend. En local, la présentation peut conserver le mode
