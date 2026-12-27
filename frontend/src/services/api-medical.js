@@ -45,7 +45,6 @@ export function jeton() {
 export const bandeauApi = () => apiActive()
   ? '<div class="er wa">Cette page n’est pas encore reliée au serveur : les données affichées peuvent être vides ou incomplètes.</div>' : '';
 
-const INDISPONIBLE = 'Cette action n’est pas encore disponible sur le serveur.';
 
 /* ---------- Une requête HTTP ---------- */
 export async function requete(methode, chemin, corps) {
@@ -252,11 +251,11 @@ export const ecrire = {
   },
   confirmer: (id) => requete('PATCH', `/rendez-vous/${id}/confirmer`),
   async annuler(id, mode, motif) {
-    if (mode === 'demande') throw Error(INDISPONIBLE); // « demande d'annulation » : pas encore faite côté serveur
+    if (mode === 'demande') return requete('POST', `/rendez-vous/${id}/demande-annulation`, { motif }); // patient : rendez-vous confirmé
     return requete('PATCH', `/rendez-vous/${id}/annuler`, { motif_annulation: motif });
   },
-  async valider() { throw Error(INDISPONIBLE); },
-  async refuser() { throw Error(INDISPONIBLE); },
+  valider: (id) => requete('POST', `/rendez-vous/${id}/valider-annulation`),
+  refuser: (id, motif) => requete('POST', `/rendez-vous/${id}/refuser-annulation`, motif ? { motif } : {}),
   // Ordonnance : au moins une ligne, 50 au plus ; quantité entière de 1 à 1000 (règles du serveur)
   async ordonnance(o) {
     const lignes = [{ produit_id: o.prod, quantite: Number(o.qte), duree: o.duree || null }];
