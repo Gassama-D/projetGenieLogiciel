@@ -1,7 +1,9 @@
 import { createConnection } from 'mysql2/promise';
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
 import { env } from './env.js';
 
-const RAW_DATABASE_URL = 'https://raw.githubusercontent.com/Gassama-D/projetGenieLogiciel/main/database/';
+const DATABASE_DIRECTORY = resolve(process.cwd(), 'database');
 
 /**
  * Initialise une base Railway vide une seule fois.
@@ -23,6 +25,10 @@ export async function initializeDatabaseIfEmpty() {
   });
 
   try {
+    // Sélectionne explicitement la base du projet avant de vérifier son état.
+    // Certains services MySQL fournissent une base par défaut nommée `railway`.
+    await connection.query("CREATE DATABASE IF NOT EXISTS clinique CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+    await connection.query('USE clinique');
     const [tables] = await connection.query("SHOW TABLES LIKE 'roles'");
     if (tables.length > 0) {
       console.log('Base de données déjà initialisée.');
@@ -30,11 +36,9 @@ export async function initializeDatabaseIfEmpty() {
     }
 
     for (const file of ['schema.sql', 'data_test.sql']) {
-      const response = await fetch(`${RAW_DATABASE_URL}${file}`);
-      if (!response.ok) {
-        throw new Error(`Impossible de télécharger ${file} (HTTP ${response.status}).`);
-      }
-      await connection.query(await response.text());
+      // Les scripts sont copiés dans l'image Docker. L'import ne dépend donc
+      // pas d'un accès réseau sortant au dépôt GitHub au démarrage.
+      await connection.query(await readFile(resolve(DATABASE_DIRECTORY, file), 'utf8'));
       console.log(`${file} importé.`);
     }
 
