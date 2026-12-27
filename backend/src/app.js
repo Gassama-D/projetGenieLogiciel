@@ -25,7 +25,14 @@ app.get('/runtime-config.js', (_request, response) => response.sendFile(resolve(
 // En production, la liste CORS_ORIGINS doit être explicitement fournie.
 const originAutorisee = (origin) => {
   if (!origin) return true; // appels serveur-à-serveur et outils CLI
-  if (env.corsOrigins.includes(origin)) return true;
+  // Les deux domaines Netlify officiels restent autorisés même si une
+  // ancienne variable CORS_ORIGINS est encore présente sur Railway.
+  const originesProjet = new Set([
+    ...env.corsOrigins,
+    'https://clinique-docteur-toure.netlify.app',
+    'https://projetgenielogiciel-77hr.netlify.app',
+  ]);
+  if (originesProjet.has(origin)) return true;
   // En développement, autoriser le réseau privé facilite les tests d'équipe.
   // Cette ouverture reste désactivée automatiquement en production.
   const hoteLocal = /^(localhost|127\.0\.0\.1)$/;
