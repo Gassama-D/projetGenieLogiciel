@@ -10,6 +10,8 @@ export const rolePermissions = {
     'system.backup.read', 'system.backup.create', 'system.backup.restore',
     'personnel.read', 'personnel.create', 'personnel.update', 'produits.read', 'stock.read',
     'materiel.read', 'materiel.create', 'materiel.update', 'journal.read',
+    'finance.invoice.read', 'finance.invoice.create', 'finance.invoice.update',
+    'finance.payment.read', 'finance.payment.create', 'finance.export',
   ]),
 
   Médecin: new Set([

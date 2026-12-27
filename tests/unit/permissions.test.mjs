@@ -7,7 +7,10 @@ test('le directeur général consulte la finance sans la modifier', () => {
   assert.equal(hasPermission('Directeur général', 'finance.invoice.create'), false);
 });
 
-test('l’administrateur gère les paramètres et non la finance', () => {
+test('l’administrateur a une vision globale de la finance sans suppression', () => {
+  assert.equal(hasPermission('Administrateur', 'finance.invoice.read'), true);
+  assert.equal(hasPermission('Administrateur', 'finance.invoice.create'), true);
+  assert.equal(hasPermission('Administrateur', 'finance.payment.create'), true);
   assert.equal(hasPermission('Administrateur', 'finance.invoice.delete'), false);
   assert.equal(hasPermission('Administrateur', 'system.backup.restore'), true);
 });

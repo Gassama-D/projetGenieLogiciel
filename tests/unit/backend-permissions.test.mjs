@@ -54,7 +54,9 @@ test('la direction consulte le matériel et les stocks sans droit d’écriture'
   assert.equal(execute('dg', 'stock.write').nextCalled, false);
 });
 
-test('l’administrateur gère le matériel sans gérer les écritures financières', () => {
+test('l’administrateur gère le matériel et les écritures financières sans suppression', () => {
   assert.equal(execute('admin', 'materiel.create').nextCalled, true);
-  assert.equal(execute('admin', 'finance.invoice.create').nextCalled, false);
+  assert.equal(execute('admin', 'finance.invoice.create').nextCalled, true);
+  assert.equal(execute('admin', 'finance.payment.create').nextCalled, true);
+  assert.equal(execute('admin', 'finance.invoice.delete').nextCalled, false);
 });

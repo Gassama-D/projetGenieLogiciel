@@ -5,6 +5,8 @@ const rolePermissions = {
   ],
   Administrateur: [
     'system.backup.read', 'system.backup.create', 'system.backup.restore',
+    'finance.invoice.read', 'finance.invoice.create', 'finance.invoice.update',
+    'finance.payment.read', 'finance.payment.create', 'finance.export',
   ],
   'Personnel financier': [
     'finance.invoice.read', 'finance.invoice.create', 'finance.invoice.update',

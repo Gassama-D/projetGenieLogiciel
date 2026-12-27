@@ -14,7 +14,7 @@ const navigationItems = [
   { page: 'materiel', label: 'Matériel', roles: ['Directeur général', 'Administrateur'] },
   {
     label: 'Finance',
-    roles: ['Directeur général', 'Finance', 'Personnel financier'],
+    roles: ['Directeur général', 'Administrateur', 'Finance', 'Personnel financier'],
     children: [
       { page: 'facturation', label: 'Facturation' },
       { page: 'paiements', label: 'Paiements' },
