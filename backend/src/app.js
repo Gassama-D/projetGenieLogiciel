@@ -1,5 +1,6 @@
 import express from 'express';
 import cors from 'cors';
+import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { router } from './routes/index.js';
@@ -11,7 +12,11 @@ export const app = express();
 // Le déploiement Railway sert également l'interface statique. Cela fournit
 // un lien unique de recette/livraison lorsque Netlify est indisponible.
 const backendDirectory = dirname(fileURLToPath(import.meta.url));
-const frontendDirectory = resolve(backendDirectory, '../frontend');
+const frontendCandidates = [
+  resolve(backendDirectory, '../../frontend'), // lancement local depuis backend/src
+  resolve(backendDirectory, '../frontend'), // image Railway (/app/src + /app/frontend)
+];
+const frontendDirectory = frontendCandidates.find((directory) => existsSync(directory)) || frontendCandidates[0];
 app.use(express.static(frontendDirectory, { index: false }));
 app.get('/', (_request, response) => response.sendFile(resolve(frontendDirectory, 'public/index.html')));
 app.get('/runtime-config.js', (_request, response) => response.sendFile(resolve(frontendDirectory, 'public/runtime-config.js')));
