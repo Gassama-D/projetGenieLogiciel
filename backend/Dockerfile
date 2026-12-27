@@ -10,6 +10,9 @@ RUN npm ci --omit=dev
 COPY backend/src ./src
 COPY database ./database
 COPY scripts ./scripts
+# Frontend statique servi par le même domaine Railway (solution sans Netlify).
+COPY frontend/public ./frontend/public
+COPY frontend/src ./frontend/src
 
 ENV NODE_ENV=production
 ENV PORT=3000

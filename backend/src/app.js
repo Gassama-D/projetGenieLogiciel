@@ -1,10 +1,20 @@
 import express from 'express';
 import cors from 'cors';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { router } from './routes/index.js';
 import { attachDevelopmentIdentity } from './middlewares/authentication.js';
 import { env } from './config/env.js';
 
 export const app = express();
+
+// Le déploiement Railway sert également l'interface statique. Cela fournit
+// un lien unique de recette/livraison lorsque Netlify est indisponible.
+const backendDirectory = dirname(fileURLToPath(import.meta.url));
+const frontendDirectory = resolve(backendDirectory, '../frontend');
+app.use(express.static(frontendDirectory, { index: false }));
+app.get('/', (_request, response) => response.sendFile(resolve(frontendDirectory, 'public/index.html')));
+app.get('/runtime-config.js', (_request, response) => response.sendFile(resolve(frontendDirectory, 'public/runtime-config.js')));
 
 // En développement, seuls les serveurs locaux sont acceptés par défaut.
 // En production, la liste CORS_ORIGINS doit être explicitement fournie.
