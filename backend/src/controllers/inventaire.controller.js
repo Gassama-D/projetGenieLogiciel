@@ -17,6 +17,8 @@ function gerer(action, status = 200) {
 }
 
 export const produits = gerer((request) => inventaire.listerProduits(request.query.q));
+export const creerProduit = gerer((request) => inventaire.creerProduit(request.body || {}, utilisateurId(request)), 201);
+export const modifierProduit = gerer((request) => inventaire.modifierProduit(request.params.id, request.body || {}, utilisateurId(request)));
 export const lots = gerer((request) => inventaire.listerLots(request.query.produit_id));
 export const mouvements = gerer((request) => inventaire.listerMouvements(request.query.page, request.query.limite));
 export const entree = gerer((request) => inventaire.creerEntree(request.body || {}, utilisateurId(request)), 201);

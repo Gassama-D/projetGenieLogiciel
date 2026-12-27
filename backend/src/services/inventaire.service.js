@@ -1,4 +1,5 @@
 import { db } from '../config/database.js';
+import { erreurRegle, motifReserveDelivrance, validerProduit } from './regles-stock.js';
 
 const MAX_QUANTITY = 100000;
 const MAX_LOT_LENGTH = 40;
@@ -271,6 +272,11 @@ export async function creerSortie(
     throw erreur(422, `Le motif est obligatoire et limité à ${MAX_MOTIF_LENGTH} caractères.`);
   }
 
+  // Une délivrance à un patient passe uniquement par une ordonnance (POST /ordonnances/:id/delivrer).
+  if (motifReserveDelivrance(reason)) {
+    throw erreur(422, 'Une délivrance à un patient doit passer par une ordonnance : choisissez ce motif dans la page Pharmacie.');
+  }
+
   const connexion = await db.getConnection();
 
   try {
@@ -443,4 +449,63 @@ export async function changerEtatMateriel(id, etat, utilisateurId = null) {
     etat,
     message: 'État du matériel mis à jour.',
   };
+}
+// Création d'un produit du catalogue (référence unique).
+export async function creerProduit(donnees, utilisateurId = null) {
+  const produit = validerProduit(donnees);
+  const connexion = await db.getConnection();
+  try {
+    await connexion.beginTransaction();
+    const [existant] = await connexion.query('SELECT id FROM produits WHERE reference = ? FOR UPDATE', [produit.reference]);
+    if (existant[0]) throw erreurRegle(409, 'Cette référence existe déjà.');
+    const [resultat] = await connexion.query(
+      `INSERT INTO produits (reference, nom, categorie, prix_achat, prix_vente, seuil_alerte)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [produit.reference, produit.nom, produit.categorie, produit.prix_achat, produit.prix_vente, produit.seuil_alerte],
+    );
+    await connexion.query('INSERT INTO journal_operations (utilisateur_id, operation) VALUES (?, ?)', [
+      utilisateurId,
+      `Création du produit ${produit.reference}`,
+    ]);
+    await connexion.commit();
+    return { id: resultat.insertId, ...produit, message: 'Produit créé.' };
+  } catch (error) {
+    await connexion.rollback();
+    throw error;
+  } finally {
+    connexion.release();
+  }
+}
+
+// Modification d'un produit : seuls les champs envoyés changent.
+export async function modifierProduit(id, donnees, utilisateurId = null) {
+  const produitId = entierPositif(id);
+  if (!produitId) throw erreur(404, 'Produit introuvable.');
+  const champs = validerProduit(donnees, { partiel: true });
+  const connexion = await db.getConnection();
+  try {
+    await connexion.beginTransaction();
+    const [produits] = await connexion.query('SELECT id FROM produits WHERE id = ? FOR UPDATE', [produitId]);
+    if (!produits[0]) throw erreur(404, 'Produit introuvable.');
+    if (champs.reference !== undefined) {
+      const [doublon] = await connexion.query('SELECT id FROM produits WHERE reference = ? AND id <> ?', [champs.reference, produitId]);
+      if (doublon[0]) throw erreurRegle(409, 'Cette référence existe déjà.');
+    }
+    const colonnes = Object.keys(champs);
+    await connexion.query(
+      `UPDATE produits SET ${colonnes.map((colonne) => `${colonne} = ?`).join(', ')} WHERE id = ?`,
+      [...colonnes.map((colonne) => champs[colonne]), produitId],
+    );
+    await connexion.query('INSERT INTO journal_operations (utilisateur_id, operation) VALUES (?, ?)', [
+      utilisateurId,
+      `Modification du produit ${produitId}`,
+    ]);
+    await connexion.commit();
+    return { id: produitId, ...champs, message: 'Produit modifié.' };
+  } catch (error) {
+    await connexion.rollback();
+    throw error;
+  } finally {
+    connexion.release();
+  }
 }

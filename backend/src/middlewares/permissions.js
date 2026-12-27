@@ -35,9 +35,9 @@ export const rolePermissions = {
   // Consultation uniquement : aucune autorisation de sortie du stock.
   Pharmacie: new Set(['ordonnances.read', 'produits.read', 'stock.read']),
 
-  // Seul le responsable peut délivrer les ordonnances.
+  // Seul le responsable peut délivrer les ordonnances et gérer le catalogue des produits.
   'Responsable de pharmacie': new Set([
-    'ordonnances.read', 'produits.read', 'stock.read', 'stock.write',
+    'ordonnances.read', 'produits.read', 'produits.write', 'stock.read', 'stock.write',
   ]),
 
   Patient: new Set([

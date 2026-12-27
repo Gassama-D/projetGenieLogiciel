@@ -1,4 +1,5 @@
 import { db } from '../config/database.js';
+import { estConsommable } from './regles-stock.js';
 
 // Requête de base : une ordonnance avec le patient et le médecin de sa consultation.
 const SELECT_ORDONNANCE = `
@@ -111,10 +112,13 @@ export async function creerOrdonnance(donnees, utilisateurId = null, utilisateur
 
   // Tous les produits prescrits doivent exister ; la désignation par défaut est le nom du produit.
   const identifiantsProduits = [...new Set(donnees.lignes.map((ligne) => ligne.produit_id))];
-  const [produits] = await db.query('SELECT id, nom FROM produits WHERE id IN (?)', [identifiantsProduits]);
+  const [produits] = await db.query('SELECT id, nom, categorie FROM produits WHERE id IN (?)', [identifiantsProduits]);
   const nomsProduits = new Map(produits.map((produit) => [produit.id, produit.nom]));
   const inconnu = identifiantsProduits.find((identifiant) => !nomsProduits.has(identifiant));
   if (inconnu) throw erreurHttp(404, `Produit introuvable (identifiant ${inconnu}).`);
+
+  const interdit = produits.find((produit) => estConsommable(produit.categorie));
+  if (interdit) throw erreurHttp(422, `${interdit.nom} est un consommable : il ne peut pas être prescrit à un patient.`);
 
   const connexion = await db.getConnection();
   try {

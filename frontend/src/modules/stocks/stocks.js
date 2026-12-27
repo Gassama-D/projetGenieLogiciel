@@ -1,6 +1,6 @@
-import { getLots, getMovements, products, recordEntryWithApi, recordExitWithApi } from './stock-data.js';
+import { getInventoryError, getLots, getMovements, products, recordEntryWithApi, recordExitWithApi } from './stock-data.js';
 import { NEAR_EXPIRY_DAYS, lotStatus, productStatus, sortLotsByExpiry, todayIso } from './stock-logic.js';
-import { badgeClass, currentUser, escapeHtml, formatDate, formatDateTime, refresh, registerAction, registerForm, renderIndicators, renderNotice, renderShell } from '../pharmacie/shell.js';
+import { badgeClass, currentUser, escapeHtml, formatDate, formatDateTime, refresh, registerAction, registerForm, renderIndicators, renderNotice, renderServerError, renderShell } from '../pharmacie/shell.js';
 
 // État de l'écran : formulaire ouvert, message à afficher et valeurs déjà saisies (conservées après une erreur).
 const ui = { form: null, message: '', error: '', values: {} };
@@ -78,7 +78,7 @@ export function renderStocksPage(user) {
   const today = todayIso();
   const canManage = ['Responsable de pharmacie', 'Pharmacie'].includes(user?.role);
   const lots = getLots();
-  const notice = renderNotice(ui);
+  const notice = renderServerError(getInventoryError()) + renderNotice(ui);
 
   const statuses = products.map((product) => productStatus(product, lots, today).code);
   const lowCount = statuses.filter((code) => code === 'bas' || code === 'rupture').length;

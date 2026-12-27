@@ -2,6 +2,7 @@
 // Les dates de démonstration sont calculées à partir d'aujourd'hui pour toujours montrer des alertes réalistes.
 import { MAX_MOTIF_LENGTH, applyAllocations, applyEntry, planExit, todayIso, validateEntry } from './stock-logic.js';
 import { apiRequest } from '../../services/api.js';
+import { apiMode, describeApiError } from './mode-api.js';
 
 // Catalogue de démonstration : même structure que la table `produits` (seuil_alerte devient seuilAlerte).
 export let products = [
@@ -20,6 +21,7 @@ let movements = [];
 let nextLotId = 1;
 let nextMovementId = 1;
 let inventorySource = 'local';
+let inventoryError = '';
 let lastSyncAttempt = 0;
 
 // Retourne la date du jour décalée de quelques jours, au format AAAA-MM-JJ.
@@ -48,6 +50,18 @@ export function resetStore(today = todayIso()) {
 }
 
 resetStore();
+
+// En mode API, on ne montre jamais le catalogue de démonstration : tout vient du serveur.
+if (apiMode()) {
+  products = [];
+  lots = [];
+  movements = [];
+}
+
+// Message d'erreur du serveur à afficher en haut des pages (vide si tout va bien).
+export function getInventoryError() {
+  return inventoryError;
+}
 
 // Retourne des copies pour que l'affichage ne modifie jamais les données par erreur.
 export function getLots() {
@@ -95,8 +109,9 @@ function mapMovement(row) {
   };
 }
 
-// Charge le catalogue et les mouvements réels. En cas de serveur indisponible, les données locales
-// restent visibles et permettent de poursuivre la démonstration sans masquer l'erreur métier.
+// Charge le catalogue et les mouvements réels.
+// Mode API : en cas d'erreur (401, 403, 500, réseau), les listes sont vidées et l'erreur est affichée.
+// Mode démonstration : les données locales restent utilisées.
 export async function syncInventoryFromApi({ force = false } = {}) {
   const now = Date.now();
   if (!force && now - lastSyncAttempt < 1500) return inventorySource === 'api';
@@ -114,11 +129,16 @@ export async function syncInventoryFromApi({ force = false } = {}) {
     nextLotId = lots.reduce((max, lot) => Math.max(max, lot.id), 0) + 1;
     nextMovementId = movements.reduce((max, movement) => Math.max(max, movement.id), 0) + 1;
     inventorySource = 'api';
+    inventoryError = '';
     return true;
   } catch (error) {
-    // Une réponse 4xx/5xx reste visible dans la console ; le secours n'est utilisé que pour le réseau.
-    if (!(error instanceof TypeError)) console.warn('API inventaire indisponible, secours local utilisé.', error);
-    return false;
+    if (!apiMode()) return false;
+    products = [];
+    lots = [];
+    movements = [];
+    inventorySource = 'error';
+    inventoryError = describeApiError(error);
+    return true;
   }
 }
 
@@ -128,6 +148,7 @@ export function inventoryUsesApi() {
 
 // Écrit dans l'API si elle est disponible ; sinon conserve le comportement local de démonstration.
 export async function recordEntryWithApi(input) {
+  if (apiMode() && !inventoryUsesApi()) return { ok: false, error: inventoryError || 'Le serveur n’est pas joignable : entrée non enregistrée.' };
   if (!inventoryUsesApi()) return recordEntry(input);
   try {
     const response = await apiRequest('/stock/entrees', {
@@ -137,12 +158,12 @@ export async function recordEntryWithApi(input) {
     await syncInventoryFromApi({ force: true });
     return { ok: true, message: response.message || 'Entrée de stock enregistrée.' };
   } catch (error) {
-    if (error instanceof TypeError) return recordEntry(input);
-    return { ok: false, error: error.message };
+    return { ok: false, error: error instanceof TypeError ? describeApiError(error) : error.message };
   }
 }
 
 export async function recordExitWithApi(input) {
+  if (apiMode() && !inventoryUsesApi()) return { ok: false, error: inventoryError || 'Le serveur n’est pas joignable : sortie non enregistrée.' };
   if (!inventoryUsesApi()) return recordExit(input);
   try {
     const response = await apiRequest('/stock/sorties', {
@@ -152,8 +173,7 @@ export async function recordExitWithApi(input) {
     await syncInventoryFromApi({ force: true });
     return { ok: true, message: response.message || 'Sortie de stock enregistrée.' };
   } catch (error) {
-    if (error instanceof TypeError) return recordExit(input);
-    return { ok: false, error: error.message };
+    return { ok: false, error: error instanceof TypeError ? describeApiError(error) : error.message };
   }
 }
 

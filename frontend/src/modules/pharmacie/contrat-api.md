@@ -1,6 +1,6 @@
 # Contrat d'API proposé : pharmacie, stocks et matériel
 
-Statut : **contrat validé et implémenté dans le backend par le chef de projet.** Les pages frontend utilisent encore leurs données locales de secours ; leur branchement à `apiRequest` est la prochaine étape d'intégration après validation de la base.
+Statut : **contrat validé et implémenté dans le backend par le chef de projet.** Les pages pharmacie, stocks et matériel sont branchées à l'API. En **mode API** (`clinicApi = 1`), une erreur 401, 403, 500 ou réseau affiche un bandeau d'erreur : jamais de données de démonstration, jamais d'écriture simulée. Le mode démonstration n'existe que sans `clinicApi`.
 
 Conventions reprises de `docs/api/README.md` : routes sous `/api`, réponses en JSON, erreurs `{"message": "texte clair"}`, code 422 pour une règle métier non respectée, 403 si la permission manque.
 
@@ -28,7 +28,14 @@ Conventions reprises de `docs/api/README.md` : routes sous `/api`, réponses en 
 | `POST /stock/entrees` | `produit_id`, `numero_lot`, `quantite`, `date_peremption` (AAAA-MM-JJ) | 201, le lot créé ou mis à jour |
 | `POST /stock/sorties` | `produit_id`, `quantite`, `motif` | 201, la liste des lots touchés : `[{ lot_id, numero_lot, quantite }]` |
 
-Une délivrance de médicament est une sortie dont le `motif` est `Délivrance : <numéro d'ordonnance ou patient>`.
+Une délivrance à un patient passe **uniquement** par `POST /ordonnances/:id/delivrer` (permission `stock.write`) : toutes les lignes sortent en une transaction, motif `Vente - ORD-<id>`. `POST /stock/sorties` refuse les motifs `Vente - ORD-…` et `Délivrance…` (422).
+
+### Produits (permission `produits.write`, réservée au responsable de pharmacie)
+
+| Route | Corps | Réponse |
+|---|---|---|
+| `POST /produits` | `reference` (unique), `nom`, `categorie`, `prix_achat`, `prix_vente`, `seuil_alerte` | 201 le produit ; 409 si la référence existe ; 422 si invalide |
+| `PATCH /produits/:id` | un ou plusieurs des champs ci-dessus | 200 ; 404 ; 409 ; 422 |
 
 ## Règles métier que le serveur doit appliquer (le frontend les contrôle déjà, mais le serveur reste l'autorité)
 
@@ -37,7 +44,7 @@ Une délivrance de médicament est une sortie dont le `motif` est `Délivrance :
 - La sortie prend d'abord le lot dont la péremption est la plus proche (FEFO). Un lot périmé ne sort jamais. Un lot qui expire aujourd'hui reste utilisable.
 - Une entrée avec un numéro de lot existant mais une autre date de péremption est refusée (422). Une entrée avec une date passée est refusée (422).
 - Toute entrée ou sortie crée une ligne dans `mouvements_stock`, dans la **même transaction** que la mise à jour du lot, avec `utilisateur_id` pris dans la session. Chaque opération importante va aussi au journal.
-- Les consommables (gants, seringues, compresses) ne sont jamais délivrés à un patient : ils sortent seulement par `POST /stock/sorties`.
+- Les consommables (gants, seringues, compresses) ne sont jamais délivrés à un patient : ils sortent seulement par `POST /stock/sorties`. Le serveur refuse (422) de les délivrer (`/ordonnances/:id/delivrer`) et de les prescrire (`POST /ordonnances`).
 
 ## Matériel
 

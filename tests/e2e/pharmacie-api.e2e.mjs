@@ -50,7 +50,13 @@ function createBackend() {
     ],
     mouvements: [], materiel: [
       { id: 1, designation: 'Scanner API', categorie: 'Diagnostic', localisation: 'Salle 9', etat: 'Bon état', prochaine_maintenance: iso(30), date_enregistrement: iso(-100) },
-    ], operations: [], calls: [], failNext: null, nextId: 10,
+    ], operations: [], calls: [], failNext: null, failReads: null, nextId: 10,
+    ordonnances: [
+      { id: 1, patient_prenom: 'Awa', patient_nom: 'Diallo', medecin_nom: 'Dr Camara', date_ordonnance: iso(0), delivree: 0, lignes: [{ produit_id: 1, designation: 'Produit API Alpha', quantite: 4 }] },
+      { id: 2, patient_prenom: 'Moussa', patient_nom: 'Keita', medecin_nom: 'Dr Camara', date_ordonnance: iso(0), delivree: 0, lignes: [{ produit_id: 2, designation: 'Produit API Beta', quantite: 1 }] },
+      { id: 3, patient_prenom: 'Fanta', patient_nom: 'Sylla', medecin_nom: 'Dr Camara', date_ordonnance: iso(0), delivree: 0, lignes: [{ produit_id: 1, designation: 'Produit API Alpha', quantite: 5000 }] },
+      { id: 4, patient_prenom: 'Déjà', patient_nom: 'Servi', medecin_nom: 'Dr Camara', date_ordonnance: iso(-3), delivree: 1, lignes: [{ produit_id: 1, designation: 'Produit API Alpha', quantite: 1 }] },
+    ],
   };
   const dispo = (produitId) => state.lots.filter((l) => l.produit_id === produitId && l.date_peremption >= iso(0)).reduce((t, l) => t + l.quantite, 0);
   const json = (route, status, body) => route.fulfill({ status, headers: CORS, contentType: 'application/json', body: JSON.stringify(body) });
@@ -67,6 +73,33 @@ function createBackend() {
     }
     state.calls.push({ method: request.method(), path, auth: request.headers().authorization });
     if (state.failNext && request.method() !== 'GET') { const status = state.failNext; state.failNext = null; return json(route, status, { message: status === 500 ? 'Erreur interne du serveur.' : 'Refusé.' }); }
+
+    if (state.failReads && request.method() === 'GET') return json(route, state.failReads, { message: 'Erreur simulée.' });
+
+    if (path === '/ordonnances') return json(route, 200, { ordonnances: state.ordonnances.map(({ lignes, ...entete }) => entete), pagination: { page: 1, limite: 30, total: state.ordonnances.length } });
+    const ordonnanceUrl = path.match(/^\/ordonnances\/(\d+)(\/delivrer)?$/);
+    if (ordonnanceUrl) {
+      const ordonnance = state.ordonnances.find((o) => o.id === Number(ordonnanceUrl[1]));
+      if (!ordonnance) return json(route, 404, { message: 'Ordonnance introuvable.' });
+      if (!ordonnanceUrl[2]) return json(route, 200, ordonnance);
+      if (ordonnance.delivree) return json(route, 422, { message: 'Cette ordonnance a déjà été délivrée.' });
+      for (const ligne of ordonnance.lignes) {
+        const produit = state.produits.find((p) => p.id === ligne.produit_id);
+        if (produit.categorie.toLowerCase() === 'consommable') return json(route, 422, { message: `${produit.nom} est un consommable : il ne peut pas être délivré à un patient.` });
+      }
+      for (const ligne of ordonnance.lignes) {
+        if (dispo(ligne.produit_id) < ligne.quantite) return json(route, 422, { message: `Stock insuffisant pour ${ligne.designation} : sortie refusée.` });
+      }
+      for (const ligne of ordonnance.lignes) {
+        let restant = ligne.quantite;
+        for (const lot of state.lots.filter((l) => l.produit_id === ligne.produit_id && l.date_peremption >= iso(0) && l.quantite > 0).sort((a, b) => a.date_peremption.localeCompare(b.date_peremption))) {
+          const sorti = Math.min(restant, lot.quantite); lot.quantite -= sorti; restant -= sorti;
+          state.mouvements.unshift({ id: state.nextId++, lot_id: lot.id, numero_lot: lot.numero_lot, produit: state.produits.find((p) => p.id === lot.produit_id).nom, type_mouvement: 'Sortie', quantite: sorti, motif: `Vente - ORD-${ordonnance.id}`, utilisateur: 'Test', created_at: new Date().toISOString() });
+        }
+      }
+      ordonnance.delivree = 1;
+      return json(route, 200, { ...ordonnance, message: 'Ordonnance délivrée.' });
+    }
 
     if (path === '/produits') return json(route, 200, state.produits.map((p) => ({ ...p, quantite_disponible: dispo(p.id) })));
     if (path === '/lots') return json(route, 200, state.lots.map((l) => ({ ...l, produit: state.produits.find((p) => p.id === l.produit_id).nom })));
@@ -133,13 +166,13 @@ async function overflowOf(page, target) {
   return page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 }
 
-for (const [label, viewport] of [['ordinateur', { width: 1280, height: 800 }], ['tablette', { width: 768, height: 1024 }], ['téléphone', { width: 375, height: 700 }]]) {
+for (const [label, viewport] of (process.env.SEUL ? [['ordinateur', { width: 1280, height: 800 }]] : [['ordinateur', { width: 1280, height: 800 }], ['tablette', { width: 768, height: 1024 }], ['téléphone', { width: 375, height: 700 }]])) {
   const page = await browser.newPage({ viewport });
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.route(/cdn\.jsdelivr\.net/, (route) => route.abort());
   // runtime-config.js envoie le site vers le tunnel du chef : on le neutralise pour tester en local.
-  await page.route(/runtime-config\.js/, (route) => route.fulfill({ contentType: 'text/javascript', body: '' }));
+  await page.route(/runtime-config\.js/, (route) => route.fulfill({ contentType: 'text/javascript', body: "globalThis.localStorage?.setItem('clinicApi', '1');" }));
   const backend = createBackend();
   await page.route(/localhost:3000\/api\//, backend.handler);
   console.log(`\n=== API simulée — ${label} (${viewport.width} px) ===`);
@@ -237,6 +270,46 @@ for (const [label, viewport] of [['ordinateur', { width: 1280, height: 800 }], [
     await page.click('button:has-text("Annuler")');
   });
 
+  await step('délivrance : on choisit une ordonnance, le patient est affiché, le serveur retire toutes les lignes', async () => {
+    await page.click('.main-nav a[href="#pharmacie"]');
+    await page.waitForSelector('#catalogue-table');
+    assert.equal(await page.locator('#delivrance-reference').count(), 0, 'plus de saisie libre en mode API');
+    await page.click('button:has-text("Délivrer une ordonnance")');
+    await page.waitForSelector('#delivrance-ordonnance option:has-text("Awa Diallo")', { state: 'attached' });
+    const options = await page.locator('#delivrance-ordonnance option').allInnerTexts();
+    assert.equal(options.some((texte) => texte.includes('Déjà Servi')), false, 'une ordonnance déjà délivrée n’est pas proposée');
+    const avant = backend.state.lots.find((l) => l.numero_lot === 'A-LOIN').quantite;
+    await page.selectOption('#delivrance-ordonnance', { label: options.find((texte) => texte.includes('Awa Diallo')) });
+    await page.click('button:has-text("Valider la délivrance")');
+    await page.waitForSelector('.notice-ok');
+    assert.equal(backend.state.lots.find((l) => l.numero_lot === 'A-LOIN').quantite, avant - 4);
+    assert.ok(backend.state.calls.some((c) => c.method === 'POST' && c.path === '/ordonnances/1/delivrer'));
+    assert.equal(backend.state.ordonnances[0].delivree, 1);
+  });
+
+  await step('délivrance : une ordonnance de consommable est refusée par le serveur', async () => {
+    await page.click('button:has-text("Délivrer une ordonnance")');
+    await page.waitForSelector('#delivrance-ordonnance option:has-text("Moussa Keita")', { state: 'attached' });
+    await page.selectOption('#delivrance-ordonnance', { label: (await page.locator('#delivrance-ordonnance option').allInnerTexts()).find((texte) => texte.includes('Moussa Keita')) });
+    await page.click('button:has-text("Valider la délivrance")');
+    await page.waitForSelector('.notice-error');
+    assert.match(await page.locator('.notice-error').innerText(), /consommable/);
+    assert.equal(backend.state.ordonnances[1].delivree, 0);
+    await page.click('button:has-text("Annuler")');
+  });
+
+  await step('délivrance : stock insuffisant → refus, rien n’est retiré', async () => {
+    const avant = backend.state.lots.find((l) => l.numero_lot === 'A-LOIN').quantite;
+    await page.click('button:has-text("Délivrer une ordonnance")');
+    await page.waitForSelector('#delivrance-ordonnance option:has-text("Fanta Sylla")', { state: 'attached' });
+    await page.selectOption('#delivrance-ordonnance', { label: (await page.locator('#delivrance-ordonnance option').allInnerTexts()).find((texte) => texte.includes('Fanta Sylla')) });
+    await page.click('button:has-text("Valider la délivrance")');
+    await page.waitForSelector('.notice-error');
+    assert.match(await page.locator('.notice-error').innerText(), /Stock insuffisant/);
+    assert.equal(backend.state.lots.find((l) => l.numero_lot === 'A-LOIN').quantite, avant);
+    await page.click('button:has-text("Annuler")');
+  });
+
   await step('aucune page pharmacie ne déborde (API simulée)', async () => {
     for (const target of ['pharmacie', 'stocks']) {
       const overflow = await overflowOf(page, target);
@@ -278,6 +351,50 @@ for (const [label, viewport] of [['ordinateur', { width: 1280, height: 800 }], [
   await step('matériel : la page ne déborde pas (API simulée)', async () => {
     const overflow = await overflowOf(page, 'materiel');
     assert.ok(overflow <= 1, `materiel déborde de ${overflow}px`);
+  });
+
+  for (const status of [401, 403, 500]) {
+    await step(`erreur ${status} du serveur : bandeau d’erreur, aucune donnée de démonstration (matériel)`, async () => {
+      backend.state.failReads = status;
+      await page.reload();
+      await page.waitForSelector('[data-server-error]');
+      assert.match(await page.locator('[data-server-error]').innerText(), new RegExp(`erreur ${status}`));
+      assert.equal(await page.locator('#materiel-table tbody tr').count(), 0);
+      assert.equal(await page.locator('#materiel-table tbody tr:has-text("Échographe")').count(), 0);
+      backend.state.failReads = null;
+    });
+  }
+
+  await step('erreur 500 : les écritures sont bloquées, pas de fausse réussite locale (matériel)', async () => {
+    backend.state.failReads = 500;
+    await page.reload();
+    await page.waitForSelector('[data-server-error]');
+    const avant = backend.state.materiel.length;
+    await page.click('button:has-text("+ Ajouter un équipement")');
+    await page.fill('#materiel-nom', 'Fantôme local');
+    await page.selectOption('#materiel-categorie', 'Diagnostic');
+    await page.fill('#materiel-localisation', 'Salle 1');
+    await page.fill('#materiel-maintenance', iso(90));
+    await page.click('button:has-text("Enregistrer l’équipement")');
+    await page.waitForSelector('.notice-error');
+    assert.equal(await page.locator('.notice-ok').count(), 0);
+    assert.equal(backend.state.materiel.length, avant);
+    backend.state.failReads = null;
+  });
+
+  await step('erreur 403 : stocks et pharmacie affichent l’erreur, catalogue vide', async () => {
+    await page.click('[data-action=logout]');
+    await login(page, 'pharmacie');
+    backend.state.failReads = 403;
+    await page.reload();
+    await page.click('.main-nav a[href="#pharmacie"]');
+    await page.waitForSelector('[data-server-error]');
+    assert.equal(await page.locator('#catalogue-table tbody tr').count(), 0);
+    assert.equal(await page.locator('#catalogue-table tbody tr:has-text("Paracétamol")').count(), 0);
+    await page.click('.main-nav a[href="#stocks"]');
+    await page.waitForSelector('[data-server-error]');
+    assert.equal(await page.locator('#lots-table tbody tr').count(), 0);
+    backend.state.failReads = null;
   });
 
   await step('aucune erreur JavaScript dans la console', async () => assert.deepEqual(errors, []));
