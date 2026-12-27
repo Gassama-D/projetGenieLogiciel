@@ -1,6 +1,6 @@
 # Preuve d'exécution : validation de la base
 
-- Date : 2026-12-25 23:28 (UTC)
+- Date : 2026-12-27 07:57 (UTC)
 - Serveur : 8.4.7
 - Base vérifiée : `clinique_test` (chargée avec `schema.sql` puis `data_test.sql`)
 - Bilan : 15 vérifications réussies, 0 échec(s), 0 avertissement(s)
