@@ -3,6 +3,7 @@ FROM node:22-alpine
 WORKDIR /app
 
 # Installation reproductible des dépendances backend uniquement.
+# Les scripts d'initialisation restent dans l'image pour permettre une recette contrôlée.
 COPY backend/package*.json ./
 RUN npm ci --omit=dev
 
