@@ -23,7 +23,7 @@ app.get('/runtime-config.js', (_request, response) => response.sendFile(resolve(
 
 // En développement, seuls les serveurs locaux sont acceptés par défaut.
 // En production, la liste CORS_ORIGINS doit être explicitement fournie.
-const originAutorisee = (origin) => {
+export const originAutorisee = (origin) => {
   if (!origin) return true; // appels serveur-à-serveur et outils CLI
   // Les deux domaines Netlify officiels restent autorisés même si une
   // ancienne variable CORS_ORIGINS est encore présente sur Railway.
@@ -31,6 +31,10 @@ const originAutorisee = (origin) => {
     ...env.corsOrigins,
     'https://clinique-docteur-toure.netlify.app',
     'https://projetgenielogiciel-77hr.netlify.app',
+    // Le service Render sert à la fois l'interface et l'API. Le navigateur
+    // envoie tout de même Origin sur les POST same-origin : l'origine publique
+    // doit donc figurer dans l'allowlist CORS.
+    'https://clinique-toure-recette.onrender.com',
   ]);
   if (originesProjet.has(origin)) return true;
   // En développement, autoriser le réseau privé facilite les tests d'équipe.
