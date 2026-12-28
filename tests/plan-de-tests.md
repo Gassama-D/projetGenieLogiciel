@@ -19,7 +19,8 @@ Les données affichées sont des données de démonstration : elles reviennent �
 3. « **Péremption proche** » signifie 30 jours restants ou moins.
 4. Un lot qui expire aujourd'hui est encore utilisable.
 5. Si un même numéro de lot est ré-enregistré avec une autre date de péremption, l'entrée est refusée.
-6. Les consommables (gants, seringues, compresses) ne sont pas délivrés aux patients : ils sortent depuis la page Stocks.
+6. Les consommables (gants, seringues, compresses) ne sont pas délivrés aux patients : ils sortent depuis la page Stocks. Le serveur le garantit (refus 422).
+8. En mode API, la délivrance se fait en choisissant une ordonnance non délivrée ; en cas d'erreur 401/403/500, la page affiche l'erreur et aucune donnée de démonstration.
 7. Le schéma SQL actuel n'a pas de table pour le matériel : à ajouter par le pôle base de données.
 
 ## Tests manuels

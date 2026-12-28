@@ -3,11 +3,13 @@
 import { todayIso } from '../stocks/stock-logic.js';
 import { changeEtat, validateMateriel } from './materiel-logic.js';
 import { apiRequest } from '../../services/api.js';
+import { apiMode, describeApiError } from '../stocks/mode-api.js';
 
 let items = [];
 let events = [];
 let nextId = 1;
 let materielSource = 'local';
+let materielError = '';
 let lastSyncAttempt = 0;
 
 // Retourne la date du jour décalée de quelques jours, au format AAAA-MM-JJ.
@@ -33,6 +35,17 @@ export function resetMateriel(today = todayIso()) {
 }
 
 resetMateriel();
+
+// En mode API, on ne montre jamais le matériel de démonstration : tout vient du serveur.
+if (apiMode()) {
+  items = [];
+  events = [];
+}
+
+// Message d'erreur du serveur à afficher en haut de la page (vide si tout va bien).
+export function getMaterielError() {
+  return materielError;
+}
 
 export function getMateriel() {
   return items.map((item) => ({ ...item }));
@@ -63,7 +76,7 @@ function mapEvent(row) {
   };
 }
 
-// Charge le matériel et son historique depuis l'API sans supprimer le secours local.
+// Charge le matériel et son historique depuis l'API (mode API : erreur affichée, jamais de données de démonstration).
 export async function syncMaterielFromApi({ force = false } = {}) {
   const now = Date.now();
   if (!force && now - lastSyncAttempt < 1500) return materielSource === 'api';
@@ -77,10 +90,15 @@ export async function syncMaterielFromApi({ force = false } = {}) {
     events = operationRows.map(mapEvent);
     nextId = items.reduce((max, item) => Math.max(max, item.id), 0) + 1;
     materielSource = 'api';
+    materielError = '';
     return true;
   } catch (error) {
-    if (!(error instanceof TypeError)) console.warn('API matériel indisponible, secours local utilisé.', error);
-    return false;
+    if (!apiMode()) return false;
+    items = [];
+    events = [];
+    materielSource = 'error';
+    materielError = describeApiError(error);
+    return true;
   }
 }
 
@@ -90,6 +108,7 @@ export function materielUsesApi() {
 
 // Crée l'équipement dans la base quand l'API est disponible, sinon utilise le secours local.
 export async function addMaterielWithApi(input, utilisateur) {
+  if (apiMode() && !materielUsesApi()) return { ok: false, error: materielError || 'Le serveur n’est pas joignable : équipement non enregistré.' };
   if (!materielUsesApi()) return addMateriel(input, utilisateur);
   try {
     const response = await apiRequest('/materiel', {
@@ -99,13 +118,13 @@ export async function addMaterielWithApi(input, utilisateur) {
     await syncMaterielFromApi({ force: true });
     return { ok: true, message: response.message || 'Équipement enregistré.' };
   } catch (error) {
-    if (error instanceof TypeError) return addMateriel(input, utilisateur);
-    return { ok: false, error: error.message };
+    return { ok: false, error: error instanceof TypeError ? describeApiError(error) : error.message };
   }
 }
 
 // Change l'état officiel et recharge la liste pour refléter immédiatement la base.
 export async function setEtatWithApi(id, etat, utilisateur) {
+  if (apiMode() && !materielUsesApi()) return { ok: false, error: materielError || 'Le serveur n’est pas joignable : état non modifié.' };
   if (!materielUsesApi()) return setEtat(id, etat, utilisateur);
   try {
     const response = await apiRequest(`/materiel/${encodeURIComponent(id)}/etat`, {
@@ -115,8 +134,7 @@ export async function setEtatWithApi(id, etat, utilisateur) {
     await syncMaterielFromApi({ force: true });
     return { ok: true, message: response.message || 'État du matériel mis à jour.' };
   } catch (error) {
-    if (error instanceof TypeError) return setEtat(id, etat, utilisateur);
-    return { ok: false, error: error.message };
+    return { ok: false, error: error instanceof TypeError ? describeApiError(error) : error.message };
   }
 }
 

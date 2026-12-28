@@ -5,6 +5,8 @@ import { requirePermission } from '../middlewares/permissions.js';
 export const inventaireRouter = Router();
 
 inventaireRouter.get('/produits', requirePermission('produits.read'), inventaire.produits);
+inventaireRouter.post('/produits', requirePermission('produits.write'), inventaire.creerProduit);
+inventaireRouter.patch('/produits/:id', requirePermission('produits.write'), inventaire.modifierProduit);
 inventaireRouter.get('/lots', requirePermission('stock.read'), inventaire.lots);
 inventaireRouter.get('/mouvements-stock', requirePermission('stock.read'), inventaire.mouvements);
 inventaireRouter.post('/stock/entrees', requirePermission('stock.write'), inventaire.entree);

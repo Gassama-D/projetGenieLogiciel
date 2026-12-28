@@ -1,7 +1,7 @@
-import { addMaterielWithApi, getMateriel, getMaterielEvents, setEtatWithApi } from './materiel-data.js';
+import { addMaterielWithApi, getMaterielError, getMateriel, getMaterielEvents, setEtatWithApi } from './materiel-data.js';
 import { CATEGORIES, countByEtat, maintenanceStatus } from './materiel-logic.js';
 import { todayIso } from '../stocks/stock-logic.js';
-import { badgeClass, currentUser, escapeHtml, formatDate, formatDateTime, refresh, registerAction, registerForm, renderIndicators, renderNotice, renderShell } from '../pharmacie/shell.js';
+import { badgeClass, currentUser, escapeHtml, formatDate, formatDateTime, refresh, registerAction, registerForm, renderIndicators, renderNotice, renderServerError, renderShell } from '../pharmacie/shell.js';
 
 // État de l'écran : formulaire ouvert ou non, message à afficher et valeurs déjà saisies.
 const ui = { form: false, message: '', error: '', values: {} };
@@ -65,7 +65,7 @@ export function renderMaterielPage(user) {
   const canManage = user?.role === 'Administrateur';
   const items = getMateriel();
   const counts = countByEtat(items);
-  const notice = renderNotice(ui);
+  const notice = renderServerError(getMaterielError()) + renderNotice(ui);
   const lateCount = items.filter((item) => maintenanceStatus(item, today).code === 'retard').length;
 
   const rows = items.map((item) => {

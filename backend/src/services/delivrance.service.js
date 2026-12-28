@@ -1,5 +1,6 @@
 import { db } from '../config/database.js';
 import { retirerDuStock } from './inventaire.service.js';
+import { estConsommable } from './regles-stock.js';
 import { obtenirOrdonnance } from './ordonnances.service.js';
 
 // Crée une erreur portant un code HTTP, interprétée ensuite par le contrôleur.
@@ -34,12 +35,18 @@ export async function delivrerOrdonnance(id, utilisateur = {}) {
     if (dejaDelivree.length > 0) throw erreurHttp(422, 'Cette ordonnance a déjà été délivrée.');
 
     const [lignes] = await connexion.query(
-      `SELECT l.produit_id, l.quantite, p.nom
+      `SELECT l.produit_id, l.quantite, p.nom, p.categorie
        FROM lignes_ordonnance l JOIN produits p ON p.id = l.produit_id
        WHERE l.ordonnance_id = ? ORDER BY l.id`,
       [id],
     );
     if (lignes.length === 0) throw erreurHttp(422, 'Cette ordonnance ne contient aucune ligne à délivrer.');
+
+    // Un consommable n'est jamais délivré à un patient : on refuse avant de retirer quoi que ce soit.
+    const consommable = lignes.find((ligne) => estConsommable(ligne.categorie));
+    if (consommable) {
+      throw erreurHttp(422, `${consommable.nom} est un consommable : il ne peut pas être délivré à un patient.`);
+    }
 
     for (const ligne of lignes) {
       await retirerDuStock(connexion, {

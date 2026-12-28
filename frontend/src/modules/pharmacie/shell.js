@@ -136,6 +136,11 @@ export function renderNotice(ui) {
   return html;
 }
 
+// Erreur du serveur : bandeau qui reste affiché tant que le problème dure (contrairement à renderNotice).
+export function renderServerError(message) {
+  return message ? `<p class="notice notice-error" role="alert" data-server-error>${escapeHtml(message)}</p>` : '';
+}
+
 // Ligne d'indicateurs : chaque élément est [titre, valeur, détail].
 export function renderIndicators(items) {
   return `<section class="indicator-grid" aria-label="Indicateurs">${items
