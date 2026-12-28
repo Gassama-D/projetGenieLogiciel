@@ -37,18 +37,18 @@ export function renderLogin() {
             <div class="visual-orbit visual-orbit-two"></div>
             <div class="clinic-carousel" aria-label="Découvrir la clinique">
               <article class="clinic-slide clinic-slide-team">
-                <!-- Photo de la consultation : National Cancer Institute, licence Unsplash. -->
-                <img class="slide-photo" src="https://images.unsplash.com/photo-1631217868264-e5b90bb7e133?auto=format&amp;fit=crop&amp;fm=jpg&amp;q=82&amp;w=1400" alt="" fetchpriority="high" />
+                <!-- Photo Pexels (5452201) : médecin africaine. -->
+                <img class="slide-photo" src="../src/assets/pexels-doctor-female-5452201.jpg" alt="" fetchpriority="high" />
                 <div class="slide-caption"><small>NOTRE ÉQUIPE</small><strong>Des professionnels<br />coordonnés.</strong></div>
               </article>
               <article class="clinic-slide clinic-slide-space">
-                <!-- Photo d’un espace de clinique : Martha Dominguez de Gouveia, licence Unsplash. -->
-                <img class="slide-photo" src="https://images.unsplash.com/photo-1519494140681-8b17d830a3e9?auto=format&amp;fit=crop&amp;fm=jpg&amp;q=82&amp;w=1400" alt="" loading="lazy" />
-                <div class="slide-caption"><small>NOS ESPACES</small><strong>Des salles pensées<br />pour le soin.</strong></div>
+                <!-- Photo Pexels (5327863) : médecin africain. -->
+                <img class="slide-photo" src="../src/assets/pexels-doctor-male-5327863.jpg" alt="" loading="lazy" />
+                <div class="slide-caption"><small>SOINS DE PROXIMITÉ</small><strong>Une présence attentive,<br />à chaque visite.</strong></div>
               </article>
               <article class="clinic-slide clinic-slide-care">
-                <!-- Photo de consultation : Vitaly Gariev, licence Unsplash. -->
-                <img class="slide-photo" src="https://images.unsplash.com/photo-1758691462878-6edc3d3da1be?auto=format&amp;fit=crop&amp;fm=jpg&amp;q=82&amp;w=1400" alt="" loading="lazy" />
+                <!-- Photo Pexels (8460157) : médecin africain. -->
+                <img class="slide-photo" src="../src/assets/pexels-doctor-blue-scrubs-8460157.jpg" alt="" loading="lazy" />
                 <div class="slide-caption"><small>PARCOURS PATIENT</small><strong>Un suivi clair,<br />à chaque étape.</strong></div>
               </article>
             </div>
@@ -109,6 +109,7 @@ export function renderLogin() {
                 <option value="">Choisir un profil</option>
                 <option>Administrateur</option>
                 <option>Médecin</option>
+                <option>Patient</option>
                 <option>Personnel d’accueil</option>
                 <option>Personnel financier</option>
                 <option>Responsable de pharmacie</option>
@@ -199,6 +200,7 @@ export function bindLogin(render) {
   const descriptions = {
     Administrateur: 'Gère les paramètres, le personnel, le matériel et les accès.',
     Médecin: 'Consulte les dossiers médicaux et assure le suivi des consultations.',
+    Patient: 'Demande et suit ses rendez-vous auprès de la clinique.',
     'Personnel d’accueil': 'Gère les patients, les rendez-vous et l’accueil quotidien.',
     'Personnel financier': 'Suit la facturation, les paiements et les indicateurs financiers.',
     'Responsable de pharmacie': 'Suit la pharmacie, les produits, les lots et les alertes de stock.',
