@@ -22,6 +22,8 @@ export const env = {
     name: process.env.NODE_ENV === 'production' ? 'clinique' : (process.env.DB_NAME || 'clinique'),
     user: process.env.DB_USER || 'root',
     password: process.env.DB_PASSWORD || '',
+    // TLS est activé explicitement pour les connexions à une base hébergée.
+    ssl: process.env.DB_SSL === 'true',
     // Cette option reste désactivée par défaut et s'active seulement en local.
     allowPublicKeyRetrieval: process.env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL === 'true',
   },
