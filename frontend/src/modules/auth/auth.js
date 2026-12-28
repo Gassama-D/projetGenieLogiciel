@@ -37,15 +37,18 @@ export function renderLogin() {
             <div class="visual-orbit visual-orbit-two"></div>
             <div class="clinic-carousel" aria-label="Découvrir la clinique">
               <article class="clinic-slide clinic-slide-team">
-                <div class="slide-art slide-art-team"><span>✚</span><i></i><i></i><i></i></div>
+                <!-- Photo de la consultation : National Cancer Institute, licence Unsplash. -->
+                <img class="slide-photo" src="https://images.unsplash.com/photo-1631217868264-e5b90bb7e133?auto=format&amp;fit=crop&amp;fm=jpg&amp;q=82&amp;w=1400" alt="" fetchpriority="high" />
                 <div class="slide-caption"><small>NOTRE ÉQUIPE</small><strong>Des professionnels<br />coordonnés.</strong></div>
               </article>
               <article class="clinic-slide clinic-slide-space">
-                <div class="slide-art slide-art-space"><span></span><i></i><i></i><i></i></div>
+                <!-- Photo d’un espace de clinique : Martha Dominguez de Gouveia, licence Unsplash. -->
+                <img class="slide-photo" src="https://images.unsplash.com/photo-1519494140681-8b17d830a3e9?auto=format&amp;fit=crop&amp;fm=jpg&amp;q=82&amp;w=1400" alt="" loading="lazy" />
                 <div class="slide-caption"><small>NOS ESPACES</small><strong>Des salles pensées<br />pour le soin.</strong></div>
               </article>
               <article class="clinic-slide clinic-slide-care">
-                <div class="slide-art slide-art-care"><span>✓</span><i></i><i></i></div>
+                <!-- Photo de consultation : Vitaly Gariev, licence Unsplash. -->
+                <img class="slide-photo" src="https://images.unsplash.com/photo-1758691462878-6edc3d3da1be?auto=format&amp;fit=crop&amp;fm=jpg&amp;q=82&amp;w=1400" alt="" loading="lazy" />
                 <div class="slide-caption"><small>PARCOURS PATIENT</small><strong>Un suivi clair,<br />à chaque étape.</strong></div>
               </article>
             </div>
