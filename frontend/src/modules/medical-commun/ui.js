@@ -34,7 +34,7 @@ export function tableau({ cols, lignes, actions, tableClass = '', rowClickable =
   const entete = cols.map((c) => `<th>${E(c[0])}</th>`).join('') + (actions ? '<th>Actions</th>' : '');
   const corps = lignes.map((r) =>
     `<tr${rowClickable ? ` class="cl" data-act="detail" data-id="${r.id}"` : ''}>` +
-    cols.map((c) => `<td data-l="${E(c[0])}">${c[1](r)}</td>`).join('') +
+    cols.map((c) => `<td data-l="${E(c[0])}"><span class="cell-value">${c[1](r)}</span></td>`).join('') +
     (actions ? `<td data-noclick>${actions(r)}</td>` : '') + '</tr>').join('');
   const classe = tableClass ? ` ${E(tableClass)}` : '';
   return `<div class="tw${classe}"><table class="rt${classe}"><tr>${entete}</tr>${corps}</table>` +

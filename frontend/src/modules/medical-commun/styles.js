@@ -50,6 +50,7 @@ const CSS = `
 .med .er{background:#fde4e2;color:var(--ba);padding:9px 12px;border-radius:8px;margin:0 0 12px;font-size:14px}
 .med .er.wa{background:#fff1d6;color:var(--wa)}
 .med .empty{padding:26px;text-align:center;color:var(--mu)}
+.med .cell-value{min-width:0;overflow-wrap:anywhere;text-align:left}
 .med .kv{display:grid;grid-template-columns:140px 1fr;gap:6px 12px;margin:12px 0}
 .med .kv span:nth-child(odd){color:var(--mu)}
 .ov.med{position:fixed;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;padding:16px;z-index:9999}
@@ -64,9 +65,10 @@ const CSS = `
 .med .personnel-table .rt{table-layout:auto}
 .med .personnel-table .rt td:last-child .btn{min-width:0}
 .med .rt tr{display:block;padding:8px 0;border-top:1px solid var(--bd)}
-.med .rt td{display:flex;justify-content:space-between;gap:14px;text-align:right;border:0;padding:5px 14px}
-.med .rt td::before{content:attr(data-l);color:var(--mu);font-size:12px;text-align:left;flex:none}
-.med .rt td:not([data-l]){justify-content:flex-start;flex-wrap:wrap}.med .rt td:not([data-l])::before{content:none}
+.med .rt td{display:grid;grid-template-columns:minmax(6.5rem,32%) minmax(0,1fr);align-items:start;gap:12px;text-align:left;border:0;padding:7px 14px}
+.med .rt td::before{content:attr(data-l);color:var(--mu);font-size:12px;text-align:left;min-width:0}
+.med .rt td:not([data-l]){grid-template-columns:minmax(0,1fr)}.med .rt td:not([data-l])::before{content:none}
+.med .personnel-table .rt td:last-child{justify-items:start}
 .ov.med{align-items:flex-end;padding:0}
 .med .md{max-width:none;border-radius:16px 16px 0 0;max-height:92dvh}}
 @media print{body *{visibility:hidden}.med-print,.med-print *{visibility:visible}

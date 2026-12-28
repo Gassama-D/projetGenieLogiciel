@@ -23,11 +23,11 @@ function escapeHtml(value) {
 export function renderUsersPage(user) {
   const rows = demoUsers.map((item) => `
     <tr>
-      <td><div class="person-cell"><span class="avatar avatar-small">${escapeHtml(item.name.charAt(0))}</span><div><strong>${escapeHtml(item.name)}</strong><small>@${escapeHtml(item.login)}</small></div></div></td>
-      <td>${escapeHtml(item.role || item.roles?.join(', ') || '—')}</td>
-      <td><span class="status ${item.status === 'Actif' ? 'status-green' : 'status-muted'}">${escapeHtml(item.status)}</span></td>
-      <td>${escapeHtml(item.lastAccess)}</td>
-      <td><button class="table-action" type="button" data-activate-user="${item.id || ''}" title="Activer ${escapeHtml(item.name)}">${item.status === 'Actif' ? 'Gérer' : 'Activer'}</button></td>
+      <td data-label="Utilisateur"><div class="person-cell"><span class="avatar avatar-small">${escapeHtml(item.name.charAt(0))}</span><div><strong>${escapeHtml(item.name)}</strong><small>@${escapeHtml(item.login)}</small></div></div></td>
+      <td data-label="Rôle">${escapeHtml(item.role || item.roles?.join(', ') || '—')}</td>
+      <td data-label="Statut"><span class="status ${item.status === 'Actif' ? 'status-green' : 'status-muted'}">${escapeHtml(item.status)}</span></td>
+      <td data-label="Dernier accès">${escapeHtml(item.lastAccess)}</td>
+      <td data-label="Action"><button class="table-action" type="button" data-activate-user="${item.id || ''}" title="Activer ${escapeHtml(item.name)}">${item.status === 'Actif' ? 'Gérer' : 'Activer'}</button></td>
     </tr>
   `).join('');
 
@@ -57,7 +57,7 @@ export async function syncUsersFromApi() {
     const users = result.utilisateurs || [];
     const body = document.querySelector('#users-title')?.closest('.panel')?.querySelector('tbody');
     if (!body) return false;
-    body.innerHTML = users.map((item) => `<tr><td><div class="person-cell"><span class="avatar avatar-small">${escapeHtml(item.name.charAt(0))}</span><div><strong>${escapeHtml(item.name)}</strong><small>@${escapeHtml(item.login)}</small></div></div></td><td>${escapeHtml(item.roles.join(', ') || '—')}</td><td><span class="status ${item.status === 'Actif' ? 'status-green' : 'status-muted'}">${escapeHtml(item.status)}</span></td><td>${escapeHtml(item.createdAt || '—')}</td><td><button class="table-action" type="button" data-activate-user="${item.id}">${item.status === 'Actif' ? 'Gérer' : 'Activer'}</button></td></tr>`).join('') || '<tr><td colspan="5" class="empty-state">Aucun utilisateur.</td></tr>';
+    body.innerHTML = users.map((item) => `<tr><td data-label="Utilisateur"><div class="person-cell"><span class="avatar avatar-small">${escapeHtml(item.name.charAt(0))}</span><div><strong>${escapeHtml(item.name)}</strong><small>@${escapeHtml(item.login)}</small></div></div></td><td data-label="Rôle">${escapeHtml(item.roles.join(', ') || '—')}</td><td data-label="Statut"><span class="status ${item.status === 'Actif' ? 'status-green' : 'status-muted'}">${escapeHtml(item.status)}</span></td><td data-label="Dernier accès">${escapeHtml(item.createdAt || '—')}</td><td data-label="Action"><button class="table-action" type="button" data-activate-user="${item.id}">${item.status === 'Actif' ? 'Gérer' : 'Activer'}</button></td></tr>`).join('') || '<tr><td colspan="5" class="empty-state">Aucun utilisateur.</td></tr>';
     document.querySelector('#users-title .count-badge')?.replaceChildren(document.createTextNode(String(users.length)));
     return true;
   } catch (error) {
