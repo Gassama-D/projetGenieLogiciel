@@ -2,6 +2,8 @@
 
 Le backend utilise Node.js et Express. Toutes les routes commencent par `/api`. Les réponses sont en JSON.
 
+- Adresse de l'API en recette et production : `https://projetgenielogiciel-production.up.railway.app/api` (backend hébergé sur Railway). En développement local : `http://localhost:3000/api`.
+- Lien de secours : `https://projetgenielogiciel-production.up.railway.app` ; le même service sert le site et l'API. Voir [finance.md](finance.md) et `docs/deploiement-production.md`.
 - `GET /api/health` vérifie que le serveur répond.
 - Facturation, paiements et statistiques : voir [finance.md](finance.md).
 
@@ -101,6 +103,8 @@ Routes présentes sur `main`, dont le détail des corps de requête reste à doc
 | Route | Permission |
 |---|---|
 | `GET /produits` | `produits.read` |
+| `POST /produits` | `produits.write` |
+| `PATCH /produits/:id` | `produits.write` |
 | `GET /lots` | `stock.read` |
 | `GET /mouvements-stock` | `stock.read` |
 | `POST /stock/entrees` et `POST /stock/sorties` | `stock.write` |

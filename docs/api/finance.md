@@ -1,9 +1,18 @@
 # API finance
 
-État de `main` au 27 décembre 2026. Toutes les routes commencent par `/api`.
+État de `main` au 28 décembre 2026. Toutes les routes commencent par `/api`.
 
-- En local : `http://localhost:3000/api`.
-- En recette : l'adresse du backend est définie dans `frontend/public/runtime-config.js` (backend hébergé sur Railway, voir `docs/deploiement-production.md`).
+## Adresses
+
+| Usage | Adresse |
+|---|---|
+| Recette et production (backend hébergé sur Railway) | `https://projetgenielogiciel-production.up.railway.app/api` |
+| Vérification que le service répond | `https://projetgenielogiciel-production.up.railway.app/api/health` |
+| Site publié (frontend sur Netlify) | `https://clinique-docteur-toure.netlify.app` |
+| Lien de secours | `https://projetgenielogiciel-production.up.railway.app` |
+| Développement local uniquement | `http://localhost:3000/api` |
+
+Le backend Railway est redéployé à chaque fusion dans `main`. Le même service sert aussi le site : si Netlify est indisponible, ouvrir directement l'adresse Railway ci-dessus (la page d'accueil et l'API partagent alors la même origine, d'après `frontend/public/runtime-config.js` et `backend/src/app.js`). L'adresse de l'API utilisée par le site est définie dans `frontend/public/runtime-config.js` ; la procédure d'hébergement est décrite dans `docs/deploiement-production.md`.
 
 Les réponses sont en JSON. Les montants (GNF) lus en base sont renvoyés sous forme de texte (`"50000.00"`). Le schéma SQL se trouve dans `database/schema.sql` sur `main`.
 
@@ -44,7 +53,11 @@ L'export CSV de l'interface est réalisé côté frontend : il n'existe pas de r
 | Directeur général | Lire | Lire |
 | Administrateur | Lire, créer, modifier | Lire, enregistrer, vérifier, refuser |
 
-Les droits financiers de l'Administrateur sont en cours de validation par le chef de projet. L'alias `Finance` reste accepté temporairement pour `Personnel financier`.
+L'Administrateur dispose aussi de l'export (`finance.export`). Il n'a pas le droit de supprimer une facture ni d'annuler un paiement : ces actions n'existent pas dans l'API. Ces droits correspondent à `backend/src/middlewares/permissions.js` et aux tests `tests/unit/permissions.test.mjs` (commit 4f8fd13, « vision globale de la finance »). Le Directeur général reste en lecture seule.
+
+Le fichier `docs/finance.md` (module frontend) écrit encore que l'Administrateur n'a pas accès aux écritures financières : il devra être aligné avec ce tableau par son auteur.
+
+L'alias `Finance` reste accepté temporairement pour `Personnel financier`.
 
 ## Exemples
 

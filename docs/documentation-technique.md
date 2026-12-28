@@ -1,19 +1,31 @@
 # Documentation technique — Gestion de la Clinique Touré
 
-État au 27 décembre 2026. Ce document décrit l'état de la branche `main`.
+État au 28 décembre 2026. Ce document décrit l'état de la branche `main`.
 
 ## 1. Architecture
 
 ```
 Navigateur (HTML, CSS, JavaScript)        site publié sur Netlify
         |  requêtes HTTP, JSON, jeton Bearer
-API Node.js / Express                     en local : http://localhost:3000/api
-        |                                 en recette : backend hébergé sur Railway
+API Node.js / Express                     en recette : backend hébergé sur Railway
+        |                                 en local (développement) : http://localhost:3000/api
         |  mysql2 (requêtes paramétrées)
 Base MySQL « clinique »                   en local : WampServer
 ```
 
-L'adresse du backend utilisée par le site est définie dans `frontend/public/runtime-config.js`. La procédure d'hébergement est décrite dans `docs/deploiement-production.md`.
+L'adresse du backend utilisée par le site est définie dans `frontend/public/runtime-config.js`.
+
+### Hébergement (recette et production)
+
+| Élément | Détail |
+|---|---|
+| Frontend | Netlify, `https://clinique-docteur-toure.netlify.app` |
+| Backend | Railway, `https://projetgenielogiciel-production.up.railway.app/api`, construit avec `backend/Dockerfile` et `railway.toml` |
+| Contrôle | `https://projetgenielogiciel-production.up.railway.app/api/health` doit répondre « ok » |
+| Lien de secours | `https://projetgenielogiciel-production.up.railway.app` : le même service sert le site et l'API |
+| Redéploiement | Automatique à chaque fusion dans `main` (Netlify et Railway), après les tests |
+
+Les variables privées (`DB_*`, `AUTH_SECRET`, `CORS_ORIGINS`) se définissent uniquement sur l'hébergeur, jamais dans GitHub. `CORS_ORIGINS` doit contenir l'adresse du site Netlify. La procédure complète est décrite dans `docs/deploiement-production.md`.
 
 | Dossier | Contenu |
 |---|---|
@@ -44,7 +56,7 @@ copy ..\.env.example .env
 npm run dev
 ```
 
-4. Vérifier `http://localhost:3000/api/health`.
+4. Vérifier `http://localhost:3000/api/health` (en local uniquement ; en recette, utiliser l'adresse Railway ci-dessus).
 5. Ouvrir `frontend/public/index.html` avec Live Server.
 
 Variables de `.env` : `PORT`, `NODE_ENV`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `AUTH_SECRET` (clé de signature des sessions, obligatoire) et `CORS_ORIGINS` (liste des sites autorisés). En production, une clé d'exemple n'est pas acceptée. Ce fichier ne doit jamais être envoyé sur GitHub.
@@ -93,12 +105,12 @@ Déjà en place sur `main` :
 - Permissions par rôle sur les routes médicales, financières, de pharmacie et de matériel. Accès par objet : un patient ne voit que son dossier, un médecin que son planning.
 - L'en-tête `x-user-role` n'est lu que pour les tests (`NODE_ENV=test` ou `AUTH_TEST_MODE=true`), jamais en production.
 - CORS : seules les origines listées dans `CORS_ORIGINS` sont acceptées.
+- L'Administrateur a une vision globale de la finance : il lit, crée et modifie les factures, lit et enregistre les paiements, et exporte (voir `docs/api/finance.md`).
 - Le libellé officiel du rôle est `Personnel financier` ; l'alias `finance` reste accepté temporairement.
 
 À traiter avant la livraison :
 
 - Retirer ou changer les comptes de test.
-- Valider les droits financiers de l'Administrateur (création de factures et de paiements) avec le chef de projet.
 - Rejouer les parcours par rôle sur le backend permanent.
 
 ## 7. Contribution
