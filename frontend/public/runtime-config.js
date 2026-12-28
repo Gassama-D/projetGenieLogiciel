@@ -1,7 +1,7 @@
 /*
  * Configuration de l'environnement partagé.
- * Sur Railway et Render, le backend sert aussi l'interface : l'API est donc
- * appelée sur la même origine. Les autres hébergements gardent l'URL Railway.
+ * L'API de recette est hébergée sur Render et utilise la base MySQL Railway.
+ * Le lien Netlify reste utilisable même lorsque le poste du chef est éteint.
  */
 const currentHost = globalThis.location?.hostname || '';
 const sameOriginApi = currentHost.endsWith('trycloudflare.com')
@@ -9,7 +9,7 @@ const sameOriginApi = currentHost.endsWith('trycloudflare.com')
   || currentHost.endsWith('onrender.com');
 globalThis.__CLINIC_API_URL__ = sameOriginApi
   ? `${globalThis.location.origin}/api`
-  : 'https://projetgenielogiciel-production.up.railway.app/api';
+  : 'https://clinique-toure-recette.onrender.com/api';
 
 // Sur le lien Netlify de recette, les pages médicales doivent exercer les
 // vraies routes backend. En local, la présentation peut conserver le mode
