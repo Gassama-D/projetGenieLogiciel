@@ -1,4 +1,4 @@
-import { renderLogin, bindLogin } from './modules/auth/auth.js?v=7';
+import { renderLogin, bindLogin } from './modules/auth/auth.js?v=8';
 import { renderPage, syncDashboardFromApi } from './modules/dashboard/dashboard.js';
 import { syncUsersFromApi } from './modules/utilisateurs/users.js';
 import { syncJournalFromApi } from './modules/journal/journal.js';

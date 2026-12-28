@@ -98,6 +98,7 @@ input { width: 100%; border: 1px solid var(--line); border-radius: .6rem; paddin
 .person-cell small { color: var(--muted); }
 .avatar-small { width: 2.15rem; height: 2.15rem; flex: 0 0 auto; }
 .status-muted { color: #667784; background: #edf1f3; }
+.account-created { display: inline-block; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .table-action { border: 1px solid transparent; border-radius: .45rem; padding: .42rem .62rem; color: var(--blue); background: #f4f8fb; cursor: pointer; font-size: .78rem; font-weight: 700; transition: background .2s ease, border-color .2s ease, transform .2s ease; }
 .table-action:hover { transform: translateY(-1px); }
 .action-view { border-color: #d8e5ed; color: #426175; background: #fff; }
@@ -221,6 +222,8 @@ input { width: 100%; border: 1px solid var(--line); border-radius: .6rem; paddin
   .data-table td[data-label="Utilisateur"]::before { display: none; }
   .person-cell { min-width: 0; }
   .person-cell div { min-width: 0; overflow-wrap: anywhere; }
+  .data-table td[data-label="Compte créé le"] { grid-template-columns: 6.5rem minmax(0, 1fr); gap: .45rem; padding-right: .75rem; padding-left: .75rem; }
+  .account-created { font-size: .78rem; letter-spacing: -.025em; }
   .table-actions { min-width: 0; }
 }
 
@@ -388,8 +391,8 @@ input { width: 100%; border: 1px solid var(--line); border-radius: .6rem; paddin
 .clinic-slide:nth-child(3) { animation-delay: 12s; }
 .clinic-slide::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(4,31,52,.04) 12%, rgba(3,29,52,.18) 48%, rgba(3,29,52,.86) 100%); }
 .slide-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 38%; transform: scale(1.015); }
-.clinic-slide-space .slide-photo { object-position: center 52%; }
-.clinic-slide-care .slide-photo { object-position: center 35%; }
+.clinic-slide-space .slide-photo { object-position: center 18%; }
+.clinic-slide-care .slide-photo { object-position: center 18%; }
 .clinic-slide-team { background: linear-gradient(135deg, #24678b, #0a405f 58%, #0b8978); }
 .clinic-slide-space { background: linear-gradient(135deg, #526d82, #1b4766 55%, #116e72); }
 .clinic-slide-care { background: linear-gradient(135deg, #1a5c78, #0d3a60 55%, #128b78); }

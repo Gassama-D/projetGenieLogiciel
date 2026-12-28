@@ -47,8 +47,8 @@ export function renderLogin() {
                 <div class="slide-caption"><small>SOINS DE PROXIMITÉ</small><strong>Une présence attentive,<br />à chaque visite.</strong></div>
               </article>
               <article class="clinic-slide clinic-slide-care">
-                <!-- Photo Pexels (8460157) : médecin africain. -->
-                <img class="slide-photo" src="../src/assets/pexels-doctor-blue-scrubs-8460157.jpg" alt="" loading="lazy" />
+                <!-- Photo locale Pexels (5327863) : médecin africain, cadrée pour garder le visage visible. -->
+                <img class="slide-photo" src="../src/assets/pexels-doctor-male-5327863.jpg" alt="" loading="lazy" />
                 <div class="slide-caption"><small>PARCOURS PATIENT</small><strong>Un suivi clair,<br />à chaque étape.</strong></div>
               </article>
             </div>

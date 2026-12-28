@@ -25,7 +25,9 @@ const navigationItems = [
 
 // Construit le menu uniquement avec les entrées autorisées pour le rôle courant.
 export function renderNavigation(currentPage, role) {
-  return navigationItems
+  const homePage = defaultPageForRole(role);
+  const homeLink = `<a class="nav-link ${homePage === currentPage ? 'active' : ''}" href="#${homePage}">Accueil</a>`;
+  return homeLink + navigationItems
     .filter((item) => !item.hiddenRoles?.includes(role) && (item.roles.includes('all') || item.roles.includes(role)))
     .map((item) => {
       if (!item.children) {
