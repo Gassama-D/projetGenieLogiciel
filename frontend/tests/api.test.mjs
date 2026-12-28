@@ -23,6 +23,9 @@ const reponses = {
   'POST /rendez-vous': () => ({ id: 9 }),
   'PATCH /rendez-vous/9/confirmer': () => ({}),
   'PATCH /rendez-vous/7/annuler': () => ({}),
+  'POST /rendez-vous/7/demande-annulation': () => ({}),
+  'POST /rendez-vous/7/valider-annulation': () => ({}),
+  'POST /rendez-vous/7/refuser-annulation': () => ({}),
   'POST /consultations': () => ({ id: 4 })
 };
 globalThis.fetch = async (url, opts = {}) => {
@@ -134,10 +137,14 @@ test('annulation : PATCH annuler avec motif_annulation', async () => {
   await API.ecrire.annuler(7, 'direct', 'Médecin absent');
   assert.deepEqual(appels('PATCH /rendez-vous/7/annuler')[0].corps, { motif_annulation: 'Médecin absent' });
 });
-test('demande d’annulation, valider, refuser : pas encore sur le serveur', async () => {
-  await assert.rejects(API.ecrire.annuler(7, 'demande', 'x'), /pas encore disponible/);
-  await assert.rejects(API.ecrire.valider(7), /pas encore disponible/);
-  await assert.rejects(API.ecrire.refuser(7), /pas encore disponible/);
+test('demande d’annulation, validation, refus : routes du serveur', async () => {
+  journal.length = 0;
+  await API.ecrire.annuler(7, 'demande', 'Voyage');
+  assert.deepEqual(appels('POST /rendez-vous/7/demande-annulation')[0].corps, { motif: 'Voyage' });
+  await API.ecrire.valider(7);
+  assert.equal(appels('POST /rendez-vous/7/valider-annulation').length, 1);
+  await API.ecrire.refuser(7, 'Délai dépassé');
+  assert.deepEqual(appels('POST /rendez-vous/7/refuser-annulation')[0].corps, { motif: 'Délai dépassé' });
 });
 test('consultation : la date n’est pas envoyée', async () => {
   journal.length = 0;
@@ -180,16 +187,17 @@ test('page rendez-vous (réception) : affiche les rendez-vous du serveur', async
   const t = document.body.textContent;
   assert.ok(t.includes('Diallo') && t.includes('Dr Condé') && t.includes('Confirmé'));
 });
-test('page rendez-vous : demande d’annulation signale que le serveur ne sait pas encore', async () => {
+test('page rendez-vous : le patient envoie une demande d’annulation au serveur', async () => {
   document.body.innerHTML = renderRendezVousPage(user('Patient', { patientId: 1 }));
   await attendre(80);
   const bouton = document.querySelector('[data-act="demander"]');
   assert.ok(bouton, 'bouton visible pour un rendez-vous confirmé');
+  journal.length = 0;
   bouton.click();
   document.querySelector('.ov [data-f="mot"]').value = 'Voyage';
   document.querySelector('.ov [data-act="confirmer-annulation"]').click();
   await attendre(80);
-  assert.match([...document.querySelectorAll('.ov')].at(-1).textContent, /pas encore disponible/);
+  assert.ok(journal.some((j) => /^POST \/rendez-vous\/\d+\/demande-annulation$/.test(j.cle) && j.corps.motif === 'Voyage'));
   document.querySelectorAll('.ov').forEach((e) => e.remove());
 });
 test('page consultations (médecin) : liste du serveur et refus 422 affiché', async () => {
