@@ -4,13 +4,13 @@ Destiné au personnel financier. Connexion avec l'identifiant et le mot de passe
 
 ## Créer une facture
 1. Cliquer sur **+ Nouvelle facture**.
-2. Remplir le formulaire : le patient, les actes (libellé et prix) et, s'il y a lieu, le numéro de l'ordonnance.
+2. Remplir le formulaire : le patient, le libellé de l'acte et le montant.
 3. Valider : le montant est calculé automatiquement et la facture est « Impayée ».
 
 Une facture ne peut plus être modifiée dès qu'un paiement est en attente ou vérifié.
 
 ## Enregistrer un paiement
-Cliquer sur **+ Enregistrer un paiement** dans la page **Paiements**.
+Cliquer sur **+ Enregistrer un paiement** dans la page **Paiements**, puis choisir la facture, le montant, le mode et, pour Orange Money, la référence de la transaction.
 
 - Espèces : le paiement est vérifié immédiatement.
 - Orange Money : saisir la référence de la transaction. Le paiement reste « En attente » jusqu'à sa vérification, puis il est vérifié ou refusé.
@@ -22,4 +22,4 @@ La facture devient « Partielle » puis « Payée » selon les paiements vérifi
 Le reçu n'est disponible que pour un paiement vérifié.
 
 ## Limites actuelles de l'interface
-Au test du 26 décembre 2026, la création d'une facture et d'un paiement fonctionnait. Les boutons **Voir**, **Modifier** et **Exporter CSV**, ainsi que les chiffres du tableau de bord financier, n'étaient pas encore reliés aux données réelles. Cette section sera mise à jour après la correction de l'interface.
+Au 28 décembre 2026, la création d'une facture et d'un paiement fonctionne et les listes affichent les données du serveur. Les boutons **Voir** et **Modifier** n'ont pas encore d'action, et la vérification d'un paiement Orange Money ainsi que le reçu ne sont pas encore proposés à l'écran. Le bouton **Exporter CSV** doit être retesté. Cette section sera mise à jour après la correction de l'interface.

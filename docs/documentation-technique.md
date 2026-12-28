@@ -7,10 +7,11 @@
 ```
 Navigateur (HTML, CSS, JavaScript)        site publié sur Netlify
         |  requêtes HTTP, JSON, jeton Bearer
-API Node.js / Express                     en recette : backend hébergé sur Railway
+API Node.js / Express                     en recette : backend hébergé sur Render
         |                                 en local (développement) : http://localhost:3000/api
         |  mysql2 (requêtes paramétrées)
-Base MySQL « clinique »                   en local : WampServer
+Base MySQL « clinique »                   en recette : MySQL sur Railway (SSL)
+                                          en local : WampServer
 ```
 
 L'adresse du backend utilisée par le site est définie dans `frontend/public/runtime-config.js`.
@@ -20,10 +21,11 @@ L'adresse du backend utilisée par le site est définie dans `frontend/public/ru
 | Élément | Détail |
 |---|---|
 | Frontend | Netlify, `https://clinique-docteur-toure.netlify.app` |
-| Backend | Railway, `https://projetgenielogiciel-production.up.railway.app/api`, construit avec `backend/Dockerfile` et `railway.toml` |
-| Contrôle | `https://projetgenielogiciel-production.up.railway.app/api/health` doit répondre « ok » |
-| Lien de secours | `https://projetgenielogiciel-production.up.railway.app` : le même service sert le site et l'API |
-| Redéploiement | Automatique à chaque fusion dans `main` (Netlify et Railway), après les tests |
+| Backend | Render (plan gratuit), `https://clinique-toure-recette.onrender.com/api`, construit avec `backend/Dockerfile` et `render.yaml` |
+| Base de données | MySQL hébergé sur Railway, connexion SSL (`DB_SSL`, `DB_SSL_CA_PATH`) |
+| Contrôle | `https://clinique-toure-recette.onrender.com/api/health` doit répondre « ok » |
+| Site de vérification et lien de secours | `https://clinique-toure-recette.onrender.com` : le même service sert le site et l'API |
+| Redéploiement | Automatique à chaque fusion dans `main` (Netlify et Render) |
 
 Les variables privées (`DB_*`, `AUTH_SECRET`, `CORS_ORIGINS`) se définissent uniquement sur l'hébergeur, jamais dans GitHub. `CORS_ORIGINS` doit contenir l'adresse du site Netlify. La procédure complète est décrite dans `docs/deploiement-production.md`.
 
@@ -56,10 +58,10 @@ copy ..\.env.example .env
 npm run dev
 ```
 
-4. Vérifier `http://localhost:3000/api/health` (en local uniquement ; en recette, utiliser l'adresse Railway ci-dessus).
+4. Vérifier `http://localhost:3000/api/health` (en local uniquement ; en recette, utiliser l'adresse Render ci-dessus).
 5. Ouvrir `frontend/public/index.html` avec Live Server.
 
-Variables de `.env` : `PORT`, `NODE_ENV`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `AUTH_SECRET` (clé de signature des sessions, obligatoire) et `CORS_ORIGINS` (liste des sites autorisés). En production, une clé d'exemple n'est pas acceptée. Ce fichier ne doit jamais être envoyé sur GitHub.
+Variables de `.env` : `PORT`, `NODE_ENV`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_SSL`, `DB_SSL_CA_PATH`, `AUTH_SECRET` (clé de signature des sessions, obligatoire) et `CORS_ORIGINS` (liste des sites autorisés). En production, une clé d'exemple n'est pas acceptée. Ce fichier ne doit jamais être envoyé sur GitHub.
 
 Les comptes de test se créent avec `node scripts/creer-comptes-test.mjs <mot-de-passe-temporaire>` (voir `docs/authentification.md`). Ils doivent être retirés ou changés avant la livraison.
 

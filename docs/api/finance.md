@@ -6,15 +6,15 @@
 
 | Usage | Adresse |
 |---|---|
-| Recette et production (backend hébergé sur Railway) | `https://projetgenielogiciel-production.up.railway.app/api` |
-| Vérification que le service répond | `https://projetgenielogiciel-production.up.railway.app/api/health` |
+| Recette (backend hébergé sur Render) | `https://clinique-toure-recette.onrender.com/api` |
+| Vérification que le service répond | `https://clinique-toure-recette.onrender.com/api/health` |
 | Site publié (frontend sur Netlify) | `https://clinique-docteur-toure.netlify.app` |
-| Lien de secours | `https://projetgenielogiciel-production.up.railway.app` |
+| Site de vérification et lien de secours | `https://clinique-toure-recette.onrender.com` |
 | Développement local uniquement | `http://localhost:3000/api` |
 
-Le backend Railway est redéployé à chaque fusion dans `main`. Le même service sert aussi le site : si Netlify est indisponible, ouvrir directement l'adresse Railway ci-dessus (la page d'accueil et l'API partagent alors la même origine, d'après `frontend/public/runtime-config.js` et `backend/src/app.js`). L'adresse de l'API utilisée par le site est définie dans `frontend/public/runtime-config.js` ; la procédure d'hébergement est décrite dans `docs/deploiement-production.md`.
+Le backend est redéployé à chaque fusion dans `main` (`render.yaml`). Le même service sert aussi le site : si Netlify est indisponible, ouvrir directement l'adresse Render ci-dessus (la page d'accueil et l'API partagent alors la même origine, d'après `frontend/public/runtime-config.js`). Sur le plan gratuit de Render, le service peut se mettre en veille : le premier appel après une période d'inactivité peut être lent.
 
-Les réponses sont en JSON. Les montants (GNF) lus en base sont renvoyés sous forme de texte (`"50000.00"`). Le schéma SQL se trouve dans `database/schema.sql` sur `main`.
+La base MySQL de recette est hébergée sur Railway (connexion SSL, variables `DB_SSL` et `DB_SSL_CA_PATH`). Le fichier `railway.toml` décrit un hébergement alternatif du backend sur Railway ; l'adresse utilisée par le site est celle de Render. La procédure d'hébergement est décrite dans `docs/deploiement-production.md`.
 
 ## Authentification
 
@@ -53,9 +53,7 @@ L'export CSV de l'interface est réalisé côté frontend : il n'existe pas de r
 | Directeur général | Lire | Lire |
 | Administrateur | Lire, créer, modifier | Lire, enregistrer, vérifier, refuser |
 
-L'Administrateur dispose aussi de l'export (`finance.export`). Il n'a pas le droit de supprimer une facture ni d'annuler un paiement : ces actions n'existent pas dans l'API. Ces droits correspondent à `backend/src/middlewares/permissions.js` et aux tests `tests/unit/permissions.test.mjs` (commit 4f8fd13, « vision globale de la finance »). Le Directeur général reste en lecture seule.
-
-Le fichier `docs/finance.md` (module frontend) écrit encore que l'Administrateur n'a pas accès aux écritures financières : il devra être aligné avec ce tableau par son auteur.
+Les trois rôles disposent de l'export (`finance.export`). L'Administrateur n'a pas le droit de supprimer une facture ni d'annuler un paiement : ces actions n'existent pas dans l'API. Ces droits correspondent à `backend/src/middlewares/permissions.js` et aux tests `tests/unit/permissions.test.mjs` (commit 4f8fd13, « vision globale de la finance »). Le Directeur général reste en lecture seule.
 
 L'alias `Finance` reste accepté temporairement pour `Personnel financier`.
 
