@@ -23,7 +23,12 @@ export async function initializeDatabaseIfEmpty() {
     password: env.db.password,
     // L'initialiseur ouvre sa propre connexion avant le pool de l'API.
     // Elle doit utiliser le même TLS vérifié que les connexions normales.
-    ...(env.db.ssl ? { ssl: { rejectUnauthorized: true } } : {}),
+    ...(env.db.ssl ? {
+      ssl: {
+        rejectUnauthorized: true,
+        ...(env.db.sslCa ? { ca: env.db.sslCa } : {}),
+      },
+    } : {}),
     multipleStatements: true,
   });
 

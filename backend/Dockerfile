@@ -8,6 +8,7 @@ COPY backend/package*.json ./
 RUN npm ci --omit=dev
 
 COPY backend/src ./src
+COPY backend/certs ./certs
 COPY database ./database
 COPY scripts ./scripts
 # Frontend statique servi par le même domaine Railway (solution sans Netlify).

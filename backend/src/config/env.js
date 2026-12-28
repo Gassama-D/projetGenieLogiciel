@@ -1,4 +1,5 @@
 import dotenv from 'dotenv';
+import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -6,6 +7,9 @@ import { fileURLToPath } from 'node:url';
 // lancés depuis la racine du projet ou depuis un autre dossier.
 const backendDirectory = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 dotenv.config({ path: resolve(backendDirectory, '.env') });
+
+const databaseSslCaPath = process.env.DB_SSL_CA_PATH;
+const databaseSslCa = databaseSslCaPath ? readFileSync(databaseSslCaPath, 'utf8') : null;
 
 // Cette configuration centralise les variables d'environnement du backend.
 export const env = {
@@ -24,6 +28,9 @@ export const env = {
     password: process.env.DB_PASSWORD || '',
     // TLS est activé explicitement pour les connexions à une base hébergée.
     ssl: process.env.DB_SSL === 'true',
+    // CA privée optionnelle pour les services MySQL qui présentent un
+    // certificat auto-signé (ex. Railway MySQL public TCP proxy).
+    sslCa: databaseSslCa,
     // Cette option reste désactivée par défaut et s'active seulement en local.
     allowPublicKeyRetrieval: process.env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL === 'true',
   },

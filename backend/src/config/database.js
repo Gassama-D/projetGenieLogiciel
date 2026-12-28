@@ -8,8 +8,14 @@ export const db = mysql.createPool({
   database: env.db.name,
   user: env.db.user,
   password: env.db.password,
-  // Vérifie le certificat du serveur MySQL lorsque DB_SSL=true.
-  ...(env.db.ssl ? { ssl: { rejectUnauthorized: true } } : {}),
+  // Vérifie le certificat MySQL avec la CA configurée (si le fournisseur en
+  // utilise une privée), tout en conservant la validation TLS stricte.
+  ...(env.db.ssl ? {
+    ssl: {
+      rejectUnauthorized: true,
+      ...(env.db.sslCa ? { ca: env.db.sslCa } : {}),
+    },
+  } : {}),
   // Utilise l'option locale uniquement si elle est explicitement activée.
   allowPublicKeyRetrieval: env.db.allowPublicKeyRetrieval,
   waitForConnections: true,
