@@ -13,14 +13,19 @@ export async function apiRequest(path, options = {}) {
   const token = globalThis.sessionStorage?.getItem('clinicToken');
   const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
   if (token && !headers.Authorization) headers.Authorization = `Bearer ${token}`;
-  const response = await fetch(`${API_URL}${path}`, {
-    ...options,
-    headers,
-  });
+  let response;
+  try {
+    response = await fetch(`${API_URL}${path}`, {
+      ...options,
+      headers,
+    });
+  } catch {
+    throw new Error('Le serveur est momentanément injoignable. Réessayez dans quelques instants.');
+  }
 
   if (!response.ok) {
     const details = await response.json().catch(() => null);
-    const error = new Error(details?.message || 'La requête vers le serveur a échoué.');
+    const error = new Error(details?.message || `Le serveur a répondu avec l’erreur HTTP ${response.status}.`);
     error.status = response.status;
     throw error;
   }

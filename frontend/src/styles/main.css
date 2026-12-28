@@ -440,7 +440,7 @@ input { width: 100%; border: 1px solid var(--line); border-radius: .6rem; paddin
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   place-items: center;
-  width: min(100%, 620px);
+  width: min(100%, 520px);
   height: auto;
   min-height: 100%;
   max-height: none;
@@ -450,25 +450,25 @@ input { width: 100%; border: 1px solid var(--line); border-radius: .6rem; paddin
 .auth-panel-open .auth-panel:not([hidden]) {
   overflow-y: auto;
   max-height: calc(100svh - 1rem);
-  padding: clamp(1.5rem, 4vw, 2.6rem);
+  padding: clamp(1.25rem, 3vw, 1.75rem);
   border-color: rgba(255,255,255,.82);
-  border-radius: 1.5rem;
+  border-radius: 1.25rem;
   background: rgba(250,253,254,.98);
   box-shadow: 0 2rem 5rem rgba(2, 25, 44, .34);
   animation: auth-panel-in .32s ease both;
 }
 .auth-panel-open .auth-panel[data-auth-panel="login"] {
-  padding: 1.5rem clamp(1.25rem, 4vw, 2rem);
+  padding: 1.15rem clamp(1rem, 3vw, 1.4rem);
 }
 .auth-panel-open .auth-panel[data-auth-panel="login"] .auth-panel-heading {
-  margin-bottom: .85rem;
-  padding-bottom: .85rem;
+  margin-bottom: .6rem;
+  padding-bottom: .6rem;
 }
-.auth-panel-open .auth-panel[data-auth-panel="login"] .muted { margin-bottom: .8rem; }
-.auth-panel-open .auth-panel[data-auth-panel="login"] form label { margin-top: .8rem; }
-.auth-panel-open .auth-panel[data-auth-panel="login"] form input { min-height: 2.8rem; }
-.auth-panel-open .auth-panel[data-auth-panel="login"] form .button-primary { min-height: 3rem; margin-top: 1rem; }
-.auth-panel-open .auth-panel[data-auth-panel="login"] .auth-info-box { margin-top: .8rem; padding: .6rem .75rem; }
+.auth-panel-open .auth-panel[data-auth-panel="login"] .muted { margin-bottom: .55rem; font-size: .93rem; line-height: 1.45; }
+.auth-panel-open .auth-panel[data-auth-panel="login"] form label { margin-top: .6rem; }
+.auth-panel-open .auth-panel[data-auth-panel="login"] form input { min-height: 2.65rem; }
+.auth-panel-open .auth-panel[data-auth-panel="login"] form .button-primary { min-height: 2.8rem; margin-top: .75rem; }
+.auth-panel-open .auth-panel[data-auth-panel="login"] .auth-info-box { margin-top: .6rem; padding: .55rem .65rem; }
 .auth-panel-open .auth-panel-heading {
   margin-bottom: 1.25rem;
   padding-bottom: 1.15rem;
@@ -476,7 +476,7 @@ input { width: 100%; border: 1px solid var(--line); border-radius: .6rem; paddin
 }
 .auth-panel-open .auth-panel-heading h2 {
   color: #142d40;
-  font-size: clamp(1.55rem, 4vw, 2rem);
+  font-size: clamp(1.5rem, 3.5vw, 1.75rem);
 }
 .auth-panel-open .auth-panel-heading .auth-eyebrow { margin-bottom: .35rem; }
 .auth-panel-open .auth-panel-close {
