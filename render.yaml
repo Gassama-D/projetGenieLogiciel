@@ -3,7 +3,7 @@ services:
     name: clinique-toure-recette
     runtime: docker
     plan: free
-    branch: deploy/render-staging
+    branch: main
     dockerfilePath: ./backend/Dockerfile
     dockerContext: .
     healthCheckPath: /api/health
