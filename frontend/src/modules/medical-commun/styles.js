@@ -62,8 +62,8 @@ const CSS = `
 .med input,.med select{font-size:16px;min-height:42px}
 .med .kv{grid-template-columns:110px 1fr}
 .med .rt{min-width:0}.med .rt tr:first-child{display:none}
-.med .personnel-table .rt{table-layout:auto}
-.med .personnel-table .rt th,.med .personnel-table .rt td{width:auto!important;overflow-wrap:anywhere;word-break:normal}
+.med .personnel-table .rt{min-width:0!important;width:100%;table-layout:fixed!important}
+.med .personnel-table .rt th,.med .personnel-table .rt td{width:auto!important;overflow-wrap:anywhere;word-break:normal;white-space:normal!important}
 .med .personnel-table .rt td:last-child .btn{min-width:0}
 .med .kv{grid-template-columns:minmax(0,110px) minmax(0,1fr);gap:6px 10px}
 .med .rt tr{display:block;padding:8px 0;border-top:1px solid var(--bd)}

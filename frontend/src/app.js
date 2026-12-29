@@ -77,7 +77,7 @@ function render() {
     bindFinanceInteractions();
     syncFinanceFromApi(page);
   }
-  if (page === 'dashboard' && !['Finance', 'Personnel financier'].includes(user.role)) syncDashboardFromApi();
+  if (page === 'dashboard' && !['Finance', 'Personnel financier'].includes(user.role)) syncDashboardFromApi(user.role);
   if (page === 'utilisateurs') syncUsersFromApi();
   if (page === 'journal') syncJournalFromApi();
 

@@ -12,12 +12,39 @@ import { renderOrdonnancesPage } from '../ordonnances/ordonnances.js';
 import { canAccessPage, defaultPageForRole, renderNavigation } from '../../utils/navigation.js';
 import { apiRequest } from '../../services/api.js';
 
-const indicators = [
-  ['Patients', '—', 'Données du serveur'],
-  ['Rendez-vous du jour', '—', 'Données du serveur'],
-  ['Consultations', '—', 'Données du serveur'],
-  ['Stock à surveiller', '—', 'Données du serveur'],
-];
+const indicatorsForRole = (role) => {
+  if (role === 'Administrateur') return [
+    ['Comptes actifs', 'comptes_actifs', 'Comptes autorisés'],
+    ['Personnel', 'personnel', 'Fiches enregistrées'],
+    ['Matériel', 'materiel', 'Équipements suivis'],
+    ['Sauvegardes', 'sauvegardes', 'Sauvegardes disponibles'],
+  ];
+  if (['Responsable de pharmacie', 'Pharmacie'].includes(role)) return [
+    ['Stock à surveiller', 'stocks_faibles', 'Produits sous le seuil'],
+  ];
+  if (role === 'Patient') return [];
+  return [
+    ['Patients', 'patients', 'Données du serveur'],
+    ['Rendez-vous', 'rendez_vous', 'Rendez-vous enregistrés'],
+    ['Consultations', 'consultations', 'Consultations enregistrées'],
+    ...(role === 'Directeur général' ? [['Stock à surveiller', 'stocks_faibles', 'Produits sous le seuil']] : []),
+  ];
+};
+
+const quickActionsForRole = (role) => {
+  const actions = role === 'Administrateur'
+    ? [['utilisateurs', 'Utilisateurs', 'Comptes et demandes d’accès', '♙'], ['personnel', 'Personnel', 'Médecins et services', '⚕'], ['materiel', 'Matériel', 'Équipements de la clinique', '▣'], ['journal', 'Journal', 'Historique des opérations', '◷'], ['sauvegardes', 'Sauvegardes', 'État et protection des données', '↻']]
+    : role === 'Directeur général'
+      ? [['patients', 'Patients', 'Dossiers de la clinique', '♙'], ['rendez-vous', 'Rendez-vous', 'Planning et confirmations', '◷'], ['consultations', 'Consultations', 'Activité médicale', '✚'], ['stocks', 'Stocks', 'État des produits', '▣']]
+      : role === 'Médecin'
+        ? [['patients', 'Patients', 'Dossiers accessibles', '♙'], ['rendez-vous', 'Rendez-vous', 'Votre planning', '◷'], ['consultations', 'Consultations', 'Suivi médical', '✚'], ['ordonnances', 'Ordonnances', 'Prescriptions', '▤']]
+        : role === 'Responsable de pharmacie' || role === 'Pharmacie'
+          ? [['pharmacie', 'Pharmacie', 'Produits et délivrances', '▣'], ['stocks', 'Stocks', 'Lots et mouvements', '↕'], ['ordonnances', 'Ordonnances', 'Délivrances à traiter', '▤']]
+          : role === 'Patient'
+            ? [['rendez-vous', 'Mes rendez-vous', 'Consulter ou demander un rendez-vous', '◷']]
+          : [];
+  return actions.map(([page, label, description, icon]) => `<a class="quick-action" href="#${page}"><span aria-hidden="true">${icon}</span><div><strong>${label}</strong><small>${description}</small></div><b aria-hidden="true">→</b></a>`).join('');
+};
 
 // Protège les informations affichées dans le HTML contre les caractères inattendus.
 function escapeHtml(value) {
@@ -37,6 +64,8 @@ export function renderDashboard(user, page = 'dashboard') {
   const displayName = escapeHtml(user.name);
   const displayRole = escapeHtml(user.role);
   const avatarLetter = displayName.charAt(0).toUpperCase();
+  const indicators = indicatorsForRole(user.role);
+  const dashboardActions = quickActionsForRole(user.role);
 
   return `
     <div class="app-shell">
@@ -62,12 +91,9 @@ export function renderDashboard(user, page = 'dashboard') {
           <span class="welcome-icon">✚</span>
         </section>
         <section class="indicator-grid" aria-label="Indicateurs principaux">
-          ${indicators.map(([label, value, detail], index) => `<article class="indicator-card"><p>${label}</p><strong data-dashboard-indicator="${index}">${value}</strong><span data-dashboard-detail="${index}">${detail}</span></article>`).join('')}
+          ${indicators.map(([label, field, detail]) => `<article class="indicator-card"><p>${label}</p><strong data-dashboard-indicator="${field}">—</strong><span data-dashboard-detail="${field}">${detail}</span></article>`).join('')}
         </section>
-        <section class="dashboard-grid">
-          <article class="panel"><div class="panel-heading"><h2>Prochains rendez-vous</h2><a href="#rendez-vous">Voir tout</a></div><div class="appointment"><span class="time">09:00</span><div><strong>Consultation générale</strong><span>Amadou Bah · Dr. Camara</span></div><span class="status status-green">Confirmé</span></div><div class="appointment"><span class="time">10:30</span><div><strong>Suivi médical</strong><span>Fatoumata Diallo · Dr. Keita</span></div><span class="status status-blue">En attente</span></div><div class="appointment"><span class="time">14:00</span><div><strong>Consultation générale</strong><span>Mamadou Sylla · Dr. Camara</span></div><span class="status status-green">Confirmé</span></div></article>
-          <article class="panel"><div class="panel-heading"><h2>Alertes de stock</h2><a href="#stocks">Gérer</a></div><div class="stock-alert"><span>Paracétamol 500 mg</span><strong>12 unités</strong></div><div class="stock-alert"><span>Gants médicaux</span><strong>18 unités</strong></div><div class="stock-alert"><span>Seringues 5 ml</span><strong>9 unités</strong></div></article>
-        </section>
+        <section class="panel dashboard-actions-panel"><div class="panel-heading"><h2>Accès rapides</h2></div><div class="quick-actions">${dashboardActions || '<p class="muted">Aucun raccourci n’est configuré pour ce profil.</p>'}</div></section>
       </main>
     </div>
   `;
@@ -76,19 +102,17 @@ export function renderDashboard(user, page = 'dashboard') {
 // Remplace les indicateurs de maquette par les chiffres renvoyés par l'API.
 // Si le serveur est indisponible, le tableau reste neutre (« — ») au lieu
 // d'afficher de faux chiffres de clinique.
-export async function syncDashboardFromApi() {
+export async function syncDashboardFromApi(role) {
+  if (!indicatorsForRole(role).length) return true;
   try {
     const data = await apiRequest('/dashboard');
-    const values = [data.patients, data.rendez_vous, data.consultations, data.stocks_faibles];
-    values.forEach((value, index) => {
-      const element = document.querySelector(`[data-dashboard-indicator="${index}"]`);
+    indicatorsForRole(role).forEach(([, field]) => {
+      const value = data[field];
+      const element = document.querySelector(`[data-dashboard-indicator="${field}"]`);
       if (element && value !== undefined && value !== null) {
-        if (Array.isArray(value)) {
-          element.textContent = value.reduce((total, item) => total + Number(item.total || 0), 0);
-        } else {
-          element.textContent = value;
-        }
-        document.querySelector(`[data-dashboard-detail="${index}"]`)?.replaceChildren(document.createTextNode('Données actualisées'));
+        const total = Array.isArray(value) ? value.reduce((sum, item) => sum + Number(item.total || 0), 0) : value;
+        element.textContent = String(total);
+        document.querySelector(`[data-dashboard-detail="${field}"]`)?.replaceChildren(document.createTextNode('Mis à jour depuis le serveur'));
       }
     });
     return true;
