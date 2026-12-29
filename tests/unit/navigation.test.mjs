@@ -12,8 +12,9 @@ test('le menu médecin ne montre que ses modules autorisés', () => {
 
 test('la réception ne voit que les patients et les rendez-vous', () => {
   const menu = links('Personnel d’accueil');
-  assert.match(menu, /#patients/);
+  assert.match(menu, /href="#patients">Patients<\/a>/);
   assert.match(menu, /#rendez-vous/);
+  assert.doesNotMatch(menu, />Accueil<\/a>/);
   assert.doesNotMatch(menu, /#dashboard|#utilisateurs|#journal|#personnel|#facturation/);
 });
 

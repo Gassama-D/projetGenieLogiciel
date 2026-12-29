@@ -46,7 +46,8 @@ function roleAutorise(item, role) {
 export function renderNavigation(currentPage, role) {
   role = roleCanonique(role);
   const homePage = defaultPageForRole(role);
-  const homeLink = `<a class="nav-link ${homePage === currentPage ? 'active' : ''}" href="#${homePage}">Accueil</a>`;
+  const homeLabel = homePage === 'patients' ? 'Patients' : 'Accueil';
+  const homeLink = `<a class="nav-link ${homePage === currentPage ? 'active' : ''}" href="#${homePage}">${homeLabel}</a>`;
   return homeLink + navigationItems
     .filter((item) => item.page !== homePage && !item.hiddenRoles?.includes(role) && roleAutorise(item, role))
     .map((item) => {
