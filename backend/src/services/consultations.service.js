@@ -120,8 +120,8 @@ export async function creerConsultation(donnees, utilisateurId = null, utilisate
     ]);
 
     const [resultat] = await connexion.query(
-      `INSERT INTO consultations (rendez_vous_id, patient_id, medecin_id, dossier_id, motif, observations, diagnostic)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO consultations (rendez_vous_id, patient_id, medecin_id, dossier_id, motif, observations, diagnostic, date_consultation)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         rdv.id,
         rdv.patient_id,
@@ -130,6 +130,7 @@ export async function creerConsultation(donnees, utilisateurId = null, utilisate
         donnees.motif ?? rdv.motif ?? null,
         donnees.observations ?? null,
         donnees.diagnostic ?? null,
+        `${rdv.date_rendez_vous} ${rdv.heure}:00`,
       ],
     );
     await connexion.query("UPDATE rendez_vous SET statut = 'Réalisé' WHERE id = ?", [rdv.id]);

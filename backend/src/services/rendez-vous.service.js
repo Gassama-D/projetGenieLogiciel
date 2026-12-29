@@ -65,21 +65,25 @@ async function verifierMedecin(medecinId) {
   if (lignes.length === 0) throw erreurHttp(404, 'Médecin introuvable.');
 }
 
-// Règles de disponibilité d'une place (même médecin, même date, même heure).
+// Règles de disponibilité : deux rendez-vous du même médecin doivent être espacés
+// d'au moins 30 minutes le même jour.
 async function verifierDisponibilite(medecinId, date, heure, ignorerId = 0) {
-  // Un médecin ne peut pas avoir deux rendez-vous non annulés au même moment.
+  // La comparaison en secondes traite aussi les heures reçues sous forme HH:mm.
   const [lignes] = await db.query(
     `SELECT id FROM rendez_vous
-     WHERE medecin_id = ? AND date_rendez_vous = ? AND heure = ? AND statut <> 'Annulé' AND id <> ?`,
+     WHERE medecin_id = ? AND date_rendez_vous = ?
+       AND ABS(TIME_TO_SEC(heure) - TIME_TO_SEC(?)) < 1800
+       AND statut <> 'Annulé' AND id <> ?`,
     [medecinId, date, heure, ignorerId],
   );
-  if (lignes.length > 0) throw erreurHttp(422, 'Ce médecin a déjà un rendez-vous à cette date et à cette heure.');
+  if (lignes.length > 0) throw erreurHttp(422, 'Ce médecin est occupé à cette heure.');
 
   // Une place annulée par un médecin n'est plus réservable, par quiconque.
   // Une place annulée par la réception ou par le patient reste libre.
   const [bloquees] = await db.query(
     `SELECT id FROM rendez_vous
-     WHERE medecin_id = ? AND date_rendez_vous = ? AND heure = ?
+     WHERE medecin_id = ? AND date_rendez_vous = ?
+       AND ABS(TIME_TO_SEC(heure) - TIME_TO_SEC(?)) < 1800
        AND statut = 'Annulé' AND role_annulation = 'Médecin' AND id <> ?`,
     [medecinId, date, heure, ignorerId],
   );
@@ -190,7 +194,7 @@ export async function creerRendezVous(donnees, utilisateurId = null, utilisateur
       if (String(erreur.message).includes('rendez_vous_remplace_id')) {
         throw erreurHttp(422, 'Ce rendez-vous a déjà été reprogrammé.');
       }
-      throw erreurHttp(422, 'Ce médecin a déjà un rendez-vous à cette date et à cette heure.');
+      throw erreurHttp(422, 'Ce médecin est occupé à cette heure.');
     }
     throw erreur;
   }
