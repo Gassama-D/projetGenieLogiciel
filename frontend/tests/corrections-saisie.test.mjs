@@ -11,6 +11,7 @@ globalThis.sessionStorage = dom.window.sessionStorage;
 const U = await import('../src/modules/medical-commun/ui.js');
 const S = await import('../src/services/donnees-demo.js');
 const { renderPatientsPage } = await import('../src/modules/patients/patients.js');
+const { renderRendezVousPage } = await import('../src/modules/rendez-vous/rendez-vous.js');
 const { renderConsultationsPage } = await import('../src/modules/consultations/consultations.js');
 const { renderOrdonnancesPage } = await import('../src/modules/ordonnances/ordonnances.js');
 
@@ -91,5 +92,29 @@ test('consultation : plus de champ date, la date est celle du rendez-vous', () =
   for (const k of ['motif', 'obs', 'diag']) document.querySelector(`.ov [data-f="${k}"]`).value = 'x';
   document.querySelector('.ov [data-act="enregistrer"]').click();
   assert.equal(S.D.consult.at(-1).date, jour(-3));
+  fermerTout();
+});
+
+test('rendez-vous : la date se tape aussi en jj/mm/aaaa, une date passée reste refusée', () => {
+  document.body.innerHTML = renderRendezVousPage({ name: 'T', login: 'accueil', role: 'Réception' });
+  document.querySelector('[data-act="nouveau"]').click();
+  const champ = document.querySelector('.ov [data-f="date"]');
+  assert.equal(champ.type, 'text');
+  assert.equal(champ.placeholder, 'jj/mm/aaaa');
+  document.querySelector('.ov [data-f="heure"]').value = '10:00';
+  document.querySelector('.ov [data-f="motif"]').value = 'Suivi';
+  const avant = S.D.rdv.length;
+  champ.value = '01/01/2020'; // dans le passé
+  document.querySelector('.ov [data-act="enregistrer"]').click();
+  assert.equal(S.D.rdv.length, avant);
+  fermerTout();
+  document.querySelector('[data-act="nouveau"]').click();
+  document.querySelector('.ov [data-f="heure"]').value = '10:00';
+  document.querySelector('.ov [data-f="motif"]').value = 'Suivi';
+  saisir(document.querySelector('.ov [data-f="date"]'), '15032099');
+  assert.equal(document.querySelector('.ov [data-f="date"]').value, '15/03/2099');
+  document.querySelector('.ov [data-act="enregistrer"]').click();
+  assert.equal(S.D.rdv.length, avant + 1);
+  assert.equal(S.D.rdv.at(-1).date, '2099-03-15');
   fermerTout();
 });
