@@ -33,9 +33,9 @@ const indicatorsForRole = (role) => {
 
 const quickActionsForRole = (role) => {
   const actions = role === 'Administrateur'
-    ? [['utilisateurs', 'Utilisateurs', 'Comptes et demandes d’accès', '♙'], ['personnel', 'Personnel', 'Médecins et services', '⚕'], ['materiel', 'Matériel', 'Équipements de la clinique', '▣'], ['journal', 'Journal', 'Historique des opérations', '◷'], ['sauvegardes', 'Sauvegardes', 'État et protection des données', '↻']]
+    ? [['utilisateurs', 'Utilisateurs', 'Comptes et demandes d’accès', '♙'], ['personnel', 'Personnel', 'Médecins et services', '⚕'], ['materiel', 'Matériel', 'Équipements de la clinique', '▣'], ['journal', 'Journal', 'Historique des opérations', '◷'], ['stocks', 'Stocks', 'Lots et mouvements', '▣'], ['pharmacie', 'Pharmacie', 'Produits et délivrances', '▤'], ['facturation', 'Facturation', 'Suivi financier', '₣'], ['paiements', 'Paiements', 'Encaissements', '₣'], ['sauvegardes', 'Sauvegardes', 'État des données', '↻']]
     : role === 'Directeur général'
-      ? [['patients', 'Patients', 'Dossiers de la clinique', '♙'], ['rendez-vous', 'Rendez-vous', 'Planning et confirmations', '◷'], ['consultations', 'Consultations', 'Activité médicale', '✚'], ['stocks', 'Stocks', 'État des produits', '▣']]
+      ? [['personnel', 'Personnel', 'Médecins et services', '⚕'], ['journal', 'Journal', 'Historique des opérations', '◷'], ['stocks', 'Stocks', 'État des produits', '▣'], ['pharmacie', 'Pharmacie', 'Produits et délivrances', '▤'], ['materiel', 'Matériel', 'Équipements de la clinique', '▣'], ['facturation', 'Facturation', 'Suivi financier', '₣'], ['paiements', 'Paiements', 'Encaissements', '₣'], ['sauvegardes', 'Sauvegardes', 'État des données', '↻']]
       : role === 'Médecin'
         ? [['patients', 'Patients', 'Dossiers accessibles', '♙'], ['rendez-vous', 'Rendez-vous', 'Votre planning', '◷'], ['consultations', 'Consultations', 'Suivi médical', '✚'], ['ordonnances', 'Ordonnances', 'Prescriptions', '▤']]
         : role === 'Responsable de pharmacie' || role === 'Pharmacie'

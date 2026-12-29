@@ -69,7 +69,7 @@ export async function requete(methode, chemin, corps) {
 }
 
 /* ---------- Lire une liste (plusieurs pages si besoin) ---------- */
-const CLES_LISTE = ['donnees', 'data', 'items', 'resultats', 'rows', 'medecins', 'patients', 'rendez_vous', 'rendezVous', 'consultations', 'ordonnances', 'produits'];
+const CLES_LISTE = ['donnees', 'data', 'items', 'resultats', 'rows', 'medecins', 'personnel', 'services', 'patients', 'rendez_vous', 'rendezVous', 'consultations', 'ordonnances', 'produits'];
 export function extraire(r) {
   if (Array.isArray(r)) return r;
   if (!r || typeof r !== 'object') return [];
@@ -132,7 +132,7 @@ export const depuisProduit = (x) => {
 export const depuisMedecin = (x) => ({
   id: x.id, mat: x.matricule ?? '', nom: x.nom ?? x.nom_complet ?? '', prenom: x.prenom ?? '', sexe: x.sexe ?? '',
   tel: x.telephone ?? '', adr: x.adresse ?? '', email: x.email ?? '', fonction: 'Médecin',
-  emb: jour(x.date_embauche), spe: x.specialite ?? '', sv: []
+  emb: jour(x.date_embauche), spe: x.specialite ?? '', sv: Array.isArray(x.services) ? x.services.map((service) => Number(service.id)) : []
 });
 
 /* ---------- Remplir D avec ce que le serveur renvoie ---------- */
@@ -161,6 +161,7 @@ function deduire(lignes) {
 const RECUPERER = {
   // GET /api/medecins (Sory) renvoie { medecins: [ { id, matricule, nom_complet, specialite, services } ] }, sans pagination
   medecins: async () => extraire(await requete('GET', '/medecins')),
+  personnel: async () => await requete('GET', '/personnel'),
   patients: () => toutes('/patients'),
   rdv: () => toutes('/rendez-vous'),
   consultations: () => toutes('/consultations'),
@@ -169,6 +170,11 @@ const RECUPERER = {
 };
 const APPLIQUER = {
   medecins: (l) => remplacer('medecin', l.map(depuisMedecin)),
+  personnel: (resultat) => {
+    remplacer('service', (resultat.services || []).map((service) => ({ id: service.id, nom: service.nom, desc: service.description || '' })));
+    remplacer('medecin', (resultat.personnel || []).map(depuisMedecin));
+    medecinsPrets = true;
+  },
   patients: (l) => {
     remplacer('patient', l.map(depuisPatient));
     remplacer('dossier', l.map((x) => ({ id: x.id, pat: x.id, date: jour(x.date_ouverture ?? x.date_creation ?? x.created_at), gs: x.groupe_sanguin ?? '' })));

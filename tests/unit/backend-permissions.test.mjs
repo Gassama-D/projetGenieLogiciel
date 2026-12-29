@@ -61,6 +61,15 @@ test('l’administrateur gère le matériel et les écritures financières sans 
   assert.equal(execute('admin', 'finance.invoice.delete').nextCalled, false);
 });
 
+test('la fiche du personnel reste lisible par l’administrateur et le DG, modifiable par l’administrateur', () => {
+  assert.equal(execute('admin', 'personnel.read').nextCalled, true);
+  assert.equal(execute('dg', 'personnel.read').nextCalled, true);
+  assert.equal(execute('admin', 'personnel.create').nextCalled, true);
+  assert.equal(execute('admin', 'personnel.update').nextCalled, true);
+  assert.equal(execute('dg', 'personnel.create').nextCalled, false);
+  assert.equal(execute('medecin', 'personnel.read').nextCalled, false);
+});
+
 test('seul le responsable de pharmacie gère le catalogue des produits', () => {
   assert.equal(execute('pharmacie', 'produits.write').nextCalled, true);
   assert.equal(execute('admin', 'produits.write').nextCalled, false);
