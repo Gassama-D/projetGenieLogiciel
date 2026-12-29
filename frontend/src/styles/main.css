@@ -147,6 +147,34 @@ input { width: 100%; border: 1px solid var(--line); border-radius: .6rem; paddin
 .finance-modal-card form { display: grid; gap: .25rem; }
 .finance-modal-card label { margin: .75rem 0 .15rem; }
 .finance-modal-card select { width: 100%; border: 1px solid var(--line); border-radius: .6rem; padding: .8rem .9rem; background: white; font: inherit; }
+.finance-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.finance-card { min-width: 0; }
+.finance-card strong { overflow-wrap: anywhere; font-size: clamp(1.15rem, 2vw, 1.55rem); }
+.finance-table { min-width: 850px; }
+.finance-table .table-actions { min-width: 0; }
+.finance-table .table-action { min-height: 2.5rem; }
+.finance-client { display: block; font-weight: 700; }
+.finance-client-id { display: block; margin-top: .2rem; color: var(--muted); }
+.finance-form-intro { margin: .15rem 0 .5rem; color: var(--muted); line-height: 1.5; }
+.finance-lines-heading { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-top: 1rem; padding-top: .75rem; border-top: 1px solid var(--line); }
+.finance-lines-heading h3 { margin: 0; color: var(--blue); font-size: 1rem; }
+.invoice-lines { display: grid; gap: .75rem; }
+.invoice-line { position: relative; min-width: 0; margin: 0; padding: .85rem; border: 1px solid var(--line); border-radius: .75rem; background: #f8fbfd; }
+.invoice-line legend { padding: 0 .25rem; color: var(--blue); font-size: .82rem; font-weight: 800; }
+.invoice-line-remove { position: absolute; top: .25rem; right: .35rem; width: 2.5rem; height: 2.5rem; border: 1px solid var(--line); background: white; }
+.invoice-line-remove:disabled { opacity: .35; cursor: not-allowed; }
+.invoice-line label { margin: .5rem 0 0; }
+.invoice-line input, .finance-modal-card input { min-height: 2.8rem; }
+.invoice-line-numbers { display: grid; grid-template-columns: minmax(5rem, .55fr) minmax(0, 1fr); gap: .65rem; }
+.finance-form-actions { display: flex; justify-content: flex-end; gap: .65rem; margin-top: .4rem; }
+.finance-form-actions .button { min-width: 8rem; }
+.finance-modal-backdrop { position: absolute; inset: 0; border: 0; background: transparent; cursor: default; }
+.finance-modal-card { position: relative; z-index: 1; }
+.finance-modal-card > .panel-heading { align-items: center; }
+.finance-modal-card .eyebrow { margin: 0 0 .2rem; color: var(--green); font-size: .7rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.finance-modal-card .panel-heading h2 { font-size: 1.35rem; }
+.finance-modal-card input:disabled { color: #8a9aa5; background: #eef2f4; cursor: not-allowed; }
+.finance-modal-card [hidden] { display: none !important; }
 .modal-close { border: 0; border-radius: .5rem; color: var(--muted); background: transparent; cursor: pointer; font-size: 1.5rem; line-height: 1; }
 .modal-close:hover { color: var(--blue); background: #edf4f8; }
 .form-success { min-height: 1.25rem; color: var(--green); }
@@ -214,6 +242,20 @@ input { width: 100%; border: 1px solid var(--line); border-radius: .6rem; paddin
   .stock-alert span { max-width: 65%; }
   .finance-row { align-items: flex-start; flex-direction: column; }
   .finance-row-end { justify-items: start; text-align: left; }
+  .finance-summary { grid-template-columns: 1fr; gap: .65rem; }
+  .finance-card { padding: .9rem 1rem; }
+  .finance-card strong { margin: .3rem 0; font-size: 1.25rem; }
+  .finance-card small { display: block; }
+  .finance-table { min-width: 0; }
+  .finance-table td[data-label="Actions"] { grid-template-columns: minmax(0, 1fr); }
+  .finance-table td[data-label="Actions"]::before { display: none; }
+  .finance-table .table-actions { display: flex; flex-wrap: wrap; gap: .5rem; padding-top: .2rem; }
+  .finance-table .table-action { min-height: 2.8rem; padding-inline: .8rem; }
+  .finance-lines-heading { align-items: stretch; flex-direction: column; }
+  .finance-lines-heading .button { width: 100%; }
+  .invoice-line-numbers { grid-template-columns: minmax(4.5rem, .5fr) minmax(0, 1fr); }
+  .finance-form-actions { display: grid; grid-template-columns: 1fr 1.25fr; }
+  .finance-form-actions .button { min-width: 0; min-height: 2.8rem; }
   .module-placeholder { min-height: 300px; padding: 1.25rem; }
   .table-scroll { overflow: visible; }
   .data-table { min-width: 0; width: 100%; }
@@ -607,6 +649,9 @@ input { width: 100%; border: 1px solid var(--line); border-radius: .6rem; paddin
   .finance-modal-card input, .finance-modal-card select, .finance-modal-card textarea { width: 100%; max-width: 100%; min-width: 0; font-size: 16px; }
   .finance-modal { align-items: end; padding: .5rem; }
   .finance-modal-card { width: 100%; max-height: min(88svh, 46rem); border-radius: 1rem 1rem .75rem .75rem; padding: 1rem; }
+  .finance-modal-card .panel-heading { align-items: center; }
+  .finance-modal-card .panel-heading h2 { font-size: 1.15rem; }
+  .finance-modal-card .modal-close { flex: 0 0 2.75rem; width: 2.75rem; height: 2.75rem; font-size: 1.8rem; }
   .auth-hero-content { padding-top: 1.7rem; }
   .auth-hero h1 { font-size: clamp(2.15rem, 10vw, 3rem); line-height: 1.02; }
   .auth-lead { font-size: 1rem; }

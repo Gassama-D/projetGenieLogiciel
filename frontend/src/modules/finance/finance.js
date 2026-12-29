@@ -29,12 +29,21 @@ function formatDate(value) {
 }
 
 function mapInvoice(item) {
+  const total = Number(item.montant_total || 0);
+  const paid = Number(item.montant_paye || 0);
+  const engaged = Number(item.montant_engage ?? paid);
   return {
     id: item.id,
+    patientId: item.patient_id,
+    patientIdentifiant: item.patient_identifiant || '',
     reference: item.reference,
     patient: `${item.patient_prenom || ''} ${item.patient_nom || ''}`.trim() || item.patient_identifiant || 'Patient',
     date: formatDate(item.created_at),
-    amount: formatAmount(item.montant_total),
+    amount: formatAmount(total),
+    amountValue: total,
+    paidValue: paid,
+    engagedValue: engaged,
+    balanceValue: Math.max(0, total - engaged),
     status: item.statut || 'Impayée',
   };
 }
@@ -73,37 +82,41 @@ function renderShell(user, page, title, content) {
 // Construit les lignes visibles du tableau des factures.
 function renderInvoiceRows(records, role = 'Personnel financier') {
   return records.map((invoice) => {
-    const actions = `<button class="table-action action-view" type="button">Voir</button>${hasPermission(role, 'finance.invoice.update') ? '<button class="table-action action-edit" type="button">Modifier</button>' : ''}${hasPermission(role, 'finance.invoice.delete') ? '<button class="table-action action-delete" type="button">Supprimer</button>' : ''}`;
-    return `<tr><td><strong>${escapeHtml(invoice.reference)}</strong></td><td>${escapeHtml(invoice.patient)}</td><td>${escapeHtml(invoice.date)}</td><td><strong>${escapeHtml(invoice.amount)}</strong></td><td><span class="status ${invoice.status === 'Payée' ? 'status-green' : 'status-blue'}">${escapeHtml(invoice.status)}</span></td><td class="table-actions">${actions}</td></tr>`;
+    const actions = `<button class="table-action action-edit" data-invoice-print="${Number(invoice.id)}" type="button">Télécharger / imprimer</button>${hasPermission(role, 'finance.invoice.update') ? `<button class="table-action action-view" data-invoice-detail="${Number(invoice.id)}" type="button">Détails</button>` : ''}`;
+    return `<tr><td data-label="Référence"><strong>${escapeHtml(invoice.reference)}</strong></td><td data-label="Client"><span class="finance-client">${escapeHtml(invoice.patient)}</span>${invoice.patientIdentifiant ? `<small class="finance-client-id">${escapeHtml(invoice.patientIdentifiant)}</small>` : ''}</td><td data-label="Date">${escapeHtml(invoice.date)}</td><td data-label="Montant"><strong>${escapeHtml(invoice.amount)}</strong></td><td data-label="Statut"><span class="status ${invoice.status === 'Payée' ? 'status-green' : invoice.status === 'Partielle' ? 'status-blue' : 'status-muted'}">${escapeHtml(invoice.status)}</span></td><td data-label="Actions" class="table-actions">${actions}</td></tr>`;
   }).join('');
 }
 
 // Construit les lignes visibles du tableau des paiements.
 function renderPaymentRows(records, role = 'Personnel financier') {
   const action = hasPermission(role, 'finance.payment.cancel') ? '<td><button class="table-action table-action-danger" type="button">Annuler</button></td>' : '';
-  return records.map((payment) => `<tr><td><strong>${escapeHtml(payment.reference)}</strong></td><td>${escapeHtml(payment.patient)}</td><td>${escapeHtml(payment.method)}</td><td>${escapeHtml(payment.date)}</td><td><strong>${escapeHtml(payment.amount)}</strong></td>${action}</tr>`).join('');
+  return records.map((payment) => `<tr><td data-label="Référence"><strong>${escapeHtml(payment.reference)}</strong></td><td data-label="Facture / client">${escapeHtml(payment.patient)}</td><td data-label="Moyen">${escapeHtml(payment.method)}</td><td data-label="Date">${escapeHtml(payment.date)}</td><td data-label="Montant"><strong>${escapeHtml(payment.amount)}</strong></td>${action ? action.replace('<td>', '<td data-label="Actions">') : ''}</tr>`).join('');
 }
 
 function renderFinanceDialog(type) {
   const isInvoice = type === 'invoice';
   const fields = isInvoice
-    ? '<label for="invoice-patient">Identifiant du patient</label><input id="invoice-patient" name="patient_id" required inputmode="numeric" placeholder="Ex. 12" /><label for="invoice-label">Libellé de la prestation</label><input id="invoice-label" name="label" required maxlength="150" placeholder="Ex. Consultation générale" /><label for="invoice-amount">Prix unitaire (GNF)</label><input id="invoice-amount" name="amount" required inputmode="numeric" placeholder="Ex. 125000" />'
-    : '<label for="payment-reference">Identifiant de la facture</label><input id="payment-reference" name="facture_id" required inputmode="numeric" placeholder="Ex. 43" /><label for="payment-amount">Montant (GNF)</label><input id="payment-amount" name="amount" required inputmode="numeric" placeholder="Ex. 125000" /><label for="payment-method">Moyen de paiement</label><select id="payment-method" name="method" required><option value="">Choisir un moyen</option><option>Espèces</option><option>Orange Money</option></select><label for="payment-transaction">Référence Orange Money</label><input id="payment-transaction" name="reference_transaction" maxlength="120" placeholder="Obligatoire pour Orange Money" />';
-  return `<div class="finance-modal" data-finance-modal="${type}" hidden><div class="finance-modal-card" role="dialog" aria-modal="true" aria-labelledby="${type}-form-title"><div class="panel-heading"><h2 id="${type}-form-title">${isInvoice ? 'Nouvelle facture' : 'Nouveau paiement'}</h2><button class="modal-close" data-close-finance-form type="button" aria-label="Fermer">×</button></div><form data-finance-form="${type}" novalidate>${fields}<p class="form-error" data-finance-error></p><button class="button button-primary" type="submit">Enregistrer</button></form></div></div>`;
+    ? '<p class="finance-form-intro">Une facture est créée pour un seul client. Ajoutez ensuite toutes ses prestations ou tous ses produits.</p><label for="invoice-patient-search">Rechercher le client</label><input id="invoice-patient-search" data-patient-search type="search" autocomplete="off" placeholder="Nom, prénom ou code patient" /><label for="invoice-patient">Client</label><select id="invoice-patient" name="patient_id" required><option value="">Choisir un client</option></select><div class="finance-lines-heading"><h3>Articles facturés</h3><button class="button button-secondary button-fit" data-add-invoice-line type="button">+ Ajouter une ligne</button></div><div class="invoice-lines" data-invoice-lines></div>'
+    : '<p class="finance-form-intro">Sélectionnez une facture : le client et le solde restant s’affichent ensemble.</p><label for="payment-invoice">Facture et client</label><select id="payment-invoice" data-payment-invoice name="facture_id" required><option value="">Choisir une facture à régler</option></select><label for="payment-amount">Montant reçu (GNF)</label><input id="payment-amount" data-payment-amount name="amount" required inputmode="numeric" type="number" min="1" step="1" placeholder="Ex. 125000" /><label for="payment-method">Moyen de paiement</label><select id="payment-method" data-payment-method name="method" required><option value="">Choisir un moyen</option><option>Espèces</option><option>Orange Money</option></select><div class="finance-reference-wrap" data-reference-wrap hidden><label for="payment-transaction">Référence Orange Money</label><input id="payment-transaction" name="reference_transaction" maxlength="120" autocomplete="off" disabled placeholder="Saisir la référence de la transaction" /></div>';
+  return `<div class="finance-modal" data-finance-modal="${type}" hidden><button class="finance-modal-backdrop" data-close-finance-form type="button" aria-label="Fermer la fenêtre"></button><div class="finance-modal-card" role="dialog" aria-modal="true" aria-labelledby="${type}-form-title"><div class="panel-heading"><div><p class="eyebrow">${isInvoice ? 'Facturation' : 'Encaissement'}</p><h2 id="${type}-form-title">${isInvoice ? 'Nouvelle facture' : 'Enregistrer un paiement'}</h2></div><button class="modal-close" data-close-finance-form type="button" aria-label="Fermer">×</button></div><form data-finance-form="${type}" novalidate>${fields}<p class="form-error" data-finance-error role="alert"></p><div class="finance-form-actions"><button class="button button-secondary button-fit" data-close-finance-form type="button">Annuler</button><button class="button button-primary button-fit" type="submit">Enregistrer</button></div></form></div></div>`;
+}
+
+function renderInvoiceLine() {
+  return `<fieldset class="invoice-line" data-invoice-line><legend>Article <span data-line-number></span></legend><button class="modal-close invoice-line-remove" data-remove-invoice-line type="button" aria-label="Retirer cette ligne">×</button><label>Produit ou prestation<input name="line_label" required maxlength="150" placeholder="Ex. Consultation générale" /></label><div class="invoice-line-numbers"><label>Quantité<input name="line_quantity" required type="number" min="1" step="1" value="1" inputmode="numeric" /></label><label>Prix unitaire (GNF)<input name="line_price" required type="number" min="1" step="1" placeholder="Ex. 125000" inputmode="numeric" /></label></div></fieldset>`;
 }
 
 // Affiche la page de facturation avec recherche et export des données chargées.
 function renderInvoicesPage(user) {
   const createButton = hasPermission(user.role, 'finance.invoice.create') ? '<button class="button button-primary button-fit" data-open-finance-form="invoice" type="button">+ Nouvelle facture</button>' : '';
-  const exportButton = hasPermission(user.role, 'finance.export') ? '<button class="button button-secondary button-fit" data-export-invoices type="button">Exporter CSV</button>' : '';
-  return renderShell(user, 'facturation', 'Facturation', `<section class="finance-summary" aria-label="Résumé financier"><article class="finance-card"><span>Total du mois</span><strong>2 450 000 GNF</strong><small>+ 8,4 % par rapport au mois dernier</small></article><article class="finance-card"><span>Factures en attente</span><strong>6</strong><small>À vérifier cette semaine</small></article><article class="finance-card"><span>Taux de recouvrement</span><strong>87 %</strong><small>Objectif mensuel : 90 %</small></article></section><section class="panel table-panel" aria-labelledby="invoices-title"><div class="panel-heading"><h2 id="invoices-title">Factures récentes <span class="count-badge" data-count="invoices">${invoices.length}</span></h2><div class="table-tools"><input class="table-search" data-search="invoices" type="search" placeholder="Rechercher une facture" aria-label="Rechercher une facture" />${createButton}${exportButton}</div></div><div class="table-scroll"><table class="data-table"><thead><tr><th>Référence</th><th>Patient</th><th>Date</th><th>Montant</th><th>Statut</th><th>Action</th></tr></thead><tbody data-table-body="invoices">${renderInvoiceRows(invoices, user.role)}</tbody></table></div></section>${renderFinanceDialog('invoice')}`);
+  const exportButton = hasPermission(user.role, 'finance.export') ? '<button class="button button-secondary button-fit" data-export-invoices type="button">Exporter la liste CSV</button>' : '';
+  return renderShell(user, 'facturation', 'Facturation', `<section class="finance-summary" aria-label="Résumé financier" data-finance-summary><article class="finance-card"><span>Montant facturé</span><strong data-summary-total>—</strong><small>Sur les factures chargées</small></article><article class="finance-card"><span>À régler</span><strong data-summary-balance>—</strong><small>Solde des factures</small></article><article class="finance-card"><span>Factures affichées</span><strong data-summary-count>${invoices.length}</strong><small>Chaque ligne correspond à un client</small></article></section><section class="panel table-panel" aria-labelledby="invoices-title"><div class="panel-heading"><div><p class="eyebrow">Suivi par client</p><h2 id="invoices-title">Factures récentes <span class="count-badge" data-count="invoices">${invoices.length}</span></h2></div><div class="table-tools"><input class="table-search" data-search="invoices" type="search" placeholder="Client, code ou référence" aria-label="Rechercher une facture" />${createButton}${exportButton}</div></div><div class="table-scroll"><table class="data-table finance-table"><thead><tr><th>Référence</th><th>Client</th><th>Date</th><th>Montant</th><th>Statut</th><th>Document</th></tr></thead><tbody data-table-body="invoices">${renderInvoiceRows(invoices, user.role)}</tbody></table></div></section>${renderFinanceDialog('invoice')}`);
 }
 
 // Affiche l'historique des paiements avec recherche.
 function renderPaymentsPage(user) {
   const createButton = hasPermission(user.role, 'finance.payment.create') ? '<button class="button button-primary button-fit" data-open-finance-form="payment" type="button">+ Enregistrer un paiement</button>' : '';
   const cancelHeader = hasPermission(user.role, 'finance.payment.cancel') ? '<th>Action</th>' : '';
-  return renderShell(user, 'paiements', 'Paiements', `<section class="page-intro"><div><h2>Suivi des encaissements</h2><p>Consultez les paiements enregistrés par la clinique.</p></div>${createButton}</section><section class="panel table-panel" aria-labelledby="payments-title"><div class="panel-heading"><h2 id="payments-title">Derniers paiements <span class="count-badge" data-count="payments">${payments.length}</span></h2><input class="table-search" data-search="payments" type="search" placeholder="Rechercher un paiement" aria-label="Rechercher un paiement" /></div><div class="table-scroll"><table class="data-table"><thead><tr><th>Référence</th><th>Patient</th><th>Moyen</th><th>Date</th><th>Montant</th>${cancelHeader}</tr></thead><tbody data-table-body="payments">${renderPaymentRows(payments, user.role)}</tbody></table></div></section>${renderFinanceDialog('payment')}`);
+  return renderShell(user, 'paiements', 'Paiements', `<section class="page-intro"><div><p class="eyebrow">Caisse de la clinique</p><h2>Suivi des encaissements</h2><p>Chaque paiement est rattaché à une facture et à son client.</p></div>${createButton}</section><section class="panel table-panel" aria-labelledby="payments-title"><div class="panel-heading"><div><p class="eyebrow">Historique</p><h2 id="payments-title">Derniers paiements <span class="count-badge" data-count="payments">${payments.length}</span></h2></div><input class="table-search" data-search="payments" type="search" placeholder="Facture, client ou mode" aria-label="Rechercher un paiement" /></div><div class="table-scroll"><table class="data-table finance-table"><thead><tr><th>Référence</th><th>Facture / client</th><th>Moyen</th><th>Date</th><th>Montant</th>${cancelHeader}</tr></thead><tbody data-table-body="payments">${renderPaymentRows(payments, user.role)}</tbody></table></div></section>${renderFinanceDialog('payment')}`);
 }
 
 // Présente l'espace de sauvegarde avant sa connexion au stockage réel.
@@ -134,8 +147,47 @@ export function bindFinanceInteractions() {
     URL.revokeObjectURL(link.href);
   });
 
-  document.querySelectorAll('[data-open-finance-form]').forEach((button) => button.addEventListener('click', () => { const modal = document.querySelector(`[data-finance-modal="${button.dataset.openFinanceForm}"]`); if (modal) modal.hidden = false; }));
+  document.querySelectorAll('[data-open-finance-form]').forEach((button) => button.addEventListener('click', async () => {
+    const type = button.dataset.openFinanceForm;
+    const modal = document.querySelector(`[data-finance-modal="${type}"]`);
+    if (!modal) return;
+    modal.hidden = false;
+    modal.querySelector('input, select, button')?.focus();
+    if (type === 'invoice') await chargerPatientsFacturation(modal);
+    else await syncFinanceFromApi('paiements');
+  }));
   document.querySelectorAll('[data-close-finance-form]').forEach((button) => button.addEventListener('click', () => { button.closest('[data-finance-modal]').hidden = true; }));
+  document.querySelectorAll('[data-finance-modal]').forEach((modal) => modal.addEventListener('click', (event) => {
+    if (event.target === modal) modal.hidden = true;
+  }));
+  document.querySelector('[data-add-invoice-line]')?.addEventListener('click', () => {
+    const lines = document.querySelector('[data-invoice-lines]');
+    if (lines) { lines.insertAdjacentHTML('beforeend', renderInvoiceLine()); numberedInvoiceLines(lines); }
+  });
+  document.querySelector('[data-invoice-lines]')?.addEventListener('click', (event) => {
+    if (event.target.closest('[data-remove-invoice-line]')) {
+      const lines = document.querySelector('[data-invoice-lines]');
+      const row = event.target.closest('[data-invoice-line]');
+      if (lines?.querySelectorAll('[data-invoice-line]').length > 1) row?.remove();
+      numberedInvoiceLines(lines);
+    }
+  });
+  document.querySelector('[data-payment-method]')?.addEventListener('change', (event) => setPaymentReferenceState(event.target.value));
+  document.querySelector('[data-payment-invoice]')?.addEventListener('change', (event) => {
+    const invoice = invoices.find((item) => String(item.id) === event.target.value);
+    const amount = document.querySelector('[data-payment-amount]');
+    if (amount && invoice) amount.value = String(Math.round(invoice.balanceValue));
+  });
+  document.querySelector('[data-patient-search]')?.addEventListener('input', (event) => {
+    const query = event.target.value;
+    filtrerPatientsSelect(query);
+    window.clearTimeout(patientSearchTimer);
+    patientSearchTimer = window.setTimeout(() => rechercherPatientsFacturation(query), 250);
+  });
+  document.querySelector('[data-table-body="invoices"]')?.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-invoice-print], [data-invoice-detail]');
+    if (button) imprimerFacture(button.dataset.invoicePrint || button.dataset.invoiceDetail);
+  });
   document.querySelectorAll('[data-finance-form]').forEach((form) => form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const error = form.querySelector('[data-finance-error]');
@@ -144,22 +196,127 @@ export function bindFinanceInteractions() {
     error.className = 'form-error';
     error.textContent = '';
     try {
-      const amount = Number(String(donnees.amount).replace(/[^0-9]/g, ''));
-      if (!Number.isInteger(amount) || amount <= 0) { error.textContent = 'Saisissez un montant entier valide.'; return; }
+      const isInvoice = form.dataset.financeForm === 'invoice';
+      const amount = isInvoice ? null : Number(String(donnees.amount).replace(/[^0-9]/g, ''));
+      if (!isInvoice && (!Number.isInteger(amount) || amount <= 0)) { error.textContent = 'Saisissez un montant entier valide.'; return; }
       const path = form.dataset.financeForm === 'invoice' ? '/facturation' : '/paiements';
-      const body = form.dataset.financeForm === 'invoice'
-        ? { patient_id: Number(donnees.patient_id), lignes: [{ libelle: donnees.label.trim(), quantite: 1, prix_unitaire: amount }] }
-        : { facture_id: Number(donnees.facture_id), montant: amount, mode: donnees.method, reference_transaction: donnees.reference_transaction?.trim() || null };
+      const body = isInvoice
+        ? { patient_id: Number(donnees.patient_id), lignes: [...form.querySelectorAll('[data-invoice-line]')].map((line) => ({ libelle: line.querySelector('[name="line_label"]').value.trim(), quantite: Number(line.querySelector('[name="line_quantity"]').value), prix_unitaire: Number(line.querySelector('[name="line_price"]').value) })) }
+        : { facture_id: Number(donnees.facture_id), montant: amount, mode: donnees.method, reference_transaction: donnees.method === 'Orange Money' ? donnees.reference_transaction?.trim() || null : null };
       await apiRequest(path, { method: 'POST', body: JSON.stringify(body) });
       error.className = 'form-success';
       error.textContent = 'Enregistrement confirmé par le serveur.';
       form.reset();
+      if (form.dataset.financeForm === 'invoice') {
+        const lines = form.querySelector('[data-invoice-lines]');
+        if (lines) { lines.innerHTML = renderInvoiceLine(); numberedInvoiceLines(lines); }
+        filtrerPatientsSelect('');
+      }
+      setPaymentReferenceState('');
       await syncFinanceFromApi(form.dataset.financeForm === 'invoice' ? 'facturation' : 'paiements');
     } catch (requestError) {
       error.className = 'form-error';
       error.textContent = requestError.message || 'Le serveur n’a pas accepté l’enregistrement.';
     }
   }));
+}
+
+let patientsFacturation = [];
+let patientSearchTimer = 0;
+let patientSearchRequest = 0;
+
+function numberedInvoiceLines(container) {
+  container?.querySelectorAll('[data-invoice-line]').forEach((line, index) => {
+    line.querySelector('[data-line-number]').textContent = String(index + 1);
+    const remove = line.querySelector('[data-remove-invoice-line]');
+    if (remove) remove.disabled = container.querySelectorAll('[data-invoice-line]').length <= 1;
+  });
+}
+
+async function chargerPatientsFacturation(modal) {
+  const select = modal.querySelector('#invoice-patient');
+  const lines = modal.querySelector('[data-invoice-lines]');
+  if (lines && !lines.children.length) { lines.innerHTML = renderInvoiceLine(); numberedInvoiceLines(lines); }
+  try {
+    const result = await apiRequest('/facturation/patients?limite=100');
+    patientsFacturation = result.patients || [];
+    remplirPatientsSelect(select, patientsFacturation);
+  } catch (error) {
+    const message = modal.querySelector('[data-finance-error]');
+    if (message) message.textContent = error.message || 'La liste des clients n’a pas pu être chargée.';
+  }
+}
+
+async function rechercherPatientsFacturation(query) {
+  const requestId = ++patientSearchRequest;
+  try {
+    const result = await apiRequest(`/facturation/patients?q=${encodeURIComponent(String(query || '').trim())}&limite=100`);
+    if (requestId !== patientSearchRequest) return;
+    patientsFacturation = result.patients || [];
+    remplirPatientsSelect(document.querySelector('#invoice-patient'), patientsFacturation);
+  } catch (error) {
+    const message = document.querySelector('[data-finance-modal="invoice"] [data-finance-error]');
+    if (message) message.textContent = error.message || 'La recherche de client a échoué.';
+  }
+}
+
+function remplirPatientsSelect(select, patients) {
+  if (!select) return;
+  const current = select.value;
+  select.innerHTML = '<option value="">Choisir un client</option>' + patients.map((patient) => {
+    const name = `${patient.prenom || ''} ${patient.nom || ''}`.trim() || patient.identifiant;
+    return `<option value="${Number(patient.id)}">${escapeHtml(name)}${patient.identifiant ? ` · ${escapeHtml(patient.identifiant)}` : ''}</option>`;
+  }).join('');
+  if (current && [...select.options].some((option) => option.value === current)) select.value = current;
+}
+
+function filtrerPatientsSelect(query) {
+  const select = document.querySelector('#invoice-patient');
+  const q = String(query || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  const filtered = patientsFacturation.filter((patient) => `${patient.prenom || ''} ${patient.nom || ''} ${patient.identifiant || ''}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().includes(q));
+  remplirPatientsSelect(select, filtered);
+}
+
+function setPaymentReferenceState(method) {
+  const wrap = document.querySelector('[data-reference-wrap]');
+  const input = document.querySelector('#payment-transaction');
+  const useReference = method === 'Orange Money';
+  if (wrap) wrap.hidden = !useReference;
+  if (input) { input.required = useReference; input.disabled = !useReference; if (!useReference) input.value = ''; }
+}
+
+function updatePaymentInvoiceOptions() {
+  const select = document.querySelector('[data-payment-invoice]');
+  if (!select) return;
+  const current = select.value;
+  const available = invoices.filter((invoice) => invoice.balanceValue > 0);
+  select.innerHTML = '<option value="">Choisir une facture à régler</option>' + available.map((invoice) =>
+    `<option value="${Number(invoice.id)}">${escapeHtml(invoice.reference)} · ${escapeHtml(invoice.patient)} · solde ${escapeHtml(formatAmount(invoice.balanceValue))}</option>`).join('');
+  if (current && available.some((invoice) => String(invoice.id) === current)) select.value = current;
+}
+
+async function imprimerFacture(id) {
+  // Ouvrir pendant le clic utilisateur évite le blocage des fenêtres contextuelles.
+  const printWindow = window.open('', '_blank');
+  if (!printWindow) { window.alert('Autorisez les fenêtres contextuelles pour générer la facture.'); return; }
+  printWindow.document.write('<title>Préparation de la facture…</title><p style="font:16px sans-serif;padding:24px">Préparation de la facture…</p>');
+  try {
+    const facture = await apiRequest(`/facturation/${encodeURIComponent(id)}`);
+    const patient = `${facture.patient_prenom || ''} ${facture.patient_nom || ''}`.trim() || facture.patient_identifiant || 'Client';
+    const lignes = (facture.lignes || []).map((line) => `<tr><td>${escapeHtml(line.libelle)}</td><td class="number">${Number(line.quantite)}</td><td class="number">${formatAmount(line.prix_unitaire)}</td><td class="number">${formatAmount(Number(line.prix_unitaire) * Number(line.quantite))}</td></tr>`).join('');
+    const total = Number(facture.montant_total || 0);
+    const paid = Number(facture.montant_paye || 0);
+    const engaged = Number(facture.montant_engage ?? paid);
+    const issued = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeStyle: 'short' }).format(new Date(facture.created_at || Date.now()));
+    const logo = new URL('../../assets/logo-clinique.jpg', import.meta.url).href;
+    printWindow.document.open();
+    printWindow.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${escapeHtml(facture.reference)} - ${escapeHtml(patient)}</title><style>
+      @page{size:A4;margin:18mm}*{box-sizing:border-box}body{font:14px Arial,sans-serif;color:#1d3445;margin:0}header{display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid #168b76;padding-bottom:18px}.brand{display:flex;align-items:center;gap:14px}.brand img{width:76px;height:76px;object-fit:contain}.brand h1{margin:0;color:#12467a;font-size:24px}.brand p,small{margin:5px 0 0;color:#627686}.doc-title{text-align:right}.doc-title h2{margin:0;color:#12467a;font-size:26px}.meta{margin:25px 0;display:grid;grid-template-columns:1fr 1fr;gap:18px}.box{border:1px solid #dce8ef;border-radius:8px;padding:15px}.box strong{display:block;margin-bottom:6px;color:#12467a}.box p{margin:5px 0}.client{font-size:16px;font-weight:bold}.items{width:100%;border-collapse:collapse;margin-top:14px}.items th{background:#eaf2f7;color:#12467a;text-align:left}.items th,.items td{padding:12px 10px;border-bottom:1px solid #dce8ef}.number{text-align:right;white-space:nowrap}.totals{width:min(100%,340px);margin:20px 0 0 auto}.totals div{display:flex;justify-content:space-between;padding:7px 0}.grand{border-top:2px solid #12467a;margin-top:6px;padding-top:12px!important;color:#12467a;font-size:18px;font-weight:bold}.balance{color:#ad5326;font-weight:bold}.footer{position:fixed;bottom:0;left:0;right:0;border-top:1px solid #dce8ef;padding-top:10px;color:#657989;font-size:11px;display:flex;justify-content:space-between}.print{margin:20px 0;padding:11px 18px;background:#12467a;color:#fff;border:0;border-radius:6px;font-weight:bold}@media print{.print{display:none}.footer{position:fixed}}
+      </style></head><body><header><div class="brand"><img src="${logo}" alt="Logo Clinique Docteur Touré"><div><h1>Clinique Docteur Touré</h1><p>Facture de soins et prestations</p></div></div><div class="doc-title"><h2>FACTURE</h2><strong>${escapeHtml(facture.reference)}</strong></div></header><section class="meta"><div class="box"><strong>Facturé à</strong><p class="client">${escapeHtml(patient)}</p><p>Code client : ${escapeHtml(facture.patient_identifiant || '—')}</p></div><div class="box"><strong>Informations du document</strong><p>Date d’émission : ${escapeHtml(issued)}</p><p>État : ${escapeHtml(facture.statut || 'Impayée')}</p></div></section><table class="items"><thead><tr><th>Produit / prestation</th><th class="number">Qté</th><th class="number">Prix unitaire</th><th class="number">Total</th></tr></thead><tbody>${lignes || '<tr><td colspan="4">Aucune ligne de facture</td></tr>'}</tbody></table><section class="totals"><div class="grand"><span>Total facture</span><span>${formatAmount(total)}</span></div><div><span>Déjà réglé</span><span>${formatAmount(paid)}</span></div><div><span>Paiement en attente</span><span>${formatAmount(Math.max(0, engaged - paid))}</span></div><div class="balance"><span>Solde à régler</span><span>${formatAmount(Math.max(0, total - engaged))}</span></div></section><button class="print" onclick="window.print()">Imprimer / Enregistrer en PDF</button><footer class="footer"><span>Clinique Docteur Touré · Document généré le ${escapeHtml(issued)}</span><span>${escapeHtml(facture.reference)}</span></footer><script>window.addEventListener('load',()=>setTimeout(()=>window.print(),250))</script></body></html>`);
+    printWindow.document.close();
+  } catch (error) {
+    printWindow.document.body.innerHTML = `<p style="font:16px sans-serif;color:#a83232;padding:24px">${escapeHtml(error.message || 'Impossible de générer la facture.')}</p>`;
+  }
 }
 
 // Charge les données réelles du backend. En cas d'indisponibilité, on conserve
@@ -171,7 +328,12 @@ export async function syncFinanceFromApi(page) {
       const result = await apiRequest('/facturation?limite=100');
       invoices = (result.factures || []).map(mapInvoice);
       updateFinanceTable('invoices', invoices, renderInvoiceRows, document.querySelector('[data-search="invoices"]')?.value || '');
+      updateInvoiceSummary();
+      updatePaymentInvoiceOptions();
     } else if (page === 'paiements') {
+      const invoicesResult = await apiRequest('/facturation?limite=100');
+      invoices = (invoicesResult.factures || []).map(mapInvoice);
+      updatePaymentInvoiceOptions();
       const result = await apiRequest('/paiements?limite=100');
       payments = (result.paiements || []).map(mapPayment);
       updateFinanceTable('payments', payments, renderPaymentRows, document.querySelector('[data-search="payments"]')?.value || '');
@@ -185,12 +347,24 @@ export async function syncFinanceFromApi(page) {
   }
 }
 
+function updateInvoiceSummary() {
+  const total = invoices.reduce((sum, invoice) => sum + invoice.amountValue, 0);
+  const balance = invoices.reduce((sum, invoice) => sum + invoice.balanceValue, 0);
+  const totalNode = document.querySelector('[data-summary-total]');
+  const balanceNode = document.querySelector('[data-summary-balance]');
+  const countNode = document.querySelector('[data-summary-count]');
+  if (totalNode) totalNode.textContent = formatAmount(total);
+  if (balanceNode) balanceNode.textContent = formatAmount(balance);
+  if (countNode) countNode.textContent = String(invoices.length);
+}
+
 // Actualise un tableau après une recherche sans recharger la page.
 function updateFinanceTable(type, records, renderRows, query) {
   const body = document.querySelector(`[data-table-body="${type}"]`);
   const count = document.querySelector(`[data-count="${type}"]`);
   const filtered = filterFinanceRecords(records, query);
   if (body) body.innerHTML = renderRows(filtered) || '<tr><td colspan="6" class="empty-state">Aucun résultat trouvé.</td></tr>';
+  if (type === 'invoices') updateInvoiceSummary();
   if (count) count.textContent = filtered.length;
 }
 

@@ -34,7 +34,8 @@ export function pagination({ page, limite }) {
 const SELECT_FACTURE = `
   SELECT f.id, f.reference, f.patient_id, f.statut, f.montant_total, f.created_at,
          p.identifiant AS patient_identifiant, p.nom AS patient_nom, p.prenom AS patient_prenom,
-         COALESCE((SELECT SUM(montant) FROM paiements WHERE facture_id = f.id AND statut = 'Vérifié'), 0) AS montant_paye
+         COALESCE((SELECT SUM(montant) FROM paiements WHERE facture_id = f.id AND statut = 'Vérifié'), 0) AS montant_paye,
+         COALESCE((SELECT SUM(montant) FROM paiements WHERE facture_id = f.id AND statut <> 'Refusé'), 0) AS montant_engage
   FROM factures f JOIN patients p ON p.id = f.patient_id`;
 
 export async function listerFactures(requete) {
@@ -54,6 +55,24 @@ export async function listerFactures(requete) {
     `SELECT COUNT(*) AS total FROM factures f JOIN patients p ON p.id = f.patient_id ${filtre}`, params);
   const [factures] = await db.query(`${SELECT_FACTURE} ${filtre} ORDER BY f.id DESC LIMIT ? OFFSET ?`, [...params, limite, decalage]);
   return { factures, pagination: { page, limite, total } };
+}
+
+// Recherche limitée aux coordonnées d'identification nécessaires à la facturation.
+// Cette route ne renvoie ni téléphone, ni adresse, ni donnée médicale.
+export async function rechercherPatientsFacturation({ q = '', limite = 100 } = {}) {
+  const taille = Math.min(100, Math.max(1, Math.trunc(Number(limite)) || 100));
+  const terme = String(q).trim();
+  const params = [];
+  let filtre = '';
+  if (terme) {
+    filtre = 'WHERE p.nom LIKE ? OR p.prenom LIKE ? OR p.identifiant LIKE ?';
+    const motif = `%${terme}%`;
+    params.push(motif, motif, motif);
+  }
+  const [patients] = await db.query(
+    `SELECT p.id, p.identifiant, p.nom, p.prenom FROM patients p ${filtre}
+     ORDER BY p.nom, p.prenom LIMIT ?`, [...params, taille]);
+  return { patients };
 }
 
 export async function obtenirFacture(id) {

@@ -21,6 +21,7 @@ export function verifier({ erreurs, donnees }) {
 }
 
 export const lister = gerer((req) => service.listerFactures(req.query));
+export const rechercherPatients = gerer((req) => service.rechercherPatientsFacturation(req.query));
 export const obtenir = gerer((req, id) => service.obtenirFacture(id));
 export const creer = gerer((req, id, user) => service.creerFacture(verifier(validerFacture(req.body)), user), 201);
 export const modifier = gerer((req, id, user) =>
