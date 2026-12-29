@@ -93,12 +93,13 @@ export function renderLogin() {
               </div>
               <button class="auth-panel-close" type="button" data-auth-view="home" aria-label="Retour à l'accueil"><span aria-hidden="true">←</span><span>Accueil</span></button>
             </div>
-            <p class="muted">La création de compte est une demande d'accès. L'administrateur vérifie votre profil avant l'activation.</p>
+            <p class="muted">Cette page envoie une demande d’accès. Choisissez votre rôle réel : un administrateur vérifiera la demande et activera le compte avant toute connexion.</p>
             <form id="register-form" novalidate>
               <label for="register-name">Nom complet</label>
-              <input id="register-name" name="name" autocomplete="name" required />
+              <input id="register-name" name="name" autocomplete="name" minlength="2" maxlength="150" required />
               <label for="register-login">Identifiant souhaité</label>
-              <input id="register-login" name="login" autocomplete="username" minlength="3" required />
+              <input id="register-login" name="login" autocomplete="username" minlength="3" maxlength="100" pattern="[A-Za-z0-9._-]+" autocapitalize="none" spellcheck="false" aria-describedby="register-login-help" required />
+              <small id="register-login-help" class="field-help">3 à 100 caractères : lettres, chiffres, point, tiret ou tiret bas. Pas d’espace.</small>
               <label for="register-password">Mot de passe</label>
               <div class="password-field">
                 <input id="register-password" name="password" type="password" autocomplete="new-password" minlength="8" required />
@@ -107,7 +108,6 @@ export function renderLogin() {
               <label for="register-role">Profil souhaité</label>
               <select id="register-role" name="role" required>
                 <option value="">Choisir un profil</option>
-                <option>Administrateur</option>
                 <option>Médecin</option>
                 <option>Patient</option>
                 <option>Personnel d’accueil</option>
@@ -115,10 +115,10 @@ export function renderLogin() {
                 <option>Responsable de pharmacie</option>
               </select>
               <div class="role-explanation" id="role-explanation">Choisissez le profil qui correspond à votre responsabilité dans la clinique.</div>
-              <p id="register-message" class="form-success" role="status"></p>
+              <p id="register-message" class="form-message" role="status" aria-live="polite"></p>
               <button class="button button-primary" type="submit">Envoyer la demande <span aria-hidden="true">→</span></button>
             </form>
-            <div class="auth-info-box auth-info-box-soft"><strong>Après l'envoi</strong><span>Vous ne serez pas connecté immédiatement : l'administrateur vous transmettra vos identifiants après validation.</span></div>
+            <div class="auth-info-box auth-info-box-soft"><strong>Après l’envoi</strong><span>La demande reste en attente. Vous ne serez pas connecté tout de suite : un administrateur doit d’abord activer le compte. Les accès Administrateur et Directeur général sont créés par la coordination, pas depuis ce formulaire.</span></div>
           </div>
         </section>
       </section>
@@ -179,26 +179,39 @@ export function bindLogin(render) {
     event.preventDefault();
     const form = event.currentTarget;
     const message = document.querySelector('#register-message');
+    const submit = form.querySelector('button[type="submit"]');
+    message.textContent = '';
+    message.classList.remove('is-error', 'is-success');
     if (!form.checkValidity()) {
       form.reportValidity();
       return;
     }
+    const loginInput = form.elements.login;
+    loginInput.value = loginInput.value.trim().toLowerCase();
+    submit.disabled = true;
+    submit.dataset.originalText = submit.textContent;
+    submit.textContent = 'Envoi de la demande…';
     try {
       const donnees = Object.fromEntries(new FormData(form).entries());
       const resultat = await apiRequest('/auth/register', {
         method: 'POST',
         body: JSON.stringify(donnees),
       });
-      message.textContent = resultat.message;
+      message.textContent = resultat.message || 'Demande envoyée. Attendez la validation de l’administrateur avant de vous connecter.';
+      message.classList.add('is-success');
       form.reset();
     } catch (error) {
-      message.textContent = error.message;
+      message.textContent = error.message || 'La demande n’a pas pu être envoyée. Réessayez dans quelques instants.';
+      message.classList.add('is-error');
+    } finally {
+      submit.disabled = false;
+      submit.textContent = submit.dataset.originalText || 'Envoyer la demande';
+      delete submit.dataset.originalText;
     }
   });
 
   // Explique le périmètre de chaque rôle au moment de la demande d'accès.
   const descriptions = {
-    Administrateur: 'Gère les paramètres, le personnel, le matériel et les accès.',
     Médecin: 'Consulte les dossiers médicaux et assure le suivi des consultations.',
     Patient: 'Demande et suit ses rendez-vous auprès de la clinique.',
     'Personnel d’accueil': 'Gère les patients, les rendez-vous et l’accueil quotidien.',

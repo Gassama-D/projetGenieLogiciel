@@ -178,6 +178,11 @@ input { width: 100%; border: 1px solid var(--line); border-radius: .6rem; paddin
 .modal-close { border: 0; border-radius: .5rem; color: var(--muted); background: transparent; cursor: pointer; font-size: 1.5rem; line-height: 1; }
 .modal-close:hover { color: var(--blue); background: #edf4f8; }
 .form-success { min-height: 1.25rem; color: var(--green); }
+.form-message { min-height: 1.25rem; margin: .65rem 0 0; font-weight: 600; }
+.form-message.is-success { color: #16805c; }
+.form-message.is-error { color: #b33434; }
+.field-help { display: block; margin-top: .3rem; color: var(--muted); font-size: .75rem; line-height: 1.4; }
+.auth-card button:disabled { opacity: .7; cursor: wait; transform: none; }
 .empty-state { padding: 2rem !important; color: var(--muted); text-align: center; }
 /* Tablettes : on empile les grandes zones et on garde une navigation compacte. */
 @media (max-width: 980px) {
