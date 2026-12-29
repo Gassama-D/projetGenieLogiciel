@@ -75,6 +75,25 @@ export async function rechercherPatientsFacturation({ q = '', limite = 100 } = {
   return { patients };
 }
 
+// Le personnel financier n'a besoin que des informations du catalogue utiles
+// à la saisie d'une facture, sans accès aux autres opérations de stock.
+export async function rechercherProduitsFacturation({ q = '', limite = 100 } = {}) {
+  const taille = Math.min(100, Math.max(1, Math.trunc(Number(limite)) || 100));
+  const terme = String(q).trim();
+  const params = [];
+  let filtre = 'WHERE p.prix_vente > 0';
+  if (terme) {
+    filtre += ' AND (p.nom LIKE ? OR p.reference LIKE ?)';
+    const motif = `%${terme}%`;
+    params.push(motif, motif);
+  }
+  const [produits] = await db.query(
+    `SELECT p.id, p.reference, p.nom, p.prix_vente
+       FROM produits p ${filtre}
+      ORDER BY p.nom LIMIT ?`, [...params, taille]);
+  return { produits };
+}
+
 export async function obtenirFacture(id) {
   const [[facture]] = await db.query(`${SELECT_FACTURE} WHERE f.id = ?`, [id]);
   if (!facture) throw erreurHttp(404, 'Facture introuvable.');

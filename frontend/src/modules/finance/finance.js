@@ -96,20 +96,20 @@ function renderPaymentRows(records, role = 'Personnel financier') {
 function renderFinanceDialog(type) {
   const isInvoice = type === 'invoice';
   const fields = isInvoice
-    ? '<p class="finance-form-intro">Une facture est créée pour un seul client. Ajoutez ensuite toutes ses prestations ou tous ses produits.</p><label for="invoice-patient-search">Rechercher le client</label><input id="invoice-patient-search" data-patient-search type="search" autocomplete="off" placeholder="Nom, prénom ou code patient" /><label for="invoice-patient">Client</label><select id="invoice-patient" name="patient_id" required><option value="">Choisir un client</option></select><div class="finance-lines-heading"><h3>Articles facturés</h3><button class="button button-secondary button-fit" data-add-invoice-line type="button">+ Ajouter une ligne</button></div><div class="invoice-lines" data-invoice-lines></div>'
+    ? '<p class="finance-form-intro">Une facture par passage en caisse. Choisissez un client, puis ajoutez tous les articles achetés pendant ce passage.</p><label for="invoice-patient-search">Rechercher le client</label><input id="invoice-patient-search" data-patient-search type="search" autocomplete="off" placeholder="Nom, prénom ou code patient" /><label for="invoice-patient">Client</label><select id="invoice-patient" name="patient_id" required><option value="">Choisir un client</option></select><div class="finance-lines-heading"><h3>Articles de ce passage</h3><button class="button button-secondary button-fit" data-add-invoice-line type="button">+ Ajouter un article</button></div><div class="invoice-lines" data-invoice-lines></div><datalist id="invoice-product-options"></datalist>'
     : '<p class="finance-form-intro">Sélectionnez une facture : le client et le solde restant s’affichent ensemble.</p><label for="payment-invoice">Facture et client</label><select id="payment-invoice" data-payment-invoice name="facture_id" required><option value="">Choisir une facture à régler</option></select><label for="payment-amount">Montant reçu (GNF)</label><input id="payment-amount" data-payment-amount name="amount" required inputmode="numeric" type="number" min="1" step="1" placeholder="Ex. 125000" /><label for="payment-method">Moyen de paiement</label><select id="payment-method" data-payment-method name="method" required><option value="">Choisir un moyen</option><option>Espèces</option><option>Orange Money</option></select><div class="finance-reference-wrap" data-reference-wrap hidden><label for="payment-transaction">Référence Orange Money</label><input id="payment-transaction" name="reference_transaction" maxlength="120" autocomplete="off" disabled placeholder="Saisir la référence de la transaction" /></div>';
   return `<div class="finance-modal" data-finance-modal="${type}" hidden><button class="finance-modal-backdrop" data-close-finance-form type="button" aria-label="Fermer la fenêtre"></button><div class="finance-modal-card" role="dialog" aria-modal="true" aria-labelledby="${type}-form-title"><div class="panel-heading"><div><p class="eyebrow">${isInvoice ? 'Facturation' : 'Encaissement'}</p><h2 id="${type}-form-title">${isInvoice ? 'Nouvelle facture' : 'Enregistrer un paiement'}</h2></div><button class="modal-close" data-close-finance-form type="button" aria-label="Fermer">×</button></div><form data-finance-form="${type}" novalidate>${fields}<p class="form-error" data-finance-error role="alert"></p><div class="finance-form-actions"><button class="button button-secondary button-fit" data-close-finance-form type="button">Annuler</button><button class="button button-primary button-fit" type="submit">Enregistrer</button></div></form></div></div>`;
 }
 
 function renderInvoiceLine() {
-  return `<fieldset class="invoice-line" data-invoice-line><legend>Article <span data-line-number></span></legend><button class="modal-close invoice-line-remove" data-remove-invoice-line type="button" aria-label="Retirer cette ligne">×</button><label>Produit ou prestation<input name="line_label" required maxlength="150" placeholder="Ex. Consultation générale" /></label><div class="invoice-line-numbers"><label>Quantité<input name="line_quantity" required type="number" min="1" step="1" value="1" inputmode="numeric" /></label><label>Prix unitaire (GNF)<input name="line_price" required type="number" min="1" step="1" placeholder="Ex. 125000" inputmode="numeric" /></label></div></fieldset>`;
+  return `<fieldset class="invoice-line" data-invoice-line><legend>Article <span data-line-number></span></legend><button class="modal-close invoice-line-remove" data-remove-invoice-line type="button" aria-label="Retirer cet article">×</button><label>Type d’article<select data-line-type><option value="product">Produit du catalogue</option><option value="service">Prestation / acte</option></select></label><label data-product-wrap>Rechercher un produit<input data-product-search list="invoice-product-options" required autocomplete="off" placeholder="Nom ou référence du produit" /></label><label data-service-wrap hidden>Nom de la prestation<input data-service-label maxlength="150" placeholder="Ex. Consultation générale" disabled /></label><input data-product-id type="hidden" /><div class="invoice-line-numbers"><label>Quantité<input name="line_quantity" required type="number" min="1" step="1" value="1" inputmode="numeric" /></label><label data-product-price-wrap>Prix catalogue (GNF)<input data-product-price type="text" value="Choisir un produit" readonly /></label><label data-service-price-wrap hidden>Prix unitaire (GNF)<input data-service-price name="line_price" type="number" min="1" step="1" placeholder="Ex. 125000" inputmode="numeric" disabled /></label></div><small class="finance-product-note" data-product-note>Le prix est repris du catalogue.</small></fieldset>`;
 }
 
 // Affiche la page de facturation avec recherche et export des données chargées.
 function renderInvoicesPage(user) {
   const createButton = hasPermission(user.role, 'finance.invoice.create') ? '<button class="button button-primary button-fit" data-open-finance-form="invoice" type="button">+ Nouvelle facture</button>' : '';
   const exportButton = hasPermission(user.role, 'finance.export') ? '<button class="button button-secondary button-fit" data-export-invoices type="button">Exporter la liste CSV</button>' : '';
-  return renderShell(user, 'facturation', 'Facturation', `<section class="finance-summary" aria-label="Résumé financier" data-finance-summary><article class="finance-card"><span>Montant facturé</span><strong data-summary-total>—</strong><small>Sur les factures chargées</small></article><article class="finance-card"><span>À régler</span><strong data-summary-balance>—</strong><small>Solde des factures</small></article><article class="finance-card"><span>Factures affichées</span><strong data-summary-count>${invoices.length}</strong><small>Chaque ligne correspond à un client</small></article></section><section class="panel table-panel" aria-labelledby="invoices-title"><div class="panel-heading"><div><p class="eyebrow">Suivi par client</p><h2 id="invoices-title">Factures récentes <span class="count-badge" data-count="invoices">${invoices.length}</span></h2></div><div class="table-tools"><input class="table-search" data-search="invoices" type="search" placeholder="Client, code ou référence" aria-label="Rechercher une facture" />${createButton}${exportButton}</div></div><div class="table-scroll"><table class="data-table finance-table"><thead><tr><th>Référence</th><th>Client</th><th>Date</th><th>Montant</th><th>Statut</th><th>Document</th></tr></thead><tbody data-table-body="invoices">${renderInvoiceRows(invoices, user.role)}</tbody></table></div></section>${renderFinanceDialog('invoice')}`);
+  return renderShell(user, 'facturation', 'Facturation', `<section class="finance-summary" aria-label="Résumé financier" data-finance-summary><article class="finance-card"><span>Montant facturé</span><strong data-summary-total>—</strong><small>Sur les factures chargées</small></article><article class="finance-card"><span>À régler</span><strong data-summary-balance>—</strong><small>Solde des factures</small></article><article class="finance-card"><span>Factures affichées</span><strong data-summary-count>${invoices.length}</strong><small>Une facture par passage en caisse</small></article></section><section class="panel table-panel" aria-labelledby="invoices-title"><div class="panel-heading"><div><p class="eyebrow">Historique des passages</p><h2 id="invoices-title">Factures récentes <span class="count-badge" data-count="invoices">${invoices.length}</span></h2></div><div class="table-tools"><input class="table-search" data-search="invoices" type="search" placeholder="Client, code ou référence" aria-label="Rechercher une facture" />${createButton}${exportButton}</div></div><div class="table-scroll"><table class="data-table finance-table"><thead><tr><th>Référence</th><th>Client</th><th>Date</th><th>Montant</th><th>Statut</th><th>Document</th></tr></thead><tbody data-table-body="invoices">${renderInvoiceRows(invoices, user.role)}</tbody></table></div></section>${renderFinanceDialog('invoice')}`);
 }
 
 // Affiche l'historique des paiements avec recherche.
@@ -172,6 +172,23 @@ export function bindFinanceInteractions() {
       numberedInvoiceLines(lines);
     }
   });
+  document.querySelector('[data-invoice-lines]')?.addEventListener('input', (event) => {
+    if (event.target.matches('[data-product-search]')) {
+      event.target.closest('[data-invoice-line]').querySelector('[data-product-id]').value = '';
+      event.target.closest('[data-invoice-line]').querySelector('[data-product-price]').value = 'Choisir un produit';
+      window.clearTimeout(productSearchTimer);
+      productSearchTimer = window.setTimeout(() => rechercherProduitsFacturation(event.target.value), 220);
+    }
+  });
+  document.querySelector('[data-invoice-lines]')?.addEventListener('change', (event) => {
+    const line = event.target.closest('[data-invoice-line]');
+    if (!line) return;
+    if (event.target.matches('[data-line-type]')) {
+      setInvoiceLineType(line, event.target.value);
+    } else if (event.target.matches('[data-product-search]')) {
+      selectionnerProduitFacturation(line, event.target.value);
+    }
+  });
   document.querySelector('[data-payment-method]')?.addEventListener('change', (event) => setPaymentReferenceState(event.target.value));
   document.querySelector('[data-payment-invoice]')?.addEventListener('change', (event) => {
     const invoice = invoices.find((item) => String(item.id) === event.target.value);
@@ -201,7 +218,12 @@ export function bindFinanceInteractions() {
       if (!isInvoice && (!Number.isInteger(amount) || amount <= 0)) { error.textContent = 'Saisissez un montant entier valide.'; return; }
       const path = form.dataset.financeForm === 'invoice' ? '/facturation' : '/paiements';
       const body = isInvoice
-        ? { patient_id: Number(donnees.patient_id), lignes: [...form.querySelectorAll('[data-invoice-line]')].map((line) => ({ libelle: line.querySelector('[name="line_label"]').value.trim(), quantite: Number(line.querySelector('[name="line_quantity"]').value), prix_unitaire: Number(line.querySelector('[name="line_price"]').value) })) }
+        ? { patient_id: Number(donnees.patient_id), lignes: [...form.querySelectorAll('[data-invoice-line]')].map((line) => {
+          const produitId = Number(line.querySelector('[data-product-id]').value);
+          return produitId
+            ? { produit_id: produitId, quantite: Number(line.querySelector('[name="line_quantity"]').value) }
+            : { libelle: line.querySelector('[data-service-label]').value.trim(), quantite: Number(line.querySelector('[name="line_quantity"]').value), prix_unitaire: Number(line.querySelector('[data-service-price]').value) };
+        }) }
         : { facture_id: Number(donnees.facture_id), montant: amount, mode: donnees.method, reference_transaction: donnees.method === 'Orange Money' ? donnees.reference_transaction?.trim() || null : null };
       await apiRequest(path, { method: 'POST', body: JSON.stringify(body) });
       error.className = 'form-success';
@@ -224,6 +246,9 @@ export function bindFinanceInteractions() {
 let patientsFacturation = [];
 let patientSearchTimer = 0;
 let patientSearchRequest = 0;
+let produitsFacturation = [];
+let productSearchTimer = 0;
+let productSearchRequest = 0;
 
 function numberedInvoiceLines(container) {
   container?.querySelectorAll('[data-invoice-line]').forEach((line, index) => {
@@ -241,6 +266,7 @@ async function chargerPatientsFacturation(modal) {
     const result = await apiRequest('/facturation/patients?limite=100');
     patientsFacturation = result.patients || [];
     remplirPatientsSelect(select, patientsFacturation);
+    await rechercherProduitsFacturation('');
   } catch (error) {
     const message = modal.querySelector('[data-finance-error]');
     if (message) message.textContent = error.message || 'La liste des clients n’a pas pu être chargée.';
@@ -258,6 +284,57 @@ async function rechercherPatientsFacturation(query) {
     const message = document.querySelector('[data-finance-modal="invoice"] [data-finance-error]');
     if (message) message.textContent = error.message || 'La recherche de client a échoué.';
   }
+}
+
+async function rechercherProduitsFacturation(query) {
+  const requestId = ++productSearchRequest;
+  try {
+    const result = await apiRequest(`/facturation/produits?q=${encodeURIComponent(String(query || '').trim())}&limite=100`);
+    if (requestId !== productSearchRequest) return;
+    produitsFacturation = result.produits || [];
+    const list = document.querySelector('#invoice-product-options');
+    if (list) list.innerHTML = produitsFacturation.map((product) => {
+      const label = `${product.nom}${product.reference ? ` · ${product.reference}` : ''}`;
+      return `<option value="${escapeHtml(label)}"></option>`;
+    }).join('');
+  } catch (error) {
+    const message = document.querySelector('[data-finance-modal="invoice"] [data-finance-error]');
+    if (message) message.textContent = error.message || 'La recherche de produits a échoué.';
+  }
+}
+
+function selectionnerProduitFacturation(line, value) {
+  const product = produitsFacturation.find((item) => `${item.nom}${item.reference ? ` · ${item.reference}` : ''}` === value);
+  const input = line.querySelector('[data-product-search]');
+  if (input) input.setCustomValidity(product ? '' : 'Choisissez un produit dans les suggestions du catalogue.');
+  line.querySelector('[data-product-id]').value = product ? String(product.id) : '';
+  line.querySelector('[data-product-price]').value = product ? formatAmount(product.prix_vente) : 'Choisir un produit';
+  if (!product && input) input.value = '';
+}
+
+function setInvoiceLineType(line, type) {
+  const isProduct = type === 'product';
+  const productWrap = line.querySelector('[data-product-wrap]');
+  const serviceWrap = line.querySelector('[data-service-wrap]');
+  const productPriceWrap = line.querySelector('[data-product-price-wrap]');
+  const servicePriceWrap = line.querySelector('[data-service-price-wrap]');
+  const productSearch = line.querySelector('[data-product-search]');
+  const serviceLabel = line.querySelector('[data-service-label]');
+  const servicePrice = line.querySelector('[data-service-price]');
+  productWrap.hidden = !isProduct;
+  serviceWrap.hidden = isProduct;
+  productPriceWrap.hidden = !isProduct;
+  servicePriceWrap.hidden = isProduct;
+  productSearch.disabled = !isProduct;
+  productSearch.required = isProduct;
+  productSearch.setCustomValidity('');
+  serviceLabel.disabled = isProduct;
+  serviceLabel.required = !isProduct;
+  servicePrice.disabled = isProduct;
+  servicePrice.required = !isProduct;
+  line.querySelector('[data-product-id]').value = '';
+  line.querySelector('[data-product-price]').value = 'Choisir un produit';
+  productSearch.value = '';
 }
 
 function remplirPatientsSelect(select, patients) {
