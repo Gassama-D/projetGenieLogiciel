@@ -89,6 +89,23 @@ export const message = (mod, texte) =>
   ouvrir(mod, `<p>${E(texte)}</p><button class="btn w" data-act="fermer">OK</button>`);
 
 // Formulaires : champs = [{ n:'nom', l:'Nom', t:'text|date|time|number|select', o:[[valeur, libelle]], num:true, req:false, min:'..' }]
+
+// Dates : l'écran montre jj/mm/aaaa, le programme garde aaaa-mm-jj
+export const isoVersFr = (iso) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso ?? ''));
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : String(iso ?? '');
+};
+export function frVersIso(texte) {
+  const t = String(texte ?? '').trim();
+  let j; let m; let a;
+  let r = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(t);
+  if (r) [, j, m, a] = r;
+  else { r = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t); if (!r) return null; [, a, m, j] = r; }
+  const d = new Date(Date.UTC(+a, +m - 1, +j));
+  if (d.getUTCFullYear() !== +a || d.getUTCMonth() !== +m - 1 || d.getUTCDate() !== +j) return null; // 31/02 par exemple
+  return `${a}-${String(m).padStart(2, '0')}-${String(j).padStart(2, '0')}`;
+}
+
 export function champs(liste, valeurs = {}) {
   return liste.map((f) => {
     const v = valeurs[f.n] ?? '';
@@ -97,7 +114,12 @@ export function champs(liste, valeurs = {}) {
       return lib + `<select data-f="${f.n}">${f.o.map((x) =>
         `<option value="${E(x[0])}"${String(x[0]) === String(v) ? ' selected' : ''}>${E(x[1])}</option>`).join('')}</select>`;
     }
-    return lib + `<input data-f="${f.n}" type="${f.t || 'text'}"${f.min ? ` min="${f.min}"` : ''} value="${E(v)}">`;
+    if (f.t === 'datefr') { // date de naissance : texte jj/mm/aaaa (le navigateur impose sinon mm/jj/aaaa)
+      return lib + `<input data-f="${f.n}" data-datefr type="text" inputmode="numeric" maxlength="10" placeholder="jj/mm/aaaa" value="${E(isoVersFr(v))}">`;
+    }
+    const attrs = (f.min ? ` min="${f.min}"` : '') + (f.max ? ` max="${f.max}"` : '') + (f.ml ? ` maxlength="${f.ml}"` : '')
+      + (f.ph ? ` placeholder="${E(f.ph)}"` : '') + (f.entier ? ' step="1" inputmode="numeric" data-entier' : '');
+    return lib + `<input data-f="${f.n}" type="${f.t || 'text'}"${attrs} value="${E(v)}">`;
   }).join('');
 }
 
@@ -123,6 +145,22 @@ export function lireChamps(racine, liste) {
       el.style.borderColor = 'var(--ba)';
       el.setAttribute('aria-invalid', 'true');
       el.title = 'Saisissez une adresse au format nom@gmail.com';
+      manque = true;
+      continue;
+    }
+        if (f.t === 'datefr' && v) { // jj/mm/aaaa vers aaaa-mm-jj ; une date impossible ou future est refusée
+      const iso = frVersIso(v);
+      if (!iso || iso < '1900-01-01' || (f.passe && iso > new Date().toISOString().slice(0, 10))) {
+        el.style.borderColor = 'var(--ba)';
+        el.setAttribute('aria-invalid', 'true');
+        manque = true;
+        continue;
+      }
+      v = iso;
+    }
+    if (f.entier && v && !/^\d+$/.test(v)) { // jamais négatif ni décimal
+      el.style.borderColor = 'var(--ba)';
+      el.setAttribute('aria-invalid', 'true');
       manque = true;
       continue;
     }
@@ -152,6 +190,19 @@ function recevoir(e) {
 if (!globalThis.__medUi) {
   document.addEventListener('click', recevoir);
   document.addEventListener('input', recevoir);
+    document.addEventListener('input', (e) => { // met les « / » tout seul et retire tout ce qui n'est pas un chiffre
+    const el = e.target;
+    if (!el.matches) return;
+    if (el.matches('[data-datefr]')) {
+      const brut = /^\d{4}-\d{2}-\d{2}$/.test(el.value) ? isoVersFr(el.value) : el.value;
+      const c = brut.replace(/\D/g, '').slice(0, 8);
+      el.value = c.length > 4 ? `${c.slice(0, 2)}/${c.slice(2, 4)}/${c.slice(4)}` : c.length > 2 ? `${c.slice(0, 2)}/${c.slice(2)}` : c;
+    }
+    if (el.matches('[data-entier]') && el.value && !/^\d+$/.test(el.value)) el.value = el.value.replace(/\D/g, '');
+  });
+  document.addEventListener('keydown', (e) => { // empêche de taper « - » « + » « . » « , » « e » dans une quantité
+    if (e.target.matches && e.target.matches('[data-entier]') && ['-', '+', '.', ',', 'e', 'E'].includes(e.key)) e.preventDefault();
+  });
   globalThis.__medUi = true;
 }
 

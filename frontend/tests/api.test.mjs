@@ -207,7 +207,6 @@ test('page consultations (médecin) : liste du serveur et refus 422 affiché', a
   globalThis.refus = true;
   document.querySelector('[data-act="nouveau"]').click();
   for (const k of ['motif', 'obs', 'diag']) document.querySelector(`.ov [data-f="${k}"]`).value = 'x';
-  document.querySelector('.ov [data-f="date"]').value = '2026-12-22';
   document.querySelector('.ov [data-act="enregistrer"]').click();
   await attendre(80);
   globalThis.refus = false;

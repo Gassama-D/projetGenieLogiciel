@@ -41,13 +41,14 @@ const champsConsultation = (ctx) => {
   const a = rdvAConsulter(ctx).map((r) => [r.id, `${dt(r.date)} ${r.heure} – ${nomPatient(r.pat)}`]);
   return [
     { n: 'rdv', l: 'Rendez-vous confirmé à consulter', t: 'select', num: true, o: a.length ? a : [[0, 'Aucun rendez-vous confirmé']] },
-    { n: 'date', l: 'Date', t: 'date' }, { n: 'motif', l: 'Motif' },
+    { n: 'motif', l: 'Motif' },
     { n: 'obs', l: 'Observations' }, { n: 'diag', l: 'Diagnostic' }
   ];
 };
 
 function formulaire() {
   ouvrir(PAGE, `<h2>Nouveau – Consultations</h2>${champs(champsConsultation(contexte(etat.user)))}` +
+    '<p class="mu">La date de la consultation est celle du rendez-vous choisi : elle est mise automatiquement.</p>' +
     '<button class="btn w" data-act="enregistrer">Enregistrer</button><button class="btn s w" data-act="fermer">Annuler</button>');
 }
 
@@ -64,7 +65,7 @@ async function sauver(zone) {
   const o = lireChamps(zone, champsConsultation(ctx));
   if (!o) return;
   try {
-    verifierConsultation(o); // le rendez-vous doit avoir eu lieu (même règle qu'en démonstration)
+    o.date = verifierConsultation(o).date; // le rendez-vous doit avoir eu lieu ; la date est celle du rendez-vous (jamais saisie à la main)
     if (apiActive()) { // la date est mise par le serveur ; le rendez-vous passe à « Réalisé »
       const bouton = zone.querySelector('[data-act="enregistrer"]');
       if (bouton) { bouton.disabled = true; bouton.textContent = 'Enregistrement…'; } // attente du serveur : évite aussi le double clic

@@ -71,7 +71,7 @@ export function renderRendezVousPage(user) {
 }
 
 const champsRdv = (ctx) => [
-  { n: 'date', l: 'Date', t: 'date', min: aujourdhui() },
+  { n: 'date', l: 'Date', t: 'datefr' },
   { n: 'heure', l: 'Heure', t: 'time' },
   { n: 'motif', l: 'Motif' },
   { n: 'pat', l: 'Patient', t: 'select', num: true, o: D.patient.map((p) => [p.id, nomPatient(p.id)]) },

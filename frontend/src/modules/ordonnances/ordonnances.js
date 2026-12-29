@@ -47,10 +47,11 @@ const champsOrdonnance = (ctx) => {
   return [
     { n: 'cons', l: 'Consultation', t: 'select', num: true, o: cons.length ? cons : [[0, 'Aucune consultation']] },
     { n: 'prod', l: 'Produit prescrit', t: 'select', num: true, o: optionsProduits() },
-    { n: 'duree', l: 'Durée' }, { n: 'qte', l: 'Quantité', t: 'number' },
+    { n: 'duree', l: 'Façon de prendre', ph: 'ex : 2 comprimés, 3 fois par jour', ml: 60 },
+    { n: 'qte', l: 'Quantité', t: 'number', entier: true, min: '1', max: '1000' },
     { n: 'prod2', l: '2e produit', t: 'select', num: true, req: false, o: [[0, '—'], ...optionsProduits()] },
-    { n: 'duree2', l: 'Durée du 2e produit', req: false },
-    { n: 'qte2', l: 'Quantité du 2e produit', t: 'number', req: false }
+    { n: 'duree2', l: 'Façon de prendre du 2e produit', req: false, ph: 'ex : 1 sachet, le soir', ml: 60 },
+    { n: 'qte2', l: 'Quantité du 2e produit', t: 'number', req: false, entier: true, min: '1', max: '1000' }
   ];
 };
 
@@ -66,8 +67,8 @@ async function sauver(zone) {
   const o = lireChamps(zone, champsOrdonnance(ctx));
   if (!o) return;
   try {
+    if (!quantiteValide(o.qte) || (o.prod2 && o.qte2 && !quantiteValide(o.qte2))) throw Error('La quantité doit être un entier entre 1 et 1000.');
     if (apiActive()) { // le serveur vérifie la consultation, les produits et écrit le journal
-      if (!quantiteValide(o.qte) || (o.prod2 && o.qte2 && !quantiteValide(o.qte2))) throw Error('La quantité doit être un entier entre 1 et 1000.');
       const bouton = zone.querySelector('[data-act="enregistrer"]');
       if (bouton) { bouton.disabled = true; bouton.textContent = 'Enregistrement…'; } // attente du serveur : évite aussi le double clic
       await ecrire.ordonnance(o);
@@ -112,7 +113,7 @@ function apercu(id) {
   fermer();
   ouvrir(PAGE, `<div class="paper med-print"><h2>ORDONNANCE ORD-${id}</h2>` +
     kvPaires([['Date', dt(o.date)], ['Patient', E(nomPatient(c.pat))], ['Médecin', E(nomMedecin(c.med))]]) +
-    `<table><tr><th>Produit</th><th>Quantité</th><th>Durée</th></tr>${o.lignes.map((l) =>
+    `<table><tr><th>Produit</th><th>Quantité</th><th>Façon de prendre</th></tr>${o.lignes.map((l) =>
       `<tr><td>${E(nomLigne(l))}</td><td>${l.qte}</td><td>${E(l.duree)}</td></tr>`).join('')}</table></div>` +
     '<button class="btn w noprint" data-act="imprimer">Imprimer</button>' +
     '<button class="btn s w noprint" data-act="fermer">Fermer</button>');
