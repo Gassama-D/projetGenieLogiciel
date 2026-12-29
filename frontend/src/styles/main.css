@@ -390,9 +390,10 @@ input { width: 100%; border: 1px solid var(--line); border-radius: .6rem; paddin
 .clinic-slide:nth-child(2) { animation-delay: 6s; }
 .clinic-slide:nth-child(3) { animation-delay: 12s; }
 .clinic-slide::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(4,31,52,.04) 12%, rgba(3,29,52,.18) 48%, rgba(3,29,52,.86) 100%); }
-.slide-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 38%; transform: scale(1.015); }
-.clinic-slide-space .slide-photo { object-position: center 18%; }
-.clinic-slide-care .slide-photo { object-position: center 18%; }
+.slide-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 34%; transform: scale(1.015); }
+.clinic-slide-team .slide-photo { object-position: center 36%; }
+.clinic-slide-space .slide-photo { object-position: center 34%; }
+.clinic-slide-care .slide-photo { object-position: center 32%; }
 .clinic-slide-team { background: linear-gradient(135deg, #24678b, #0a405f 58%, #0b8978); }
 .clinic-slide-space { background: linear-gradient(135deg, #526d82, #1b4766 55%, #116e72); }
 .clinic-slide-care { background: linear-gradient(135deg, #1a5c78, #0d3a60 55%, #128b78); }
@@ -550,4 +551,63 @@ input { width: 100%; border: 1px solid var(--line); border-radius: .6rem; paddin
   .auth-panel-open form input, .auth-panel-open form select { min-height: 2.75rem; padding: .65rem .75rem; }
   .auth-panel-open form .button-primary { min-height: 2.9rem; margin-top: 1rem; }
   .auth-panel-open .auth-info-box { margin-top: .85rem; padding: .65rem .75rem; font-size: .72rem; }
+}
+
+/* Mise en page mobile commune aux pages de gestion, sur iPhone et Android. */
+@media (max-width: 620px) {
+  .app-shell { display: flex; flex-direction: column; min-height: 100svh; }
+  .app-shell > * { min-width: 0; }
+  .sidebar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "brand logout" "nav nav";
+    align-items: center;
+    gap: .35rem .5rem;
+    padding: .5rem .7rem .4rem;
+    border-bottom: 1px solid rgba(255,255,255,.14);
+    box-shadow: 0 .3rem .8rem rgba(4,27,49,.14);
+  }
+  .sidebar > .brand { grid-area: brand; font-size: 1.12rem; }
+  .sidebar > .main-nav { grid-area: nav; min-width: 0; }
+  .sidebar > .logout-link { grid-area: logout; align-self: center; min-height: 2.35rem; margin: 0; padding: .4rem .6rem; font-size: .78rem; }
+  .main-nav { overscroll-behavior-inline: contain; }
+  .content { min-width: 0; width: 100%; padding: .8rem .7rem 1.25rem; }
+  .topbar { gap: .5rem; }
+  .topbar h1 { font-size: clamp(1.45rem, 7vw, 1.9rem); overflow-wrap: anywhere; }
+  .user-chip { max-width: 100%; font-size: .82rem; }
+  .user-chip > span:last-child { overflow-wrap: anywhere; }
+  .page-intro, .welcome-card, .panel, .indicator-card { min-width: 0; }
+  .page-intro { gap: .75rem; }
+  .panel-heading { gap: .7rem; }
+  .panel-heading h2 { overflow-wrap: anywhere; }
+  .data-table td { grid-template-columns: minmax(5.5rem, 36%) minmax(0, 1fr); gap: .45rem; padding: .5rem .75rem; }
+  .data-table td[data-label="Compte créé le"] { grid-template-columns: minmax(5.5rem, 36%) minmax(0, 1fr); }
+  .account-created { white-space: normal; font-size: .78rem; line-height: 1.4; letter-spacing: 0; }
+  .table-actions { flex-wrap: wrap; }
+  .table-actions .table-action, .data-table td[data-label="Action"] .table-action { min-height: 2.5rem; }
+  .module-form, .module-form fieldset, .finance-modal-card, .finance-modal-card form { min-width: 0; max-width: 100%; }
+  .module-form input, .module-form select, .module-form textarea,
+  .finance-modal-card input, .finance-modal-card select, .finance-modal-card textarea { width: 100%; max-width: 100%; min-width: 0; font-size: 16px; }
+  .finance-modal { align-items: end; padding: .5rem; }
+  .finance-modal-card { width: 100%; max-height: min(88svh, 46rem); border-radius: 1rem 1rem .75rem .75rem; padding: 1rem; }
+  .auth-hero-content { padding-top: 1.7rem; }
+  .auth-hero h1 { font-size: clamp(2.15rem, 10vw, 3rem); line-height: 1.02; }
+  .auth-lead { font-size: 1rem; }
+  .auth-highlights { margin-top: 1.4rem; }
+  .auth-visual { height: clamp(12rem, 54vw, 15rem); }
+  .clinic-carousel { border-radius: 1rem; }
+  .slide-photo { transform: scale(1.01); }
+}
+
+@media (max-width: 380px) {
+  .content { padding-inline: .55rem; }
+  .sidebar { padding-inline: .55rem; }
+  .main-nav .nav-link { padding-inline: .58rem; font-size: .8rem; }
+  .data-table td { grid-template-columns: minmax(4.9rem, 35%) minmax(0, 1fr); font-size: .9rem; }
+  .data-table td[data-label="Compte créé le"] { grid-template-columns: minmax(4.9rem, 35%) minmax(0, 1fr); }
+  .auth-panel-open { padding-inline: .7rem; }
+  .auth-panel-open .auth-panel:not([hidden]) { padding: .9rem; }
 }

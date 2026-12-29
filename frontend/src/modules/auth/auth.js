@@ -18,7 +18,7 @@ export function renderLogin() {
           <div class="auth-hero-content">
             <p class="auth-eyebrow">Clinique Docteur Touré</p>
             <h1>La santé mieux organisée, au même endroit.</h1>
-            <p class="auth-lead">Une expérience simple et humaine pour piloter les patients, les consultations, les rendez-vous et les ressources de la clinique.</p>
+            <p class="auth-lead">Des soins mieux coordonnés, un accueil attentif et un suivi plus simple pour chaque patient.</p>
 
             <div class="auth-actions" aria-label="Actions d'accès">
               <button class="button button-primary auth-action" type="button" data-auth-view="login">Se connecter <span aria-hidden="true">→</span></button>
@@ -37,18 +37,18 @@ export function renderLogin() {
             <div class="visual-orbit visual-orbit-two"></div>
             <div class="clinic-carousel" aria-label="Découvrir la clinique">
               <article class="clinic-slide clinic-slide-team">
-                <!-- Photo Pexels (5452201) : médecin africaine. -->
-                <img class="slide-photo" src="../src/assets/pexels-doctor-female-5452201.jpg" alt="" fetchpriority="high" />
+                <!-- Photo Pexels (5452201), recadrée localement pour conserver le visage au centre. -->
+                <img class="slide-photo" src="../src/assets/home-doctor-african-woman-wide.jpg" alt="" fetchpriority="high" />
                 <div class="slide-caption"><small>NOTRE ÉQUIPE</small><strong>Des professionnels<br />coordonnés.</strong></div>
               </article>
               <article class="clinic-slide clinic-slide-space">
-                <!-- Photo Pexels (5327863) : médecin africain. -->
-                <img class="slide-photo" src="../src/assets/pexels-doctor-male-5327863.jpg" alt="" loading="lazy" />
+                <!-- Photo Pexels (5327863), recadrée localement autour du visage. -->
+                <img class="slide-photo" src="../src/assets/home-doctor-african-man-wide.jpg" alt="" loading="lazy" />
                 <div class="slide-caption"><small>SOINS DE PROXIMITÉ</small><strong>Une présence attentive,<br />à chaque visite.</strong></div>
               </article>
               <article class="clinic-slide clinic-slide-care">
-                <!-- Photo locale Pexels (5327863) : médecin africain, cadrée pour garder le visage visible. -->
-                <img class="slide-photo" src="../src/assets/pexels-doctor-male-5327863.jpg" alt="" loading="lazy" />
+                <!-- Médecin africain, Flickr, licence CC BY 2.0 : attribution dans assets/ATTRIBUTIONS.md. -->
+                <img class="slide-photo" src="../src/assets/home-doctor-african-clinician-wide.jpg" alt="" loading="lazy" />
                 <div class="slide-caption"><small>PARCOURS PATIENT</small><strong>Un suivi clair,<br />à chaque étape.</strong></div>
               </article>
             </div>

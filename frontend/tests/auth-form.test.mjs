@@ -14,8 +14,9 @@ test('registration includes the Patient role', () => {
 
 test('landing carousel references three bundled clinician photos', async () => {
   const html = renderLogin();
-  const photos = [...html.matchAll(/src="\.\.\/src\/assets\/(pexels-doctor-[^"]+\.jpg)"/g)].map((m) => m[1]);
+  const photos = [...html.matchAll(/src="\.\.\/src\/assets\/(home-doctor-[^"]+\.jpg)"/g)].map((m) => m[1]);
   assert.equal(photos.length, 3);
+  assert.equal(new Set(photos).size, 3);
   for (const photo of photos) await access(resolve(root, 'src/assets', photo));
 });
 

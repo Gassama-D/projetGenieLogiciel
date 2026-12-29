@@ -63,7 +63,9 @@ const CSS = `
 .med .kv{grid-template-columns:110px 1fr}
 .med .rt{min-width:0}.med .rt tr:first-child{display:none}
 .med .personnel-table .rt{table-layout:auto}
+.med .personnel-table .rt th,.med .personnel-table .rt td{width:auto!important;overflow-wrap:anywhere;word-break:normal}
 .med .personnel-table .rt td:last-child .btn{min-width:0}
+.med .kv{grid-template-columns:minmax(0,110px) minmax(0,1fr);gap:6px 10px}
 .med .rt tr{display:block;padding:8px 0;border-top:1px solid var(--bd)}
 .med .rt td{display:grid;grid-template-columns:minmax(6.5rem,32%) minmax(0,1fr);align-items:start;gap:12px;text-align:left;border:0;padding:7px 14px}
 .med .rt td::before{content:attr(data-l);color:var(--mu);font-size:12px;text-align:left;min-width:0}
