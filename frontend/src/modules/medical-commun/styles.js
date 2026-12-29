@@ -9,6 +9,10 @@ const CSS = `
 @media(prefers-color-scheme:dark){.med{${SOMBRE}}}
 :root[data-theme="dark"] .med{${SOMBRE}}
 :root[data-theme="light"] .med{${CLAIR}}
+.med{color-scheme:light}
+@media(prefers-color-scheme:dark){.med{color-scheme:dark}}
+:root[data-theme="dark"] .med{color-scheme:dark}
+:root[data-theme="light"] .med{color-scheme:light}
 .med *{box-sizing:border-box}
 .med h2,.med h3{margin:0}.med h3{margin-top:14px}
 .med .mu{color:var(--mu);font-size:13px}

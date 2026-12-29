@@ -13,7 +13,7 @@ const COLS = [
 ];
 const GROUPES = ['O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'].map((g) => [g, g]);
 const CHAMPS = [
-  { n: 'nom', l: 'Nom' }, { n: 'prenom', l: 'Prénom' }, { n: 'dn', l: 'Date de naissance', t: 'date' },
+  { n: 'nom', l: 'Nom' }, { n: 'prenom', l: 'Prénom' }, { n: 'dn', l: 'Date de naissance', t: 'datefr', passe: true },
   { n: 'sexe', l: 'Sexe', t: 'select', o: [['F', 'Féminin'], ['M', 'Masculin']] },
   { n: 'tel', l: 'Téléphone' }, { n: 'adr', l: 'Adresse' },
   { n: 'gs', l: 'Groupe sanguin', t: 'select', o: GROUPES }
