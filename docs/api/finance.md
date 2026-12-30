@@ -1,6 +1,6 @@
 # API finance
 
-État de `main` au 28 décembre 2026. Toutes les routes commencent par `/api`.
+État de `main` au 29 décembre 2026. Toutes les routes commencent par `/api`.
 
 ## Adresses
 
@@ -34,6 +34,8 @@ L'en-tête `x-user-role` n'est plus une méthode de connexion. Il n'est lu que l
 |---|---|---|
 | GET `/facturation?q=&patient_id=&statut=&page=&limite=` | Liste des factures | `finance.invoice.read` |
 | GET `/facturation/:id` | Facture et ses lignes | `finance.invoice.read` |
+| GET `/facturation/patients?q=&limite=` | Recherche de clients pour la saisie d'une facture (identifiant, nom, prénom) | `finance.invoice.create` |
+| GET `/facturation/produits?q=&limite=` | Recherche de produits avec un prix de vente (référence, nom, prix) | `finance.invoice.create` |
 | POST `/facturation` | Créer une facture | `finance.invoice.create` |
 | PUT `/facturation/:id` | Remplacer les lignes (sans paiement) | `finance.invoice.update` |
 | GET `/paiements?facture_id=&statut=` | Liste des paiements | `finance.payment.read` |
@@ -42,6 +44,8 @@ L'en-tête `x-user-role` n'est plus une méthode de connexion. Il n'est lu que l
 | POST `/paiements/:id/verifier` ou `/refuser` | Traiter un paiement en attente | `finance.payment.create` |
 | GET `/paiements/:id/recu` | Données du reçu (paiement vérifié) | `finance.payment.read` |
 | GET `/dashboard` | Statistiques selon le rôle | session requise |
+
+Les routes `/facturation/patients` et `/facturation/produits` ne renvoient ni téléphone, ni adresse, ni donnée médicale ; `limite` ne dépasse pas 100. Chaque facture de la liste contient `montant_paye` (paiements vérifiés) et `montant_engage` (paiements non refusés, y compris ceux en attente).
 
 L'export CSV de l'interface est réalisé côté frontend : il n'existe pas de route d'export dans l'API.
 

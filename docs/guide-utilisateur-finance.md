@@ -3,14 +3,19 @@
 Destiné au personnel financier. Connexion avec l'identifiant et le mot de passe de votre compte. Le menu **Finance** donne accès à **Facturation** et **Paiements**.
 
 ## Créer une facture
+Une facture correspond à un passage en caisse.
+
 1. Cliquer sur **+ Nouvelle facture**.
-2. Remplir le formulaire : le patient, le libellé de l'acte et le montant.
-3. Valider : le montant est calculé automatiquement et la facture est « Impayée ».
+2. Rechercher et choisir le client.
+3. Ajouter un ou plusieurs articles. Les produits se recherchent par nom ou par référence et leur prix est repris automatiquement.
+4. Valider : le montant est calculé automatiquement et la facture est « Impayée ».
 
 Une facture ne peut plus être modifiée dès qu'un paiement est en attente ou vérifié.
 
+Pour consulter ou imprimer une facture, cliquer sur **Détails** ou sur **Télécharger / imprimer** : la facture s'ouvre dans un nouvel onglet. Autoriser les fenêtres contextuelles si le navigateur les bloque.
+
 ## Enregistrer un paiement
-Cliquer sur **+ Enregistrer un paiement** dans la page **Paiements**, puis choisir la facture, le montant, le mode et, pour Orange Money, la référence de la transaction.
+Cliquer sur **+ Enregistrer un paiement** dans la page **Paiements**, puis choisir la facture (le client et le solde restant s'affichent), le montant, le mode et, pour Orange Money, la référence de la transaction.
 
 - Espèces : le paiement est vérifié immédiatement.
 - Orange Money : saisir la référence de la transaction. Le paiement reste « En attente » jusqu'à sa vérification, puis il est vérifié ou refusé.
@@ -22,4 +27,4 @@ La facture devient « Partielle » puis « Payée » selon les paiements vérifi
 Le reçu n'est disponible que pour un paiement vérifié.
 
 ## Limites actuelles de l'interface
-Au 28 décembre 2026, la création d'une facture et d'un paiement fonctionne et les listes affichent les données du serveur. Les boutons **Voir** et **Modifier** n'ont pas encore d'action, et la vérification d'un paiement Orange Money ainsi que le reçu ne sont pas encore proposés à l'écran. Le bouton **Exporter CSV** doit être retesté. Cette section sera mise à jour après la correction de l'interface.
+Au 29 décembre 2026, la création d'une facture et d'un paiement fonctionne, et les listes affichent les données du serveur. La modification d'une facture, la vérification d'un paiement Orange Money et le reçu ne sont pas encore proposés à l'écran. Le bouton **Exporter la liste CSV** télécharge la liste des factures. Le raccourci **Gérer les sauvegardes** de l'accueil ne fonctionne pas encore. Cette section sera mise à jour à chaque amélioration de l'interface.
