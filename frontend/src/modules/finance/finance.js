@@ -6,17 +6,8 @@ import { apiRequest } from '../../services/api.js';
 // État d'affichage local : il est remplacé dès que l'API renvoie les données.
 // Aucune création ou modification ne doit être considérée comme enregistrée
 // tant qu'elle n'a pas été acceptée par le backend.
-let invoices = [
-  { reference: 'FAC-2026-042', patient: 'Amadou Bah', date: '18 juin 2026', amount: '125 000 GNF', status: 'Payée' },
-  { reference: 'FAC-2026-041', patient: 'Fatoumata Diallo', date: '18 juin 2026', amount: '85 000 GNF', status: 'En attente' },
-  { reference: 'FAC-2026-040', patient: 'Mamadou Sylla', date: '17 juin 2026', amount: '150 000 GNF', status: 'Payée' },
-];
-
-let payments = [
-  { reference: 'PAY-1024', patient: 'Amadou Bah', method: 'Espèces', date: '18 juin 2026', amount: '125 000 GNF' },
-  { reference: 'PAY-1023', patient: 'Mamadou Sylla', method: 'Mobile Money', date: '17 juin 2026', amount: '150 000 GNF' },
-  { reference: 'PAY-1022', patient: 'Aïssatou Camara', method: 'Carte bancaire', date: '17 juin 2026', amount: '95 000 GNF' },
-];
+let invoices = [];
+let payments = [];
 
 function formatAmount(value) {
   return `${Number(value || 0).toLocaleString('fr-FR')} GNF`;
@@ -60,13 +51,6 @@ function mapPayment(item) {
   };
 }
 
-const financeIndicators = [
-  ['Chiffre d’affaires du mois', '2 450 000 GNF', '+ 8,4 % ce mois'],
-  ['Factures en attente', '6', 'À traiter cette semaine'],
-  ['Paiements enregistrés', '42', '+ 12 depuis lundi'],
-  ['Taux de recouvrement', '87 %', 'Objectif : 90 %'],
-];
-
 // Échappe les valeurs avant leur insertion dans le HTML.
 function escapeHtml(value) {
   return String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#039;');
@@ -90,7 +74,11 @@ function renderInvoiceRows(records, role = 'Personnel financier') {
 // Construit les lignes visibles du tableau des paiements.
 function renderPaymentRows(records, role = 'Personnel financier') {
   const action = hasPermission(role, 'finance.payment.cancel') ? '<td><button class="table-action table-action-danger" type="button">Annuler</button></td>' : '';
-  return records.map((payment) => `<tr><td data-label="Référence"><strong>${escapeHtml(payment.reference)}</strong></td><td data-label="Facture / client">${escapeHtml(payment.patient)}</td><td data-label="Moyen">${escapeHtml(payment.method)}</td><td data-label="Date">${escapeHtml(payment.date)}</td><td data-label="Montant"><strong>${escapeHtml(payment.amount)}</strong></td>${action ? action.replace('<td>', '<td data-label="Actions">') : ''}</tr>`).join('');
+  return records.map((payment) => {
+    const status = String(payment.status || 'En attente');
+    const statusClass = status.toLowerCase() === 'vérifié' ? 'status-green' : status.toLowerCase() === 'refusé' ? 'status-muted' : 'status-blue';
+    return `<tr><td data-label="Référence"><strong>${escapeHtml(payment.reference)}</strong></td><td data-label="Facture / client">${escapeHtml(payment.patient)}</td><td data-label="Moyen">${escapeHtml(payment.method)}</td><td data-label="Date">${escapeHtml(payment.date)}</td><td data-label="Montant"><strong>${escapeHtml(payment.amount)}</strong></td><td data-label="Statut"><span class="status ${statusClass}">${escapeHtml(status)}</span></td>${action ? action.replace('<td>', '<td data-label="Actions">') : ''}</tr>`;
+  }).join('');
 }
 
 function renderFinanceDialog(type) {
@@ -116,7 +104,7 @@ function renderInvoicesPage(user) {
 function renderPaymentsPage(user) {
   const createButton = hasPermission(user.role, 'finance.payment.create') ? '<button class="button button-primary button-fit" data-open-finance-form="payment" type="button">+ Enregistrer un paiement</button>' : '';
   const cancelHeader = hasPermission(user.role, 'finance.payment.cancel') ? '<th>Action</th>' : '';
-  return renderShell(user, 'paiements', 'Paiements', `<section class="page-intro"><div><p class="eyebrow">Caisse de la clinique</p><h2>Suivi des encaissements</h2><p>Chaque paiement est rattaché à une facture et à son client.</p></div>${createButton}</section><section class="panel table-panel" aria-labelledby="payments-title"><div class="panel-heading"><div><p class="eyebrow">Historique</p><h2 id="payments-title">Derniers paiements <span class="count-badge" data-count="payments">${payments.length}</span></h2></div><input class="table-search" data-search="payments" type="search" placeholder="Facture, client ou mode" aria-label="Rechercher un paiement" /></div><div class="table-scroll"><table class="data-table finance-table"><thead><tr><th>Référence</th><th>Facture / client</th><th>Moyen</th><th>Date</th><th>Montant</th>${cancelHeader}</tr></thead><tbody data-table-body="payments">${renderPaymentRows(payments, user.role)}</tbody></table></div></section>${renderFinanceDialog('payment')}`);
+  return renderShell(user, 'paiements', 'Paiements', `<section class="page-intro"><div><p class="eyebrow">Caisse de la clinique</p><h2>Suivi des encaissements</h2><p>Chaque paiement est rattaché à une facture et à son client.</p></div>${createButton}</section><section class="panel table-panel" aria-labelledby="payments-title"><div class="panel-heading"><div><p class="eyebrow">Historique</p><h2 id="payments-title">Derniers paiements <span class="count-badge" data-count="payments">${payments.length}</span></h2></div><input class="table-search" data-search="payments" type="search" placeholder="Facture, client ou mode" aria-label="Rechercher un paiement" /></div><div class="table-scroll"><table class="data-table finance-table"><thead><tr><th>Référence</th><th>Facture / client</th><th>Moyen</th><th>Date</th><th>Montant</th><th>Statut</th>${cancelHeader}</tr></thead><tbody data-table-body="payments">${renderPaymentRows(payments, user.role)}</tbody></table></div></section>${renderFinanceDialog('payment')}`);
 }
 
 // Présente l'espace de sauvegarde avant sa connexion au stockage réel.
@@ -127,8 +115,37 @@ function renderBackupsPage(user) {
 
 // Affiche un tableau de bord réservé au suivi financier de la clinique.
 export function renderFinanceDashboard(user) {
-  const rows = invoices.map((invoice) => `<div class="finance-row"><div><strong>${escapeHtml(invoice.reference)}</strong><span>${escapeHtml(invoice.patient)} · ${escapeHtml(invoice.date)}</span></div><div class="finance-row-end"><strong>${escapeHtml(invoice.amount)}</strong><span class="status ${invoice.status === 'Payée' ? 'status-green' : 'status-blue'}">${escapeHtml(invoice.status)}</span></div></div>`).join('');
-  return renderShell(user, 'dashboard', 'Tableau de bord financier', `<section class="welcome-card finance-welcome"><div><p class="eyebrow">Pilotage financier</p><h2>Bonjour, ${escapeHtml(user.name)}</h2><p>Suivez les recettes, les factures et les paiements de la clinique.</p></div><span class="welcome-icon">₣</span></section><section class="indicator-grid" aria-label="Indicateurs financiers">${financeIndicators.map(([label, value, detail]) => `<article class="indicator-card"><p>${label}</p><strong>${value}</strong><span>${detail}</span></article>`).join('')}</section><section class="dashboard-grid finance-dashboard-grid"><article class="panel"><div class="panel-heading"><h2>Dernières factures</h2><a href="#facturation">Voir toutes les factures</a></div>${rows}</article><article class="panel"><div class="panel-heading"><h2>Actions rapides</h2></div><div class="quick-actions"><a class="quick-action" href="#facturation"><span>＋</span><div><strong>Créer une facture</strong><small>Enregistrer une nouvelle prestation</small></div></a><a class="quick-action" href="#paiements"><span>₣</span><div><strong>Enregistrer un paiement</strong><small>Ajouter un encaissement</small></div></a><a class="quick-action" href="#sauvegardes"><span>↻</span><div><strong>Gérer les sauvegardes</strong><small>Protéger les données financières</small></div></a></div></article></section>`);
+  const createInvoice = hasPermission(user.role, 'finance.invoice.create') ? '<a class="quick-action" href="#facturation"><span>＋</span><div><strong>Créer une facture</strong><small>Enregistrer une nouvelle prestation</small></div></a>' : '';
+  const recordPayment = hasPermission(user.role, 'finance.payment.create') ? '<a class="quick-action" href="#paiements"><span>₣</span><div><strong>Enregistrer un paiement</strong><small>Ajouter un encaissement</small></div></a>' : '';
+  return renderShell(user, 'dashboard', 'Tableau de bord financier', `<section class="welcome-card finance-welcome"><div><p class="eyebrow">Pilotage financier</p><h2>Bonjour, ${escapeHtml(user.name)}</h2><p>Suivez les recettes, les factures et les paiements de la clinique.</p></div><span class="welcome-icon">₣</span></section><section class="indicator-grid" aria-label="Indicateurs financiers" data-finance-dashboard-indicators><article class="indicator-card"><p>Montant facturé</p><strong>—</strong><span>Chargement depuis le serveur…</span></article><article class="indicator-card"><p>Solde à régler</p><strong>—</strong><span>Chargement depuis le serveur…</span></article><article class="indicator-card"><p>Paiements vérifiés</p><strong>—</strong><span>Chargement depuis le serveur…</span></article><article class="indicator-card"><p>Taux encaissé</p><strong>—</strong><span>Calculé sur les factures chargées</span></article></section><section class="dashboard-grid finance-dashboard-grid"><article class="panel"><div class="panel-heading"><h2>Dernières factures</h2><a href="#facturation">Voir toutes les factures</a></div><div data-finance-dashboard-invoices class="empty-state">Chargement des factures…</div></article><article class="panel"><div class="panel-heading"><h2>Actions rapides</h2></div><div class="quick-actions">${createInvoice}${recordPayment}</div></article></section>`);
+}
+
+export async function syncFinanceDashboardFromApi() {
+  const indicators = document.querySelector('[data-finance-dashboard-indicators]');
+  const latestInvoices = document.querySelector('[data-finance-dashboard-invoices]');
+  if (!indicators || !latestInvoices) return false;
+  try {
+    const [invoiceResult, paymentResult] = await Promise.all([
+      apiRequest('/facturation?limite=100'),
+      apiRequest('/paiements?limite=100'),
+    ]);
+    const loadedInvoices = (invoiceResult.factures || []).map(mapInvoice);
+    invoices = loadedInvoices;
+    const total = loadedInvoices.reduce((sum, invoice) => sum + invoice.amountValue, 0);
+    const balance = loadedInvoices.reduce((sum, invoice) => sum + invoice.balanceValue, 0);
+    const engaged = loadedInvoices.reduce((sum, invoice) => sum + invoice.engagedValue, 0);
+    const verifiedPayments = (paymentResult.paiements || []).filter((payment) => String(payment.statut || '').toLowerCase() === 'vérifié');
+    const received = verifiedPayments.reduce((sum, payment) => sum + Number(payment.montant || 0), 0);
+    const rate = total > 0 ? Math.min(100, Math.round((engaged / total) * 100)) : 0;
+    indicators.innerHTML = `<article class="indicator-card"><p>Montant facturé</p><strong>${escapeHtml(formatAmount(total))}</strong><span>${loadedInvoices.length} facture${loadedInvoices.length === 1 ? '' : 's'} chargée${loadedInvoices.length === 1 ? '' : 's'}</span></article><article class="indicator-card"><p>Solde à régler</p><strong>${escapeHtml(formatAmount(balance))}</strong><span>Solde cumulé restant</span></article><article class="indicator-card"><p>Paiements vérifiés</p><strong>${escapeHtml(formatAmount(received))}</strong><span>${verifiedPayments.length} paiement${verifiedPayments.length === 1 ? '' : 's'} vérifié${verifiedPayments.length === 1 ? '' : 's'}</span></article><article class="indicator-card"><p>Taux encaissé</p><strong>${rate} %</strong><span>Montants enregistrés sur factures</span></article>`;
+    latestInvoices.innerHTML = loadedInvoices.slice(0, 5).map((invoice) => `<div class="finance-row"><div><strong>${escapeHtml(invoice.reference)}</strong><span>${escapeHtml(invoice.patient)} · ${escapeHtml(invoice.date)}</span></div><div class="finance-row-end"><strong>${escapeHtml(invoice.amount)}</strong><span class="status ${invoice.status === 'Payée' ? 'status-green' : invoice.status === 'Partielle' ? 'status-blue' : 'status-muted'}">${escapeHtml(invoice.status)}</span></div></div>`).join('') || '<p class="empty-state">Aucune facture enregistrée.</p>';
+    return true;
+  } catch (error) {
+    console.warn('Chargement du tableau de bord financier impossible.', error);
+    indicators.innerHTML = '<p class="form-error" role="alert">Les indicateurs n’ont pas pu être chargés depuis le serveur.</p>';
+    latestInvoices.textContent = 'Les factures n’ont pas pu être chargées depuis le serveur.';
+    return false;
+  }
 }
 
 // Relie la recherche, les formulaires et l'export aux écrans financiers.

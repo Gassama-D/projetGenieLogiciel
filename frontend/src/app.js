@@ -2,7 +2,7 @@ import { renderLogin, bindLogin } from './modules/auth/auth.js?v=8';
 import { renderPage, syncDashboardFromApi } from './modules/dashboard/dashboard.js';
 import { syncUsersFromApi } from './modules/utilisateurs/users.js';
 import { syncJournalFromApi } from './modules/journal/journal.js';
-import { bindFinanceInteractions, syncFinanceFromApi } from './modules/finance/finance.js';
+import { bindFinanceInteractions, syncFinanceFromApi, syncFinanceDashboardFromApi } from './modules/finance/finance.js';
 import { syncInventoryFromApi } from './modules/stocks/stock-data.js';
 import { syncMaterielFromApi } from './modules/materiel/materiel-data.js';
 import { defaultPageForRole } from './utils/navigation.js';
@@ -77,7 +77,8 @@ function render() {
     bindFinanceInteractions();
     syncFinanceFromApi(page);
   }
-  if (page === 'dashboard' && !['Finance', 'Personnel financier'].includes(user.role)) syncDashboardFromApi(user.role);
+  if (page === 'dashboard' && ['Finance', 'Personnel financier'].includes(user.role)) syncFinanceDashboardFromApi();
+  else if (page === 'dashboard') syncDashboardFromApi(user.role);
   if (page === 'utilisateurs') syncUsersFromApi();
   if (page === 'journal') syncJournalFromApi();
 
