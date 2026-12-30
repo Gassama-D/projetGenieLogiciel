@@ -93,10 +93,23 @@ export function renderLogin() {
               </div>
               <button class="auth-panel-close" type="button" data-auth-view="home" aria-label="Retour à l'accueil"><span aria-hidden="true">←</span><span>Accueil</span></button>
             </div>
-            <p class="muted">Cette page envoie une demande d’accès. Choisissez votre rôle réel : un administrateur vérifiera la demande et activera le compte avant toute connexion.</p>
+            <p class="muted">Cette page est réservée aux patients. Les demandes restent en attente jusqu’à leur validation par la clinique.</p>
             <form id="register-form" novalidate>
+              <input type="hidden" name="role" value="Patient" />
               <label for="register-name">Nom complet</label>
               <input id="register-name" name="name" autocomplete="name" minlength="2" maxlength="150" required />
+              <label for="register-patient-lastname">Nom</label>
+              <input id="register-patient-lastname" name="patient_nom" autocomplete="family-name" maxlength="80" required />
+              <label for="register-patient-firstname">Prénom</label>
+              <input id="register-patient-firstname" name="patient_prenom" autocomplete="given-name" maxlength="80" required />
+              <label for="register-birthdate">Date de naissance</label>
+              <input id="register-birthdate" name="patient_date_naissance" type="date" />
+              <label for="register-sex">Sexe</label>
+              <select id="register-sex" name="patient_sexe"><option value="">Non précisé</option><option value="F">Femme</option><option value="M">Homme</option><option value="Autre">Autre</option></select>
+              <label for="register-phone">Téléphone</label>
+              <input id="register-phone" name="patient_telephone" type="tel" autocomplete="tel" maxlength="30" />
+              <label for="register-address">Adresse</label>
+              <input id="register-address" name="patient_adresse" autocomplete="street-address" maxlength="255" />
               <label for="register-login">Identifiant souhaité</label>
               <input id="register-login" name="login" autocomplete="username" minlength="3" maxlength="100" pattern="[A-Za-z0-9._-]+" autocapitalize="none" spellcheck="false" aria-describedby="register-login-help" required />
               <small id="register-login-help" class="field-help">3 à 100 caractères : lettres, chiffres, point, tiret ou tiret bas. Pas d’espace.</small>
@@ -105,16 +118,7 @@ export function renderLogin() {
                 <input id="register-password" name="password" type="password" autocomplete="new-password" minlength="8" required />
                 <button class="password-toggle" type="button" data-password-toggle="register-password" aria-pressed="false">Afficher</button>
               </div>
-              <label for="register-role">Profil souhaité</label>
-              <select id="register-role" name="role" required>
-                <option value="">Choisir un profil</option>
-                <option>Médecin</option>
-                <option>Patient</option>
-                <option>Personnel d’accueil</option>
-                <option>Personnel financier</option>
-                <option>Responsable de pharmacie</option>
-              </select>
-              <div class="role-explanation" id="role-explanation">Choisissez le profil qui correspond à votre responsabilité dans la clinique.</div>
+              <div class="role-explanation">Profil : Patient. Les comptes du personnel sont créés par un administrateur.</div>
               <p id="register-message" class="form-message" role="status" aria-live="polite"></p>
               <button class="button button-primary" type="submit">Envoyer la demande <span aria-hidden="true">→</span></button>
             </form>
@@ -192,7 +196,11 @@ export function bindLogin(render) {
     submit.dataset.originalText = submit.textContent;
     submit.textContent = 'Envoi de la demande…';
     try {
-      const donnees = Object.fromEntries(new FormData(form).entries());
+      const values = Object.fromEntries(new FormData(form).entries());
+      const donnees = { name: values.name, login: values.login, password: values.password, role: 'Patient', patient: {
+        nom: values.patient_nom, prenom: values.patient_prenom, date_naissance: values.patient_date_naissance,
+        sexe: values.patient_sexe, telephone: values.patient_telephone, adresse: values.patient_adresse,
+      } };
       const resultat = await apiRequest('/auth/register', {
         method: 'POST',
         body: JSON.stringify(donnees),
@@ -208,19 +216,6 @@ export function bindLogin(render) {
       submit.textContent = submit.dataset.originalText || 'Envoyer la demande';
       delete submit.dataset.originalText;
     }
-  });
-
-  // Explique le périmètre de chaque rôle au moment de la demande d'accès.
-  const descriptions = {
-    Médecin: 'Consulte les dossiers médicaux et assure le suivi des consultations.',
-    Patient: 'Demande et suit ses rendez-vous auprès de la clinique.',
-    'Personnel d’accueil': 'Gère les patients, les rendez-vous et l’accueil quotidien.',
-    'Personnel financier': 'Suit la facturation, les paiements et les indicateurs financiers.',
-    'Responsable de pharmacie': 'Suit la pharmacie, les produits, les lots et les alertes de stock.',
-  };
-  document.querySelector('#register-role')?.addEventListener('change', (event) => {
-    const explanation = document.querySelector('#role-explanation');
-    explanation.textContent = descriptions[event.target.value] || 'Choisissez le profil qui correspond à votre responsabilité dans la clinique.';
   });
 
   // Cette vérification évite une erreur si le formulaire n'est pas présent à l'écran.

@@ -7,13 +7,11 @@ import { normaliserRole, rolePermissions } from '../middlewares/permissions.js';
 const scrypt = promisify(crypto.scrypt);
 const TOKEN_TTL_SECONDS = 60 * 60 * 8;
 
-// Les rôles sensibles sont attribués uniquement par un administrateur.
-const ROLES_INSCRIPTION = new Set([
-  'Médecin',
-  'Personnel d’accueil',
-  'Responsable de pharmacie',
-  'Personnel financier',
-  'Patient',
+// Le formulaire public ne crée que des demandes Patient.
+const ROLES_INSCRIPTION = new Set(['Patient']);
+const ROLES_ADMIN = new Set([
+  'Administrateur', 'Directeur général', 'Médecin', 'Personnel d’accueil',
+  'Responsable de pharmacie', 'Personnel financier', 'Patient',
 ]);
 
 // Le schéma SQL utilise une apostrophe droite pour ce rôle historique.
@@ -121,12 +119,23 @@ function exposerUtilisateur(ligne) {
   };
 }
 
-export async function inscrire({ name, login, password, role }) {
+async function creerCompte({ name, login, password, role, patient }, rolesAutorises) {
   const nomComplet = String(name || '').trim();
   const roleNormalise = normaliserRole(role);
   if (nomComplet.length < 2 || nomComplet.length > 150) throw erreur(422, 'Le nom complet est obligatoire.');
   verifierIdentifiants(login, password);
-  if (!ROLES_INSCRIPTION.has(roleNormalise)) throw erreur(422, 'Ce profil doit être attribué par un administrateur.');
+  if (!rolesAutorises.has(roleNormalise)) throw erreur(422, 'Ce profil doit être attribué par un administrateur.');
+
+  const profilPatient = patient || {};
+  const patientNom = String(profilPatient.nom || '').trim();
+  const patientPrenom = String(profilPatient.prenom || '').trim();
+  if (roleNormalise === 'Patient' && (!patientNom || !patientPrenom)) {
+    throw erreur(422, 'Le nom et le prénom du patient sont obligatoires.');
+  }
+  const dateNaissance = profilPatient.date_naissance ? String(profilPatient.date_naissance) : null;
+  if (dateNaissance && !/^\d{4}-\d{2}-\d{2}$/.test(dateNaissance)) throw erreur(422, 'La date de naissance est invalide.');
+  const sexe = profilPatient.sexe ? String(profilPatient.sexe) : null;
+  if (sexe && !['F', 'M', 'Autre'].includes(sexe)) throw erreur(422, 'Le sexe indiqué est invalide.');
 
   const connexion = await db.getConnection();
   try {
@@ -150,6 +159,17 @@ export async function inscrire({ name, login, password, role }) {
       );
     }
 
+    if (roleNormalise === 'Patient') {
+      const [patientResultat] = await connexion.query(
+        `INSERT INTO patients (identifiant, nom, prenom, date_naissance, sexe, telephone, adresse, utilisateur_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [`TMP-${resultat.insertId}`, patientNom, patientPrenom, dateNaissance, sexe, profilPatient.telephone || null, profilPatient.adresse || null, resultat.insertId],
+      );
+      const patientId = patientResultat.insertId;
+      await connexion.query('UPDATE patients SET identifiant = ? WHERE id = ?', [`PAT-${String(patientId).padStart(4, '0')}`, patientId]);
+      await connexion.query('INSERT INTO dossiers_medicaux (patient_id, date_creation) VALUES (?, CURDATE())', [patientId]);
+    }
+
     await connexion.commit();
     return { id: resultat.insertId, login: login.toLowerCase(), role: roleNormalise, status: 'pending' };
   } catch (error) {
@@ -159,6 +179,14 @@ export async function inscrire({ name, login, password, role }) {
   } finally {
     connexion.release();
   }
+}
+
+export function inscrire(donnees) {
+  return creerCompte(donnees, ROLES_INSCRIPTION);
+}
+
+export function creerUtilisateurParAdministrateur(donnees) {
+  return creerCompte(donnees, ROLES_ADMIN);
 }
 
 export async function connecter(login, password) {

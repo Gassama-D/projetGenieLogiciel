@@ -8,8 +8,13 @@ import { apiRequest } from '../src/services/api.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-test('registration includes the Patient role', () => {
-  assert.match(renderLogin(), /<option>Patient<\/option>/);
+test('public registration is limited to Patient and collects a linked patient profile', () => {
+  const html = renderLogin();
+  assert.match(html, /name="role" value="Patient"/);
+  assert.match(html, /name="patient_nom"/);
+  assert.match(html, /name="patient_prenom"/);
+  assert.match(html, /name="patient_sexe"/);
+  assert.doesNotMatch(html, /<option>Médecin<\/option>|<option>Personnel d’accueil<\/option>/);
 });
 
 test('landing carousel references three bundled clinician photos', async () => {

@@ -22,6 +22,16 @@ authRouter.post('/register', async (request, response) => {
   }
 });
 
+// La création de comptes avec un rôle de personnel est réservée à l'administrateur.
+authRouter.post('/users', requirePermission('personnel.create'), async (request, response) => {
+  try {
+    const resultat = await auth.creerUtilisateurParAdministrateur(request.body || {});
+    return response.status(201).json({ message: 'Compte créé en attente d’activation.', ...resultat });
+  } catch (error) {
+    return repondreErreur(response, error);
+  }
+});
+
 // Vérifie les identifiants et retourne la session signée de l'utilisateur actif.
 authRouter.post('/login', limiterConnexions(), async (request, response) => {
   try {
