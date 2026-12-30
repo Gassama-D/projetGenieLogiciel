@@ -67,9 +67,9 @@ export function renderLogin() {
               </div>
               <button class="auth-panel-close" type="button" data-auth-view="home" aria-label="Retour à l'accueil"><span aria-hidden="true">←</span><span>Accueil</span></button>
             </div>
-            <p class="muted">Votre compte existe déjà ? Entrez vos identifiants pour retrouver l'espace associé à votre rôle.</p>
+            <p class="muted">Entrez votre nom complet ou votre identifiant, puis votre mot de passe. Votre espace s’ouvrira selon le rôle associé à votre compte.</p>
             <form id="login-form" novalidate>
-              <label for="login">Identifiant</label>
+              <label for="login">Nom complet ou identifiant</label>
               <input id="login" name="login" autocomplete="username" required aria-describedby="login-error" />
               <label for="password">Mot de passe</label>
               <div class="password-field">

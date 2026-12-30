@@ -191,6 +191,8 @@ export function creerUtilisateurParAdministrateur(donnees) {
 
 export async function connecter(login, password) {
   if (!login || !password) throw erreur(422, 'Identifiant et mot de passe sont obligatoires.');
+  const valeurConnexion = String(login).trim();
+  const valeurNormalisee = valeurConnexion.toLowerCase();
   const [lignes] = await db.query(
     `SELECT u.id, u.nom_complet, u.login, u.mot_de_passe_hash, u.actif,
             r.nom AS role, p.id AS medecin_id, pa.id AS patient_id
@@ -199,11 +201,16 @@ export async function connecter(login, password) {
        JOIN roles r ON r.id = ur.role_id
        LEFT JOIN personnel p ON p.utilisateur_id = u.id AND p.fonction = 'Médecin'
        LEFT JOIN patients pa ON pa.utilisateur_id = u.id
-      WHERE u.login = ?
-      LIMIT 1`,
-    [String(login).trim().toLowerCase()],
+      WHERE LOWER(u.login) = ? OR LOWER(TRIM(u.nom_complet)) = ?
+      ORDER BY CASE WHEN LOWER(u.login) = ? THEN 0 ELSE 1 END, u.id
+      LIMIT 2`,
+    [valeurNormalisee, valeurNormalisee, valeurNormalisee],
   );
-  const ligne = lignes[0];
+  const comptesUniques = [...new Map(lignes.map((ligne) => [ligne.id, ligne])).values()];
+  const ligne = comptesUniques[0];
+  if (comptesUniques.length > 1 && String(ligne.login).toLowerCase() !== valeurNormalisee) {
+    throw erreur(422, 'Plusieurs comptes portent ce nom. Utilisez l’identifiant du compte.');
+  }
   if (!ligne || !(await verifyPassword(password, ligne.mot_de_passe_hash))) throw erreur(401, 'Identifiant ou mot de passe incorrect.');
   if (!ligne.actif) throw erreur(403, 'Votre compte attend encore la validation de l’administrateur.');
   const user = exposerUtilisateur(ligne);
