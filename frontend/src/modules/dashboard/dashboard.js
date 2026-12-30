@@ -11,6 +11,7 @@ import { renderConsultationsPage } from '../consultations/consultations.js';
 import { renderOrdonnancesPage } from '../ordonnances/ordonnances.js';
 import { canAccessPage, defaultPageForRole, renderNavigation } from '../../utils/navigation.js';
 import { apiRequest } from '../../services/api.js';
+import { welcomeGreeting } from '../../utils/greeting.js';
 
 const indicatorsForRole = (role) => {
   if (role === 'Administrateur') return [
@@ -63,6 +64,7 @@ export function renderDashboard(user, page = 'dashboard') {
 
   const displayName = escapeHtml(user.name);
   const displayRole = escapeHtml(user.role);
+  const greeting = escapeHtml(welcomeGreeting(user));
   const avatarLetter = displayName.charAt(0).toUpperCase();
   const indicators = indicatorsForRole(user.role);
   const dashboardActions = quickActionsForRole(user.role);
@@ -85,7 +87,7 @@ export function renderDashboard(user, page = 'dashboard') {
         <section class="welcome-card">
           <div>
             <p class="eyebrow">Aujourd'hui</p>
-            <h2>Bienvenue, ${displayName}</h2>
+            <h2>${greeting}</h2>
             <p>Suivez les activités importantes de la clinique depuis cet espace.</p>
           </div>
           <span class="welcome-icon">✚</span>
