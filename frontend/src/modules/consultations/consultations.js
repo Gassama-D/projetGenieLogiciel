@@ -75,7 +75,11 @@ async function sauver(zone) {
       creerConsultation(o);
       journaliser(ctx, 'Création : Consultations');
     }
-  } catch (e) { return message(PAGE, e.message); }
+  } catch (e) {
+    const b = zone.querySelector('[data-act="enregistrer"]'); // le bouton redevient utilisable pour corriger et réessayer
+    if (b) { b.disabled = false; b.textContent = 'Enregistrer'; }
+    return message(PAGE, e.message);
+  }
   fermer(); maj();
 }
 

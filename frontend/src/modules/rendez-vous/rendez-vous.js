@@ -103,7 +103,11 @@ async function sauver(zone, id) {
       if (ancien) modifierRdv(id, o); else creerRdv(o, ctx, etat.pre.rep);
       journaliser(ctx, (ancien ? 'Modification : ' : 'Création : ') + 'Rendez-vous');
     }
-  } catch (e) { return message(PAGE, e.message); }
+    } catch (e) {
+    const b = zone.querySelector('[data-act="enregistrer"]'); // le bouton redevient utilisable pour corriger et réessayer
+    if (b) { b.disabled = false; b.textContent = 'Enregistrer'; }
+    return message(PAGE, e.message);
+  }
   etat.pre = {};
   fermer(); maj();
 }
@@ -164,6 +168,9 @@ enregistrer(PAGE, (act, el, zone) => {
 async function executer(surServeur, enLocal) {
   try {
     if (apiActive()) { await surServeur(); await synchroniser(['rdv']); } else enLocal();
-  } catch (e) { return message(PAGE, e.message); }
+    } catch (e) {
+    document.querySelectorAll('.ov [data-act="confirmer-annulation"]').forEach((x) => { x.disabled = false; x.textContent = 'Confirmer'; }); // on peut réessayer
+    return message(PAGE, e.message);
+  }
   fermer(); maj();
 }
