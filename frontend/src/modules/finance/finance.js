@@ -67,7 +67,9 @@ function renderShell(user, page, title, content) {
 // Construit les lignes visibles du tableau des factures.
 function renderInvoiceRows(records, role = 'Personnel financier') {
   return records.map((invoice) => {
-    const actions = `<button class="table-action action-edit" data-invoice-print="${Number(invoice.id)}" type="button">Télécharger / imprimer</button>${hasPermission(role, 'finance.invoice.update') ? `<button class="table-action action-view" data-invoice-detail="${Number(invoice.id)}" type="button">Détails</button>` : ''}`;
+    // Le détail dédié n'existe pas encore : ne pas afficher un second bouton
+    // « Détails » qui déclencherait en réalité la même impression.
+    const actions = `<button class="table-action action-edit" data-invoice-print="${Number(invoice.id)}" type="button">Télécharger / imprimer</button>`;
     return `<tr><td data-label="Référence"><strong>${escapeHtml(invoice.reference)}</strong></td><td data-label="Client"><span class="finance-client">${escapeHtml(invoice.patient)}</span>${invoice.patientIdentifiant ? `<small class="finance-client-id">${escapeHtml(invoice.patientIdentifiant)}</small>` : ''}</td><td data-label="Date">${escapeHtml(invoice.date)}</td><td data-label="Montant"><strong>${escapeHtml(invoice.amount)}</strong></td><td data-label="Statut"><span class="status ${invoice.status === 'Payée' ? 'status-green' : invoice.status === 'Partielle' ? 'status-blue' : 'status-muted'}">${escapeHtml(invoice.status)}</span></td><td data-label="Actions" class="table-actions">${actions}</td></tr>`;
   }).join('');
 }
