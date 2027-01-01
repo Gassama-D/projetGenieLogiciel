@@ -56,6 +56,12 @@ app.use(cors({ origin(origin, callback) {
   if (originAutorisee(origin)) return callback(null, true);
   return callback(new Error('Origine CORS non autorisée.'));
 } }));
+app.use((error, _request, response, next) => {
+  if (error?.message === 'Origine CORS non autorisée.') {
+    return response.status(403).json({ message: 'Origine non autorisée.' });
+  }
+  return next(error);
+});
 app.use(express.json());
 app.use('/api', attachDevelopmentIdentity);
 app.use('/api', router);

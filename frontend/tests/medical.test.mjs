@@ -240,7 +240,10 @@ test('délivrance : sortie de stock, motif ORD-n, stock diminué', () => {
   assert.ok(S.D.mvt.some((m) => m.type === 'Sortie' && m.motif === 'Vente – ORD-' + o.id));
 });
 test('délivrance : le lot qui périme le premier est utilisé d’abord', () => {
-  S.D.lot.push({ id: 90, prod: 2, per: '2026-12-31', qte: 4 }, { id: 91, prod: 2, per: '2028-01-01', qte: 100 });
+  const demain = new Date(`${S.aujourdhui()}T00:00:00`);
+  demain.setDate(demain.getDate() + 1);
+  const dateProche = `${demain.getFullYear()}-${String(demain.getMonth() + 1).padStart(2, '0')}-${String(demain.getDate()).padStart(2, '0')}`;
+  S.D.lot.push({ id: 90, prod: 2, per: dateProche, qte: 4 }, { id: 91, prod: 2, per: '2999-01-01', qte: 100 });
   S.creerOrdonnance({ cons: 2, prod: 2, duree: '1 jour', qte: 3 });
   const o = S.D.ordo.at(-1);
   const lot90 = S.D.lot.find((l) => l.id === 90).qte;
