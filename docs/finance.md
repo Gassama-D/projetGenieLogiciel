@@ -15,22 +15,23 @@ Le frontend finance comprend les écrans de facturation, paiements et sauvegarde
 
 ## Connexion de l'interface à l'API
 
-État au 28 décembre 2026, d'après `frontend/src/modules/finance/finance.js` sur `main` (commit 5355276).
+État vérifié sur `main` après les corrections du module finance.
 
 Déjà branché sur l'API :
 
-- la liste des factures et celle des paiements (`GET /facturation?limite=100` et `GET /paiements?limite=100`) ;
-- le formulaire de facture : un patient, un libellé et un montant, ce qui crée une facture d'une seule ligne (`POST /facturation`) ;
-- le formulaire de paiement : une facture, un montant, un mode et une référence (`POST /paiements`) ;
-- après chaque enregistrement, la liste est rechargée. Si le serveur ne répond pas, un message le signale.
+- la liste des factures et des paiements (`GET /facturation` et `GET /paiements`) ;
+- la création d'une facture pour un client, avec plusieurs produits et prestations (`POST /facturation`) ;
+- la modification des lignes d'une facture sans paiement en cours (`PUT /facturation/:id`) ;
+- l'enregistrement d'un paiement en espèces ou Orange Money (`POST /paiements`) ;
+- la vérification et le refus des paiements en attente (`POST /paiements/:id/verifier` et `/refuser`) ;
+- l'impression du document facture et du reçu d'un paiement vérifié ;
+- le rechargement des listes après une opération et l'affichage des erreurs serveur.
 
 Pas encore relié :
 
-- les boutons « Voir » et « Modifier » d'une facture : le code les affiche sans action associée ;
-- la vérification et le refus d'un paiement depuis l'écran, alors que les routes `/paiements/:id/verifier` et `/paiements/:id/refuser` existent ;
-- le reçu d'un paiement (`GET /paiements/:id/recu`) ;
-- la création d'une facture à partir d'une ordonnance ou avec plusieurs lignes (possible dans l'API, absente du formulaire) ;
-- l'export CSV produit un fichier à partir de la liste déjà chargée, sans appel à l'API ; il n'a pas réagi lors du test du 26 décembre et doit être retesté.
+- la création d'une facture directement depuis une ordonnance ;
+- le reçu doit être retesté avec un vrai paiement vérifié sur la base distante ;
+- l'export CSV s'appuie sur les factures chargées par l'API et reste à vérifier sur la recette distante.
 
 Les scripts de sauvegarde attendent également la confirmation du moteur de base de données, du stockage sécurisé et des variables d'environnement de déploiement.
 
