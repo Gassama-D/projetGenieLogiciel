@@ -9,6 +9,11 @@ import { env } from './config/env.js';
 
 export const app = express();
 
+// Render termine TLS devant Express et transmet l’adresse cliente via un proxy.
+// En production, faire confiance à un seul proxy permet au limiteur login
+// d’utiliser l’IP cliente au lieu de partager un compteur pour tout le proxy.
+if (env.nodeEnv === 'production') app.set('trust proxy', 1);
+
 // Le déploiement Railway sert également l'interface statique. Cela fournit
 // un lien unique de recette/livraison lorsque Netlify est indisponible.
 const backendDirectory = dirname(fileURLToPath(import.meta.url));
