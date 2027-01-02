@@ -1,6 +1,6 @@
 // consultations.js — page « Consultations » (cahier 7.4)
 import { contexte, peutVoir, peutEcrire } from '../medical-commun/acces.js';
-import { coque, E, barre, tableau, filtrer, kv, enveloppe, accesRefuse, ouvrir, fermer, message, champs, lireChamps, enregistrer, rafraichir } from '../medical-commun/ui.js';
+import { coque, E, hFr, barre, tableau, filtrer, kv, enveloppe, accesRefuse, ouvrir, fermer, message, champs, lireChamps, enregistrer, rafraichir } from '../medical-commun/ui.js';
 import { apiActive, ecrire, synchroniser } from '../../services/api-medical.js';
 import { dt, trouver, nomPatient, nomMedecin, consultVisibles, rdvAConsulter, verifierConsultation, creerConsultation, journaliser } from '../../services/donnees-demo.js';
 
@@ -38,7 +38,7 @@ export function renderConsultationsPage(user) {
 
 // Une consultation se crée à partir d'un rendez-vous CONFIRMÉ
 const champsConsultation = (ctx) => {
-  const a = rdvAConsulter(ctx).map((r) => [r.id, `${dt(r.date)} ${r.heure} – ${nomPatient(r.pat)}`]);
+  const a = rdvAConsulter(ctx).map((r) => [r.id, `${dt(r.date)} ${hFr(r.heure)} – ${nomPatient(r.pat)}`]);
   return [
     { n: 'rdv', l: 'Rendez-vous confirmé à consulter', t: 'select', num: true, o: a.length ? a : [[0, 'Aucun rendez-vous confirmé']] },
     { n: 'motif', l: 'Motif' },

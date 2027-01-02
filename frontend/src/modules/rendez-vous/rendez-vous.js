@@ -1,6 +1,6 @@
 // rendez-vous.js — page « Rendez-vous » (cahier 7.5)
 import { contexte, peutVoir, peutEcrire } from '../medical-commun/acces.js';
-import { coque, E, badge, bouton, barre, tableau, filtrer, kv, enveloppe, accesRefuse, ouvrir, fermer, message, champs, lireChamps, enregistrer, rafraichir } from '../medical-commun/ui.js';
+import { coque, E, hFr, badge, bouton, barre, tableau, filtrer, kv, enveloppe, accesRefuse, ouvrir, fermer, message, champs, lireChamps, enregistrer, rafraichir } from '../medical-commun/ui.js';
 import { apiActive, ecrire, synchroniser } from '../../services/api-medical.js';
 import { D, dt, aujourdhui, trouver, nomPatient, nomMedecin, rdvVisibles, reprogramme, annuleParMedecin, verifierRdv, creerRdv, modifierRdv, confirmerRdv, annulerRdv, validerAnnulation, refuserAnnulation, journaliser } from '../../services/donnees-demo.js';
 
@@ -9,7 +9,7 @@ const etat = { user: null, q: '', pre: {} }; // pre = valeurs proposées pour un
 
 // Colonnes (le motif est caché au Directeur général ; l'annulation est simplifiée pour le patient)
 const colonnes = (ctx) => [
-  ['Date', (r) => dt(r.date)], ['Heure', (r) => E(r.heure)],
+  ['Date', (r) => dt(r.date)], ['Heure', (r) => E(hFr(r.heure))],
   ['Patient', (r) => E(nomPatient(r.pat))], ['Médecin', (r) => E(nomMedecin(r.med))],
   ['Motif', (r) => ctx.role === 'dg' ? '🔒 Confidentiel' : E(r.motif)],
   ['Statut', (r) => badge(r.statut)],
@@ -72,7 +72,7 @@ export function renderRendezVousPage(user) {
 
 const champsRdv = (ctx) => [
   { n: 'date', l: 'Date', t: 'datefr' },
-  { n: 'heure', l: 'Heure', t: 'time' },
+  { n: 'heure', l: 'Heure (24 h)', t: 'heure' },
   { n: 'motif', l: 'Motif' },
   { n: 'pat', l: 'Patient', t: 'select', num: true, o: D.patient.map((p) => [p.id, nomPatient(p.id)]) },
   { n: 'med', l: 'Médecin', t: 'select', num: true, o: D.medecin.map((m) => [m.id, nomMedecin(m.id)]) }
@@ -116,7 +116,7 @@ async function sauver(zone, id) {
 function demanderMotif(id, mode) {
   const r = trouver('rdv', id);
   ouvrir(PAGE, `<h2>${mode === 'demande' ? 'Demande d’annulation' : 'Annulation du rendez-vous'}</h2>` +
-    `<p class="mu">${dt(r.date)} ${E(r.heure)} – ${E(nomPatient(r.pat))} avec ${E(nomMedecin(r.med))}</p>` +
+    `<p class="mu">${dt(r.date)} ${E(hFr(r.heure))} – ${E(nomPatient(r.pat))} avec ${E(nomMedecin(r.med))}</p>` +
     '<label>Motif (obligatoire)</label><input data-f="mot">' +
     `<button class="btn w" data-act="confirmer-annulation" data-id="${id}" data-mode="${mode}">Confirmer</button>` +
     '<button class="btn s w" data-act="fermer">Retour</button>');
