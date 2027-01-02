@@ -90,6 +90,12 @@ export const message = (mod, texte) =>
 
 // Formulaires : champs = [{ n:'nom', l:'Nom', t:'text|date|time|number|select', o:[[valeur, libelle]], num:true, req:false, min:'..' }]
 
+// Heures : l'ecran montre « 20 h 00 » (24 h), le programme garde « 20:00 »
+export const hFr = (h) => {
+  const m = /^(\d{1,2}):(\d{2})/.exec(String(h ?? ''));
+  return m ? `${m[1].padStart(2, '0')} h ${m[2]}` : String(h ?? '');
+};
+
 // Dates : l'écran montre jj/mm/aaaa, le programme garde aaaa-mm-jj
 export const isoVersFr = (iso) => {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso ?? ''));
@@ -117,11 +123,19 @@ export function champs(liste, valeurs = {}) {
     if (f.t === 'datefr') { // date de naissance : texte jj/mm/aaaa (le navigateur impose sinon mm/jj/aaaa)
       return lib + `<input data-f="${f.n}" data-datefr type="text" inputmode="numeric" maxlength="10" placeholder="jj/mm/aaaa" value="${E(isoVersFr(v))}">`;
     }
+    if (f.t === 'heure') { // heure en 24 h : deux listes (heures, minutes), pas de AM/PM
+      const [h = '', m = ''] = String(v).split(':');
+      const opt = (n, choisi) => Array.from({ length: n }, (_, i) => { const x = String(i).padStart(2, '0'); return `<option value="${x}"${x === choisi ? ' selected' : ''}>${x}</option>`; }).join('');
+      return lib + `<input data-f="${f.n}" type="hidden" value="${E(v)}"><div class="hm"><select data-hm="h" aria-label="Heures"><option value="">--</option>${opt(24, h)}</select><span>heures :</span>`
+        + `<select data-hm="m" aria-label="Minutes"><option value="">--</option>${opt(60, m)}</select><span>minutes</span></div>`;
+    }
     const attrs = (f.min ? ` min="${f.min}"` : '') + (f.max ? ` max="${f.max}"` : '') + (f.ml ? ` maxlength="${f.ml}"` : '')
       + (f.ph ? ` placeholder="${E(f.ph)}"` : '') + (f.entier ? ' step="1" inputmode="numeric" data-entier' : '');
     return lib + `<input data-f="${f.n}" type="${f.t || 'text'}"${attrs} value="${E(v)}">`;
   }).join('');
 }
+
+const couleur = (el, c) => (el.type === 'hidden' && el.nextElementSibling ? el.nextElementSibling.querySelectorAll('select') : [el]).forEach((x) => { x.style.borderColor = c; });
 
 // Lit le formulaire. Renvoie null (et met en rouge) s'il manque un champ obligatoire.
 export function lireChamps(racine, liste) {
@@ -132,9 +146,9 @@ export function lireChamps(racine, liste) {
     if (!el) continue;
     let v = el.value;
     el.removeAttribute('aria-invalid');
-    el.style.borderColor = '';
+    couleur(el, '');
     if (!v && f.req !== false) {
-      el.style.borderColor = 'var(--ba)';
+      couleur(el, 'var(--ba)');
       el.setAttribute('aria-invalid', 'true');
       manque = true;
       continue;
@@ -142,7 +156,7 @@ export function lireChamps(racine, liste) {
     // Les adresses du personnel suivent le format retenu par la clinique :
     // une boîte simple, suivie obligatoirement du domaine Gmail.
     if (f.t === 'email' && v && !/^[a-z0-9]+(?:[._-][a-z0-9]+)*@gmail\.com$/i.test(v)) {
-      el.style.borderColor = 'var(--ba)';
+      couleur(el, 'var(--ba)');
       el.setAttribute('aria-invalid', 'true');
       el.title = 'Saisissez une adresse au format nom@gmail.com';
       manque = true;
@@ -151,7 +165,7 @@ export function lireChamps(racine, liste) {
         if (f.t === 'datefr' && v) { // jj/mm/aaaa vers aaaa-mm-jj ; une date impossible ou future est refusée
       const iso = frVersIso(v);
       if (!iso || iso < '1900-01-01' || (f.passe && iso > new Date().toISOString().slice(0, 10))) {
-        el.style.borderColor = 'var(--ba)';
+        couleur(el, 'var(--ba)');
         el.setAttribute('aria-invalid', 'true');
         manque = true;
         continue;
@@ -159,7 +173,7 @@ export function lireChamps(racine, liste) {
       v = iso;
     }
     if (f.entier && v && !/^\d+$/.test(v)) { // jamais négatif ni décimal
-      el.style.borderColor = 'var(--ba)';
+      couleur(el, 'var(--ba)');
       el.setAttribute('aria-invalid', 'true');
       manque = true;
       continue;
@@ -199,6 +213,13 @@ if (!globalThis.__medUi) {
       el.value = c.length > 4 ? `${c.slice(0, 2)}/${c.slice(2, 4)}/${c.slice(4)}` : c.length > 2 ? `${c.slice(0, 2)}/${c.slice(2)}` : c;
     }
     if (el.matches('[data-entier]') && el.value && !/^\d+$/.test(el.value)) el.value = el.value.replace(/\D/g, '');
+  });
+  document.addEventListener('change', (e) => { // les listes heures / minutes remplissent le champ cache hh:mm
+    const z = e.target.closest && e.target.closest('.hm');
+    if (!z || !e.target.matches('[data-hm]')) return;
+    const h = z.querySelector('[data-hm="h"]'); const m = z.querySelector('[data-hm="m"]');
+    if (h.value && !m.value) m.value = '00';
+    z.previousElementSibling.value = h.value && m.value ? `${h.value}:${m.value}` : '';
   });
   document.addEventListener('keydown', (e) => { // empêche de taper « - » « + » « . » « , » « e » dans une quantité
     if (e.target.matches && e.target.matches('[data-entier]') && ['-', '+', '.', ',', 'e', 'E'].includes(e.key)) e.preventDefault();
