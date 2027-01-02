@@ -21,6 +21,7 @@ const CSS = `
 .med .btn{background:var(--gr);color:#fff;border:0;padding:9px 16px;border-radius:8px;font:inherit;font-weight:600;cursor:pointer}
 .med .btn.s{background:var(--bll);color:var(--bl)}
 .med .btn.sm{padding:4px 10px;font-size:13px}
+.med .btn.sm{white-space:nowrap}.med td[data-noclick] .btn.sm{font-size:clamp(11px,1.05vw,13px);padding:4px clamp(6px,0.8vw,10px)}
 .med .btn.w{width:100%;margin-top:18px}
 .med .tools{display:flex;gap:10px;margin:14px 0;flex-wrap:wrap}
 .med .tools input{flex:1;min-width:150px;max-width:320px}
